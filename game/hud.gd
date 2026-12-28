@@ -122,8 +122,9 @@ func _notification(w: int) -> void:
 # ---------------------------------------------------------------- actions
 func pick(i: int) -> void: if i < g.offer.size(): g.picked = g.offer[i]
 func next() -> void:
-	if g.picked == "": return
-	g.owned[g.picked] = 1; fingers.clear(); g.next_wave()
+	if g.picked == "" and g.offer: return      # after 27 waves there are no new cards left
+	if g.picked: g.owned[g.picked] = 1
+	fingers.clear(); g.next_wave()
 func start(h: String) -> void: fingers.clear(); feeds.clear(); lag = 1; g.start_run(h)
 func toggle_sound() -> void: g.sound_on = not g.sound_on; AudioServer.set_bus_mute(0, not g.sound_on); g.save()
 func feed(a: String, b: String, ic: String) -> void:
@@ -238,7 +239,10 @@ func battle() -> void:
 	Art.part(self, "p_wave", Vector2(x - 106, 4)); var b = g.boss
 	if b: label(self, Vector2(x, 27), b.title, 19, BONE, 1, false, stencil); bar(Vector2(x - 90, 34), 172, 9, b.hp / b.max_hp, RED, 4)
 	elif boss_name: label(self, Vector2(x, 34), Story.now.name, 20, BONE, 1, false, stencil)
-	elif Story.goal_mode(): label(self, Vector2(x, 27), Story.now.name, 17, BONE, 1, false, stencil); bar(Vector2(x - 90, 36), 172, 6, Story.share(g), RED if Story.now.kind in ["escort", "hunt"] else RIFT); label(self, Vector2(x, 68), Story.note(g), 16, VIO, 1, true)
+	elif Story.goal_mode():
+		var tag: String = {"escort": "Cart", "hunt": "Target"}.get(Story.now.kind, ""); var tw := 46 if tag else 0
+		label(self, Vector2(x, 27), Story.now.name, 17, BONE, 1, false, stencil); bar(Vector2(x - 90 + tw, 36), 172 - tw, 6, Story.share(g), RED if tag else RIFT); label(self, Vector2(x, 68), Story.note(g), 16, VIO, 1, true)
+		if tag: label(self, Vector2(x - 90, 43), tag, 13, SOFT, 0, false, semi)
 	else:
 		label(self, Vector2(x, 28), "Wave %d" % (Story.part if Story.now else g.wave), 20, BONE, 1, false, stencil); var left: int = g.queue.size() + g.rats.size(); bar(Vector2(x - 88, 36), 132, 5.5, float(left) / maxi(1, g.total), AMB); label(self, Vector2(x + 90, 42), str(left), 13, BONE, 2); Art.part(self, "runner", Vector2(x + 60, 37), 0.34, Color.WHITE, true)
 		if Story.now: label(self, Vector2(x - 90, 25), "of %d" % Story.now.get("parts", 1), 12, SOFT, 0, false, semi)
@@ -284,7 +288,7 @@ func learn() -> void:
 	if ok: Save.d.taught.append(k); g.play("pick"); g.save()
 func teach() -> void:
 	var k := lesson()
-	if k == "": return
+	if k == "" or (k not in ["move", "gun"] and g.rats_in(g.me.position, 70) >= 2): return      # no reading while rats bite
 	var t: Array = {"move": ["Move with your left thumb", "Move with W, A, S and D"], "gun": ["Hold to fire. It aims by itself, drag to aim yourself.", "Hold the mouse button to fire"], "dash": ["Dash: nothing can hurt you while you dash", "Space: dash, nothing can hurt you meanwhile"], "trap": ["Tap to set a mousetrap, drag to throw it", "E sets a mousetrap, right button throws it"], "ult": ["Your ultimate is ready. Tap it.", "Your ultimate is ready. Press Q."], "spell": ["Tap to cast your spell", "F casts your spell"]}[k]
 	var s: String = t[0 if touch else 1]; var w := bold.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 28; var at := Vector2(24, size.y - 172)
 	if k != "move": var d: Array = dials()[k]; at = Vector2(d[0].x + d[1] + 14, d[0].y - 17) if k == "ult" else Vector2(d[0].x - d[1] - 16 - w, d[0].y - 17)
@@ -302,8 +306,8 @@ func see_through(dt: float) -> void:
 	for k in d: var on := list.any(func(q): return q[0].distance_to(d[k][0]) < d[k][1] + q[1]); fades[k] = move_toward(fades.get(k, 0.0), 1.0 if on else 0.0, dt * 5)
 func goal_arrow(aim: Vector2) -> void:
 	var t := view(); var p: Vector2 = t * aim; var bob := 4 * sin(Time.get_ticks_msec() / 160.0); var safe := Rect2(24, 74, size.x - 48, size.y - 98)
-	if safe.has_point(p):
-		var q := p + Vector2(0, -62 + bob); draw_colored_polygon(PackedVector2Array([q + Vector2(-17, -15), q + Vector2(17, -15), q + Vector2(0, 11)]), INK); draw_colored_polygon(PackedVector2Array([q + Vector2(-12, -12), q + Vector2(12, -12), q + Vector2(0, 6)]), VIO); return
+	if safe.has_point(p) and not (p.x < 215 and p.y < 175):
+		var q := p + Vector2(0, -62 + bob); q.y = maxf(q.y, (98 if absf(p.x - size.x / 2) < 130 else 66) + bob); draw_colored_polygon(PackedVector2Array([q + Vector2(-17, -15), q + Vector2(17, -15), q + Vector2(0, 11)]), INK); draw_colored_polygon(PackedVector2Array([q + Vector2(-12, -12), q + Vector2(12, -12), q + Vector2(0, 6)]), VIO); return
 	var c := size / 2; var d := (p - c).normalized(); var k := minf((size.x / 2 - 200) / maxf(absf(d.x), 0.001), (size.y / 2 - 96) / maxf(absf(d.y), 0.001)); var a := c + d * (k + bob); var n := d.orthogonal()
 	draw_colored_polygon(PackedVector2Array([a + d * 25, a + n * 21 - d * 13, a - d * 5, a - n * 21 - d * 13]), INK); draw_colored_polygon(PackedVector2Array([a + d * 19, a + n * 15 - d * 9, a - d * 2, a - n * 15 - d * 9]), VIO)
 	label(self, a - d * 32 + Vector2(0, 6), "%d m" % maxi(1, int(g.me.position.distance_to(aim) / 20)), 16, VIO, 1, true)
@@ -328,7 +332,7 @@ func pause() -> void:
 	if ask > 0: label(self, Vector2(x, 336), "You keep half of what you found." if Story.now else "Everything you found comes home.", 15, AMB, 1, true)
 func shop() -> void:
 	dim(0.8); var x := size.x / 2; var h := size.y; var top := h / 2 - 195
-	label(self, Vector2(x, top + 34), "Wave %d cleared" % (Story.part if Story.now else g.wave), 27, BONE, 1, true, stencil); label(self, Vector2(x, top + 53), "Pick one Instinct for the squad.", 14, SOFT, 1, true, semi)
+	label(self, Vector2(x, top + 34), "Wave %d cleared" % (Story.part if Story.now else g.wave), 27, BONE, 1, true, stencil); label(self, Vector2(x, top + 53), "Pick one Instinct for the squad." if g.offer else "You already have every Instinct.", 14, SOFT, 1, true, semi)
 	for i in g.offer.size():
 		var n: String = g.offer[i]; var d: Array = g.perks[n]; var on: bool = g.picked == n; var p := Vector2(x - 312 + i * 210, top + 60); var c: Color = FAM[d[0]][1]; var own := 0
 		for q in g.owned: if g.perks[q][0] == d[0]: own += 1
@@ -349,7 +353,7 @@ func shop() -> void:
 		var was: String = {"gun": "Swap your gun", "trap": "Swap your trap", "core": "Swap your core" if g.core else "New gun core", "spell": "Swap your spell" if g.spell else "New spell"}[k]
 		var dn := 2.0 if pressed == k else 0.0; Art.part(self, "b_steel", p + Vector2(0, dn), 0.82); Art.part(self, d.icon, p + Vector2(20, 19 + dn), 0.46, Color.WHITE, true); label(self, p + Vector2(38, 17 + dn), d.name, 13 if d.name.length() < 15 else 12); label(self, p + Vector2(38, 31 + dn), was, 13, RIFT, 0, false, semi)
 		hits.append([Rect2(p, Vector2(130, 44)), k, g.take.bind(k)])
-	button("b_red", "next", Vector2(x - 99, y + 64), "Next wave" if g.picked else "Pick an Instinct", next, BONE, 18, g.picked != "")
+	button("b_red", "next", Vector2(x - 99, y + 64), "Next wave" if g.picked or g.offer.is_empty() else "Pick an Instinct", next, BONE, 18, g.picked != "" or g.offer.is_empty())
 func result(a: String, b: String) -> void:
 	dim(0.78); var x := size.x / 2; var t := size.y / 2 - 195; Art.part(self, "art_foreman" if g.state == "won" else "art_" + g.hero, Vector2(x, t + 92), 0.75, Color.WHITE if g.state == "won" else Color(0.5, 0.5, 0.5), true)
 	label(self, Vector2(x, t + 190), a, 34, BONE, 1, true, stencil); label(self, Vector2(x, t + 212), b, 15, SOFT, 1, true, semi)

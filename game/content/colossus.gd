@@ -1,6 +1,6 @@
 class_name Colossus extends Boss
 ## Iron Colossus: four plates soak up the damage; without them the core is open. Shells, stomp, sweeping beam.
-const SPOTS := [Vector2(-1, -57), Vector2(31, -66), Vector2(12, -92), Vector2(-30, -60)]   # in the drawing, which faces left
+const SPOTS := [Vector2(-5, -53), Vector2(28, -64), Vector2(22, -93), Vector2(-33, -44)]   # in the drawing, which faces left
 const OPEN := [1.0, 0.6, 0.4, 0.25, 0.12]   # share of damage that reaches the core with n plates left
 const LEN := 330.0
 const SWEEP := 1.5
@@ -61,7 +61,7 @@ func choose(g, tg: Actor, far: float) -> void:
 			if a.down: a = tg
 			var p := a.position + a.vel * 0.45 + (Vector2.ZERO if i < g.cats.size() else Vector2.from_angle(randf() * TAU) * randf_range(50, 100))
 			shells.append({"p": p, "t": 1.15 + i * 0.22, "m": 1.15 + i * 0.22})
-func muzzle_at() -> Vector2: return position + Vector2(80 * face, -58)
+func muzzle_at() -> Vector2: return position + Vector2(72 * face, -66)
 func tick_shells(g, dt: float) -> void:
 	for i in range(shells.size() - 1, -1, -1):
 		var s := shells[i]; s.t -= dt

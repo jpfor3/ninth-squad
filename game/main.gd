@@ -95,7 +95,7 @@ func _ready() -> void:
 		if a.begins_with("--mission="): sim_mission = a.substr(10)
 		if a.begins_with("--hero="): hero = a.substr(7)
 		if a.begins_with("--seed="): seed(int(a.substr(7)))
-	for q in ["pack_rats", "pack_bosses", "pack_arsenal", "pack_elements", "pack_maps", "pack_heroes", "pack_story"]: Art.load_pack(q)
+	for q in ["pack_arsenal", "pack_elements", "pack_story", "pack_detail"]: Art.load_pack(q)
 	ground = Sprite2D.new(); ground.centered = false; ground.scale = Vector2(0.5, 0.5); ground.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR; ground.region_enabled = true; ground.region_rect = Rect2(-500, -400, 4200, 2800); ground.position = Vector2(-250, -200); add_child(ground)
 	decal = Node2D.new(); add_child(decal); decal.draw.connect(draw_decals)
 	world = Node2D.new(); world.y_sort_enabled = true; add_child(world)
@@ -243,7 +243,7 @@ func open_break() -> void:
 	for k in pool:
 		if offer.size() < 3 and k not in offer: offer.append(k)
 func useful(k: String) -> bool:      # never offer a card that cannot do anything
-	if perks[k][0] == "Pack" and k != "Many Paws" and cats.size() < 2: return false
+	if perks[k][0] == "Pack" and cats.size() < 2: return false
 	if perks[k][0] == "Spark" and core == "" and spell == "": return false
 	if k == "Loose Current" and (core == "" or spell == ""): return false
 	return not (k == "Scar Tissue" and Story.now)
@@ -495,7 +495,7 @@ func collect(d: Dictionary) -> void:
 	d.node.queue_free()
 	if d.k == "medkit": for c in cats: if not c.down: c.hp = minf(c.max_hp, c.hp + 30)
 	if d.k == "medkit": hud.feed("Field kit", "+30 health", "gadget_medkit")
-	elif d.k == "fire": core = "fire"; play("win"); hud.feed("Fire core", "Guns burn now", "el_fire"); hud.banner("Fire core", "Your guns set rats on fire. Shoot your own traps to charge them.")
+	elif d.k == "fire": core = "fire"; play("win"); hud.banner("Fire core", "Your guns set rats on fire. Shoot your own traps to charge them.")
 	else:
 		var n := (4 if d.k == "scrap" else 1); pouch[d.k] += n; hud.gain(d.k, n)
 	play("pick", -8, 0.05)
@@ -526,7 +526,7 @@ func fire(c: Actor) -> void:
 	if c.ammo <= 0: start_reload(c); return
 	var last := c.ammo == 1; if c.over <= 0: c.ammo -= 1
 	var k := power(c) * (3.0 if last and "Empty Chamber" in owned else 1.0); var haste := (1.1 if c.kind == "ash" else 1.0) * (1.5 if c.over > 0 else 1.0) * 1.25 if "Cornered" in owned and rats_in(c.position, 90) >= 5 else (1.1 if c.kind == "ash" else 1.0) * (1.5 if c.over > 0 else 1.0); var m := muzzle(c)
-	parts.append({"p": m + c.aim * 5, "v": Vector2.ZERO, "t": 0.0, "l": 0.06, "n": "muzzle", "k": 1.0}); c.kick = 5
+	parts.append({"p": m + c.aim * 15, "v": Vector2.ZERO, "t": 0.0, "l": 0.06, "n": "muzzle", "k": 1.0}); c.kick = 5
 	if Arsenal.fire(self, c, m, k, haste): pass
 	elif c.gun == "shotgun":
 		c.cool = 0.62 / haste; play("shotgun", -1); c.push -= c.aim * 26
@@ -561,7 +561,7 @@ func ultimate(c: Actor) -> void:
 			"flint":
 				for i in 8: var q := c.position + Vector2.from_angle(TAU * i / 8) * Vector2(74, 52); if not in_wall(q): set_trap(c, q, true, true)
 	else:
-		Art.man["bunker_0"] = [Art.man.barrier[0], Art.man.barrier[1], Art.man.barrier[2], Art.man.barrier[3], 41, 34]; Art.man["bunker_1"] = Art.man["bunker_0"]; Art.man["bunker_2"] = Art.man["bunker_0"]
+		var bm: Array = Art.man.barrier.duplicate(); bm[4] = 42; bm[5] = 38; Art.man["bunker_1"] = bm
 		var b := Actor.new().setup("bunker", 420, 0, 20); b.position = c.position + c.aim * Vector2(60, 40); b.t = 9.0; world.add_child(b); decoys.append(b); say(c.position + Vector2(0, -60), "Bunker", Color("ffcf7a"), 20)
 func cast(c: Actor) -> void:
 	if spell == "" or spell_cd > 0 or c.down: return
@@ -598,6 +598,10 @@ func tick_cat(c: Actor, dt: float) -> void:
 		c.dash_t -= dt; c.vel = c.dash_dir * 620 * (1 + c.st.get("dash", 0.0))
 		if "Pounce" in owned: for r in rats.duplicate(): if r not in c.dash_hit and dist(r.position, c.position) < 24 + r.radius: c.dash_hit[r] = 1; hurt_rat(r, 60 * power(c), c, c.dash_dir, 240)
 	else: c.vel = c.vel.lerp(want.limit_length(1) * c.speed * (0.78 if c == Story.load_by else 1.0), 1 - exp(-14 * dt))
+	if c.bot and not c.down:      # a bot steps aside instead of standing on another cat
+		for o in cats:
+			var gap: float = dist(o.position, c.position)
+			if o != c and not o.down and gap < 40: c.position += (Vector2(1 if c.get_index() % 2 else -1, 0.4) if gap < 2 else (c.position - o.position).normalized()) * (40 - gap) * 5 * dt
 	c.position += (c.vel * Vector2(1, 0.86) + c.push) * dt; c.push *= exp(-9 * dt); collide(c, true); c.animate(dt)
 func think(c: Actor) -> Vector2:      # the bot: stay with the squad, keep distance, revive, step out of warnings
 	var lead := cats[0] if c != cats[0] else null; var l := lock(c); var go := Vector2.ZERO; var fallen: Actor = null
@@ -727,14 +731,14 @@ func _process(dt: float) -> void:
 	elif sim and state in ["won", "break"]:
 		if state == "won": print("FOREMAN BEATEN at %.0fs, trap kills %d of %d" % [run_time, trap_kills, kills]); open_break()
 		if wave >= sim_end and Story.now.is_empty(): get_tree().quit(); return
-		owned[offer[0]] = 1
+		if offer: owned[offer[0]] = 1
 		for k in crate.keys(): if randf() < 0.6: take(k)
 		for i in 6: for k in ["gun", "vest", "trap"]: if can_buy(k): buy(k)
 		next_wave()
 	if state in ["title", "home", "talk", "after"]: cam.position = Vector2(500 + sin(Time.get_ticks_msec() / 6000.0) * 60, 370)
 	elif me:
 		var v := get_viewport_rect().size / 2; var to: Vector2 = me.position + me.aim * 34 + Vector2(0, -8)
-		if boss: var far := boss.position - me.position; to += Vector2(clampf(far.x * 0.6, -190, 190), clampf(far.y * 0.6, -60, 60))
+		if boss: var far := boss.position - me.position; to += Vector2(clampf(far.x * 0.6, -190, 190), clampf(far.y * 0.6, -60, 60)); to = to.clamp(me.position - v + Vector2(235, 125), me.position + v - Vector2(215, 125))      # you stay clear of the panels
 		cam.position = cam.position.lerp(to.clamp(v - Vector2(110, 95), MAP - v + Vector2(150, 70)), 1 - exp(-6 * dt))      # past the edge, so nobody stands behind panels or thumbs
 	trauma = move_toward(trauma, 0, dt * 26); cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * trauma * 0.8
 	decal.queue_redraw(); top.queue_redraw(); hud.queue_redraw()

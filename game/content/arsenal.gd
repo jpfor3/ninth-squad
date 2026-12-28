@@ -1,11 +1,11 @@
 class_name Arsenal
-const GUNS := {"shotgun": {"name": "Shotgun", "mag": 8, "reload": 1.25, "reach": 175.0, "keep": 78.0, "icon": "gun_shotgun", "text": "Close range, heavy push.", "art": "rook_gun"},
-	"launcher": {"name": "Rocket launcher", "mag": 4, "reload": 1.7, "reach": 340.0, "keep": 125.0, "icon": "gun_launcher", "text": "Area damage, ignores shields.", "art": "boulder_gun"},
-	"pistols": {"name": "Twin pistols", "mag": 16, "reload": 0.9, "reach": 230.0, "keep": 95.0, "icon": "gun_pistols", "text": "Fast, and one shot in four hits twice as hard.", "art": "hand_pistols"},
-	"smg": {"name": "Submachine gun", "mag": 36, "reload": 1.3, "reach": 205.0, "keep": 90.0, "icon": "gun_smg", "text": "A long stream of bullets.", "art": "hand_smg"},
-	"nailer": {"name": "Nailer", "mag": 14, "reload": 1.2, "reach": 235.0, "keep": 95.0, "icon": "gun_nailer", "text": "Nails pin rats to the street.", "art": "hand_nailer"},
-	"sprayer": {"name": "Sprayer", "mag": 45, "reload": 1.4, "reach": 115.0, "keep": 62.0, "icon": "gun_sprayer", "text": "Short acid cone that keeps burning.", "art": "hand_sprayer"},
-	"railgun": {"name": "Railgun", "mag": 5, "reload": 1.5, "reach": 380.0, "keep": 135.0, "icon": "gun_railgun", "text": "One beam through everything in its line.", "art": "hand_railgun"}}
+const GUNS := {"shotgun": {"name": "Shotgun", "dps": 113.0, "mag": 8, "reload": 1.25, "reach": 175.0, "keep": 78.0, "icon": "gun_shotgun", "text": "Close range, heavy push.", "art": "rook_gun"},
+	"launcher": {"name": "Rocket launcher", "dps": 81.0, "mag": 4, "reload": 1.7, "reach": 340.0, "keep": 125.0, "icon": "gun_launcher", "text": "Area damage, ignores shields.", "art": "boulder_gun"},
+	"pistols": {"name": "Twin pistols", "dps": 99.0, "mag": 16, "reload": 0.9, "reach": 230.0, "keep": 95.0, "icon": "gun_pistols", "text": "Fast, and one shot in four hits twice as hard.", "art": "hand_pistols"},
+	"smg": {"name": "Submachine gun", "dps": 103.0, "mag": 36, "reload": 1.3, "reach": 205.0, "keep": 90.0, "icon": "gun_smg", "text": "A long stream of bullets.", "art": "hand_smg"},
+	"nailer": {"name": "Nailer", "dps": 89.0, "mag": 14, "reload": 1.2, "reach": 235.0, "keep": 95.0, "icon": "gun_nailer", "text": "Nails pin rats to the street.", "art": "hand_nailer"},
+	"sprayer": {"name": "Sprayer", "dps": 91.0, "mag": 45, "reload": 1.4, "reach": 115.0, "keep": 62.0, "icon": "gun_sprayer", "text": "Short acid cone that keeps burning.", "art": "hand_sprayer"},
+	"railgun": {"name": "Railgun", "dps": 84.0, "mag": 5, "reload": 1.5, "reach": 380.0, "keep": 135.0, "icon": "gun_railgun", "text": "One beam through everything in its line.", "art": "hand_railgun"}}
 const TRAPS := {"snap": {"name": "Mousetrap mine", "charges": 6, "icon": "trap_snap", "text": "Holds a rat, then explodes."},
 	"glue": {"name": "Glue board", "charges": 4, "icon": "trap_glue", "text": "Stops small rats and slows big ones."},
 	"nails": {"name": "Nail strip", "charges": 4, "icon": "trap_nails", "text": "Rats that cross it bleed."},

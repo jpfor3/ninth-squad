@@ -175,8 +175,8 @@ static func choices(h, a: Vector2) -> void:
 		box(h, r, Color("3a474b") if on else Color(INK, 0.6), AMB if on else Color("4b585d"))
 		Art.part(h, Arsenal.GUNS[k].icon if list == "gun" else Arsenal.TRAPS[k].icon if list == "trap" else "el_" + k, Vector2(r.position.x + 22, mid), step / 86.0, Color.WHITE, true)
 		if list == "gun":
-			var u: Dictionary = Arsenal.GUNS[k]; h.label(h, Vector2(r.position.x + 44, mid + 5), u.name, 15)
-			for q in [["Reach", u.reach / 380.0, 156], ["Magazine", minf(1, u.mag / 45.0), 222], ["Reload", clampf(0.55 / u.reload, 0, 1), 288]]: h.label(h, Vector2(r.position.x + q[2], mid - 1), q[0], 13, SOFT, 0, false, h.semi); h.bar(Vector2(r.position.x + q[2], mid + 5), 48, 4, q[1], RIFT)
+			var u: Dictionary = Arsenal.GUNS[k]; h.label(h, Vector2(r.position.x + 44, mid - 2), u.name, 15); h.label(h, Vector2(r.position.x + 44, mid + 13), u.text, 13, SOFT, 0, false, h.semi)
+			for q in [["Damage", u.dps / 120.0, 160], ["Reach", u.reach / 380.0, 256]]: var nx: float = r.position.x + q[2]; h.label(h, Vector2(nx, mid - 3), q[0], 13, SOFT, 0, false, h.semi); h.bar(Vector2(nx + (46 if q[0] == "Damage" else 37), mid - 10), 44, 4, q[1], RIFT)
 		else:
 			h.label(h, Vector2(r.position.x + 44, mid - 2), Arsenal.TRAPS[k].name if list == "trap" else k.capitalize(), 15); h.label(h, Vector2(r.position.x + 44, mid + 13), Arsenal.TRAPS[k].text if list == "trap" else TELL[list][k], 13, SOFT, 0, false, h.semi)
 		h.hits.append([r, "take" + k, equip.bind(g, k)])
@@ -224,7 +224,7 @@ static func watch(h, o: Vector2) -> void:
 # ---------------------------------------------------------------- after a mission
 static func result(h, win: bool) -> void:
 	var g = h.g; h.dim(0.8); var x: float = h.size.x / 2; var y: float = h.size.y / 2 - 195
-	h.label(h, Vector2(x, y + 46), Story.now.name if win else "The squad has fallen", 36, BONE, 1, true, h.stencil); h.label(h, Vector2(x, y + 68), ("The Rift is held" if Story.now.id == "4-6" else "Chapter complete" if Story.now.kind == "boss" else "Mission complete") if win else "Half of what you found was lost.", 16, RIFT if win else SOFT, 1, true, h.semi)
+	h.label(h, Vector2(x, y + 46), Story.now.name if win else "The cart is lost" if Story.now.kind == "escort" and Story.share(g) <= 0 else "The squad has fallen", 36, BONE, 1, true, h.stencil); h.label(h, Vector2(x, y + 68), ("The Rift is held" if Story.now.id == "4-6" else "Chapter complete" if Story.now.kind == "boss" else "Mission complete") if win else "Half of what you found was lost.", 16, RIFT if win else SOFT, 1, true, h.semi)
 	plate(h, Rect2(x - 330, y + 82, 322, 218)); plate(h, Rect2(x + 8, y + 82, 322, 218)); var a := Vector2(x - 312, y + 82); var b := Vector2(x + 26, y + 82)
 	h.label(h, a + Vector2(0, 30), "Opened" if win else "Keep trying", 16, AMB)
 	if Story.fresh.is_empty(): h.para(a + Vector2(0, 56), "Nothing new this time, but the armour and experience count." if win else Story.advice(g), 17, 284)

@@ -61,7 +61,7 @@ func animate(dt: float) -> void:
 	var v := vel.length()
 	if v > 8 and stun <= 0: walk += dt * v * 0.11
 	else: walk = 0
-	Art.put(body, "%s_%d" % [kind, [1, 0, 1, 2][int(walk) % 4]])
+	Art.put(body, "%s_w%d" % [kind, int(walk * 1.5) % 6] if walk > 0 and Art.man.has(kind + "_w0") else kind + "_1")
 	var s := 1.0 / Art.Z * (1.18 if elite else 1.0)
 	body.scale = Vector2(s * face * art_face, s)
 	body.position.y = -absf(sin(walk * PI * 0.5)) * 2.0

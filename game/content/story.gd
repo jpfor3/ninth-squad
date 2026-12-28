@@ -76,7 +76,7 @@ static func setup(g) -> void:
 			spots.append(s)
 	if now.kind == "escort":
 		var a := clear_spot(g, now.pts[0]); cart = Actor.new().setup("cart", 520.0 + 45 * now.level, 0, 20); cart.position = a; cart.t = 99999.0; g.world.add_child(cart); g.decoys.append(cart); home = clear_spot(g, now.pts[1])
-		for i in g.cats.size(): g.cats[i].position = clear_spot(g, a + Vector2(60 + 40 * i, 10))
+		for i in g.cats.size(): g.cats[i].position = clear_spot(g, a + Vector2(-20 + 50 * i, 64))
 		g.cam.position = g.cats[0].position
 ## the rats of this part
 static func fill(g) -> void:

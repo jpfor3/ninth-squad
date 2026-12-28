@@ -17,7 +17,7 @@ func start(k: float) -> Boss:
 func animate(dt: float) -> void:
 	super.animate(dt); body.position.y -= lift; shade.modulate.a = 1.0 - lift / 160.0
 	if state == "wind_leap": body.scale.y *= 0.9
-func mouth() -> Vector2: return position + Vector2(48 * face, -48)
+func mouth() -> Vector2: return position + Vector2(54 * face, -70)
 func tick(g, dt: float) -> void:
 	t += dt; phase_t -= dt; stun = maxf(0, stun - dt); vel = Vector2.ZERO
 	tick_eggs(g, dt); tick_acid(g, dt)

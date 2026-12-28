@@ -99,7 +99,7 @@ func draw_ground(g, c: CanvasItem) -> void:
 		"wind_slam": g.oval(c, b.to, 74, Color(red, pulse)); g.oval(c, b.to, 74, Color("ffe3d6"), 2.5)
 func draw_top(g, c: CanvasItem) -> void:
 	if chain:
-		var a := hand(); var b := ball; var hot := state == "stuck"
+		var a := position + Vector2(45 * face, -78); var b := ball; var hot := state == "stuck"
 		for i in 12:
 			var q := a.lerp(b, i / 11.0) + Vector2(0, sin(i / 11.0 * PI) * (10 if not hot else 0)); c.draw_circle(q, 3.6, Color("0b1113")); c.draw_circle(q, 2.4, Color("ffe07a") if hot and int(g.run_time * 8) % 2 else Color("9aa8aa"))
 		if hot: c.draw_rect(Rect2(b + Vector2(-26, -44), Vector2(52, 6)), Color("0b1113")); c.draw_rect(Rect2(b + Vector2(-25, -43), Vector2(50 * maxf(0, chain_hp / chain_max), 4)), Color("ffe07a"))

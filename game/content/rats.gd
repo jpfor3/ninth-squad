@@ -183,7 +183,7 @@ static func thief(g, r: Actor, dt: float, tg: Actor, d: float, dir: Vector2) -> 
 		g.say(r.position.clamp(Vector2(40, 60), g.MAP - Vector2(40, 40)), "Got away", Color("ff9c86"), 16); g.puff(r.position, 4)
 		r.dead = true; g.rats.erase(r); g.total -= 1; r.queue_free(); return Vector2.ZERO
 	return g.steer(r, out, flee)
-static func eye(r: Actor) -> Vector2: return r.position + Vector2(22 * r.face, -17)
+static func eye(r: Actor) -> Vector2: return r.position + Vector2(31 * r.face, -16)
 static func sniper(g, r: Actor, tg: Actor, d: float, dir: Vector2) -> Vector2:
 	if r.state == "laser" or r.state == "lock":
 		var free := sight(g, r.position, r.position + r.aim * 420)
