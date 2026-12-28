@@ -1,5 +1,5 @@
 #!/bin/bash
-cd "$(dirname "$0")"; OUT="${1:-web}"; mkdir -p "$OUT"; cp fonts/SairaStencilOne-Regular.ttf "$OUT/load-title.ttf"; cp fonts/SairaCondensed-SemiBold.ttf "$OUT/load-text.ttf"
+cd "$(dirname "$0")"; OUT="${1:-web}"; mkdir -p "$OUT"; cp app.webmanifest "$OUT/"; cp fonts/SairaStencilOne-Regular.ttf "$OUT/load-title.ttf"; cp fonts/SairaCondensed-SemiBold.ttf "$OUT/load-text.ttf"
 ./gd.sh --headless --export-release Web "$OUT/index.html" 2>&1 | grep -A3 "SCRIPT\|Parse Error\|export" | head -20; ls -la "$OUT/index.pck" "$OUT/index.wasm" | awk '{print $5,$9}'
 
 python3 - "$OUT" <<'PY'

@@ -23,6 +23,7 @@ var feeds: Array[Dictionary] = []
 var ban := {}
 var lag := 1.0
 var fades := {}            # dial -> how much it is see-through
+var web_edge := 0.0; var edge_t := 0.0
 var notch := 0.0           # test link "-notch": width of a camera cut-out
 var ask := 0.0             # time left to confirm leaving
 const VIO := Color("d9a0ff")
@@ -135,7 +136,7 @@ func gain(k: String, n: int) -> void:
 func banner(a: String, b: String) -> void: ban = {"a": a, "b": b, "t": 4.2}
 ## keeps everything clear of the camera cut-out; menus shrink a little if they need the width
 func fit() -> void:
-	var v := get_viewport_rect().size; var inset := notch
+	var v := get_viewport_rect().size; var inset := maxf(notch, web_edge * v.x)
 	if OS.has_feature("ios"):
 		var w := Vector2(DisplayServer.window_get_size()); var s := DisplayServer.get_display_safe_area()
 		if w.x > w.y and s.size.x > 0: inset = maxf(0, maxf(s.position.x, w.x - s.end.x)) * v.x / w.x
@@ -145,6 +146,8 @@ func fit() -> void:
 func full() -> Rect2: return get_transform().affine_inverse() * get_viewport_rect()
 func view() -> Transform2D: return get_transform().affine_inverse() * get_viewport().get_canvas_transform()
 func _process(dt: float) -> void:
+	edge_t -= dt
+	if edge_t <= 0 and OS.has_feature("web"): edge_t = 0.5; var e = JavaScriptBridge.eval("window.nsInset ? nsInset() : 0", true); web_edge = float(e) if e != null else 0.0
 	fit()
 	ask = maxf(0, ask - dt)
 	if g.paused: return

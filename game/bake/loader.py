@@ -59,8 +59,8 @@ html,body,#canvas{margin:0;padding:0;border:0}body{background:#070c10;color:#efe
 @keyframes bob{50%{transform:translateY(-2.5px)}}@keyframes breathe{50%{transform:scaleY(1.012)}}@keyframes glow{50%{opacity:.6}}@keyframes sweep{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(4deg)}}
 #rain{position:absolute;inset:-60% -20%;opacity:.3;transform:rotate(9deg);pointer-events:none}#rain i{position:absolute;inset:-420px 0 0;background:repeat 0 0/300px 420px;animation:rain .62s linear infinite;will-change:transform}#rain i+i{background-size:210px 294px;inset:-294px 0 0;opacity:.6;animation:rain2 .7s linear infinite}
 @keyframes rain{to{transform:translateY(420px)}}@keyframes rain2{to{transform:translateY(294px)}}
-#load h1{position:absolute;right:5vw;top:calc(var(--u)*6);margin:0;font:400 calc(var(--u)*17)/.95 NS1,sans-serif;text-align:right;text-shadow:0 calc(var(--u)*1) 0 #070c10,0 0 calc(var(--u)*8) #070c10}
-#bar{position:absolute;left:0;right:0;bottom:0;padding:calc(var(--u)*9) 5vw calc(var(--u)*4.5 + env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:calc(var(--u)*4);background:linear-gradient(#070c1000,#070c10e6 55%)}
+#load h1{position:absolute;right:max(5vw,env(safe-area-inset-right));top:calc(var(--u)*6);margin:0;font:400 calc(var(--u)*17)/.95 NS1,sans-serif;text-align:right;text-shadow:0 calc(var(--u)*1) 0 #070c10,0 0 calc(var(--u)*8) #070c10}
+#bar{position:absolute;left:0;right:0;bottom:0;padding:calc(var(--u)*9) max(5vw,env(safe-area-inset-right)) calc(var(--u)*4.5 + env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left));display:flex;align-items:flex-end;gap:calc(var(--u)*4);background:linear-gradient(#070c1000,#070c10e6 55%)}
 #mag{display:flex;gap:calc(var(--u)*1.3);flex:none}.sh{position:relative;width:calc(var(--u)*4.4);height:calc(var(--u)*11);border-radius:calc(var(--u)*.9) calc(var(--u)*.9) calc(var(--u)*.4) calc(var(--u)*.4);background:#16262b;box-shadow:inset 0 0 0 1.5px #3b5157}
 .sh b{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,#0000 0 14%,#fff5 14% 30%,#0000 30% 74%,#0005 74%),linear-gradient(#8d2a1e 0 6%,#d8432f 6% 66%,#8a5a1c 66% 69%,#f0b13c 69% 92%,#a8731f 92%);clip-path:inset(100% 0 0 0);transition:clip-path .25s linear}
 .sh.full{animation:snap .28s ease-out}@keyframes snap{40%{transform:translateY(-14%)}}
@@ -85,7 +85,15 @@ function show(p,cur,all){p=shown=Math.max(shown,Math.min(1,p));sh.forEach((s,i)=
 window.NS={show,done(){clearInterval(turn);show(1);load.classList.add('go');setTimeout(()=>load.remove(),800)},bad(m){clearInterval(turn);load.classList.add('bad');$('what').textContent='The game could not start. Check your connection, then reload the page.';$('tip').style.opacity=1;$('tip').textContent=m}};
 show(0)})();'''
 
-BOOT = '''const GODOT_CONFIG = $GODOT_CONFIG;
+BOOT = '''// width of the camera cut-out as a share of the page, read by hud.gd
+const edge=document.createElement('div');edge.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)';document.body.append(edge);
+window.nsInset=()=>{const s=getComputedStyle(edge);return Math.max(parseFloat(s.paddingLeft)||0,parseFloat(s.paddingRight)||0)/innerWidth};
+// Safari on the iPhone keeps its bars, only a Home Screen app gets the whole screen
+function fullTip(){if(!/iPhone/.test(navigator.userAgent)||navigator.standalone||self!==top)return;
+const b=document.createElement('button');b.textContent='For full screen: tap Share, then Add to Home Screen';
+b.style.cssText='position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:90vw;padding:12px 18px;border:2px solid #f0b13c;border-radius:6px;background:#0b1519;color:#efe6d2;font:600 16px/1.2 NS2,sans-serif;z-index:9';
+b.onclick=()=>b.remove();document.body.append(b);setTimeout(()=>b.remove(),10000)}
+const GODOT_CONFIG = $GODOT_CONFIG;
 const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 (function(){
 const lost=e=>fail(e.reason);
@@ -94,7 +102,7 @@ addEventListener('unhandledrejection',lost); // the engine drops failed download
 if(typeof Engine==='undefined')return fail('A file is missing.');
 const engine=new Engine(GODOT_CONFIG),missing=Engine.getMissingFeatures({threads:GODOT_THREADS_ENABLED});
 if(missing.length)return fail('This browser lacks: '+missing.join(', '));
-engine.startGame({onProgress:(c,t)=>{if(c>0&&t>0)NS.show(c/t,c,t)}}).then(()=>{removeEventListener('unhandledrejection',lost);NS.done()},fail);
+engine.startGame({onProgress:(c,t)=>{if(c>0&&t>0)NS.show(c/t,c,t)}}).then(()=>{removeEventListener('unhandledrejection',lost);NS.done();setTimeout(fullTip,900)},fail);
 })();'''
 META = '<meta name="claude:search" content="' + re.search(r'claude:search" content="([^"]+)"', open(D + "/../build.sh").read()).group(1) + '">' if "claude:search\" content" in open(D + "/../build.sh").read() else ""
 
@@ -103,6 +111,6 @@ def page(still):
     css = CSS.replace("load-title.ttf", "../fonts/SairaStencilOne-Regular.ttf").replace("load-text.ttf", "../fonts/SairaCondensed-SemiBold.ttf") if still else CSS
     tail = "" if still else f'<script>{JS}</script><script src="$GODOT_URL"></script><script>{BOOT}</script>'
     head = "" if still else f'<link rel="preload" href="load-title.ttf" as="font" type="font/ttf" crossorigin><link rel="preload" href="load-text.ttf" as="font" type="font/ttf" crossorigin>$GODOT_HEAD_INCLUDE'
-    return f'<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0"><title>Ninth Squad</title>\n{META}\n<style>{css}</style>\n{head}</head>\n<body><canvas id="canvas" tabindex="0"></canvas><noscript>The game needs JavaScript.</noscript>\n{body}\n{tail}</body></html>\n'
+    return f'<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover"><title>Ninth Squad</title>\n{META}\n<style>{css}</style>\n{head}</head>\n<body><canvas id="canvas" tabindex="0"></canvas><noscript>The game needs JavaScript.</noscript>\n{body}\n{tail}</body></html>\n'
 open(D + "/../shell.html", "w").write(page(False)); open(D + "/still.html", "w").write(page(True))
 print("shell.html", os.path.getsize(D + "/../shell.html") // 1024, "KB")

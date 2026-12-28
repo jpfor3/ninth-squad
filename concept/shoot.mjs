@@ -18,6 +18,8 @@ if(k==='eval'){const r=await S('Runtime.evaluate',{expression:fs.readFileSync(v,
 if(k==='touchmode')await S('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
 if(k==='tp'||k==='tm'){tt[a[0]]={id:+a[0],x:+a[1],y:+a[2]};await T(k==='tp'?'touchStart':'touchMove',Object.values(tt))}
 if(k==='tu'){delete tt[a[0]];await T('touchEnd',Object.values(tt))}
+if(k==='safe')await S('Emulation.setSafeAreaInsetsOverride',{insets:{left:+a[0],right:+a[1],bottom:+a[2]}});
+if(k==='iphone'){await S('Emulation.setUserAgentOverride',{userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1'});await S('Page.reload')}
 if(k==='wait')await sl(+v);
 if(k==='clear')await S('Emulation.setDefaultBackgroundColorOverride',{color:{r:0,g:0,b:0,a:0}});
 if(k==='shot'){const r=await S('Page.captureScreenshot',{format:'png'});fs.writeFileSync(`${out}${v}.png`,Buffer.from(r.data,'base64'));console.log('shot',v)}
