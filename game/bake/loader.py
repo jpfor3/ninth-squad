@@ -88,11 +88,13 @@ show(0)})();'''
 BOOT = '''const GODOT_CONFIG = $GODOT_CONFIG;
 const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 (function(){
-const fail=e=>{console.error(e);NS.bad(e instanceof Error?e.message:String(e||'Unknown error'))};
+const lost=e=>fail(e.reason);
+const fail=e=>{removeEventListener('unhandledrejection',lost);console.error(e);NS.bad(e instanceof Error?e.message:String(e||'Unknown error'))};
+addEventListener('unhandledrejection',lost); // the engine drops failed downloads
 if(typeof Engine==='undefined')return fail('A file is missing.');
 const engine=new Engine(GODOT_CONFIG),missing=Engine.getMissingFeatures({threads:GODOT_THREADS_ENABLED});
 if(missing.length)return fail('This browser lacks: '+missing.join(', '));
-engine.startGame({onProgress:(c,t)=>{if(c>0&&t>0)NS.show(c/t,c,t)}}).then(()=>NS.done(),fail);
+engine.startGame({onProgress:(c,t)=>{if(c>0&&t>0)NS.show(c/t,c,t)}}).then(()=>{removeEventListener('unhandledrejection',lost);NS.done()},fail);
 })();'''
 META = '<meta name="claude:search" content="' + re.search(r'claude:search" content="([^"]+)"', open(D + "/../build.sh").read()).group(1) + '">' if "claude:search\" content" in open(D + "/../build.sh").read() else ""
 
