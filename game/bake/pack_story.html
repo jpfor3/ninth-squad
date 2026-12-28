@@ -1,0 +1,14 @@
+<!DOCTYPE html><body style="margin:0;overflow:hidden;background:transparent"><div hidden><div id="screen"></div><div id="scr-tabs"></div><div id="scr-hint"></div></div><div id="out"></div>
+<script src="../../concept/page/game-data.js"></script><script src="../../concept/page/art.js"></script><script src="../../concept/page/ui.js"></script>
+<script>
+document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute">'+Object.entries(ART).map(([k,v])=>`<symbol id="a-${k}" viewBox="0 0 160 160">${v}</symbol>`).join('')+'</svg>');
+const K=makeUI({D:GAME,CH:GAME.story.chapters,RC:GAME.rarities.map(r=>r[1]),state:()=>({eq:{}}),SL:[],SN:{},OPEN:{},AR:[]}).kit,BONE='#efe6d2',Q=[];
+const add=(n,w,h,f)=>Q.push([n,w,h,f]),P=6;
+for(const h of['ash','vesper','sable','flint']){add('face_'+h,52,62,K.face(h,26,34,20,'#aab5b6'));add('art_'+h,190,190,K.ic(h,95,95,188))}
+for(const h of['ivory_bust','morrow','thief'])add('talk_'+h,100,100,K.ic(h,50,50,98));
+for(const i of[0,1,2])add('king_'+i,150,150,K.ic('king',75,75-(i==1?2:0),146));
+for(const i of['collar_bell', 'collar_blood', 'collar_magnet', 'collar_twin', 'collar_gold', 'gadget_decoy', 'gadget_turret', 'gadget_mine', 'trap_plate', 'trap_wire', 'trap_jump', 'trap_yarn', 'mat_gland', 'mat_sinew', 'mat_vial', 'mat_coil', 'mat_rotor', 'mat_rift', 'mat_part'])add('k_'+i,64,64,K.ic(i,32,32,62));
+for(const s of['runner','bulwark','storm','plague','night'])for(const p of['head','body','paws','feet'])add('gear_'+s+'_'+p,64,64,K.ic('armor_'+s+'_'+p,32,32,62));
+let x=0,y=0,row=0,man={},o='';for(const[n,w,h,c]of Q){if(x+w>680){x=0;y+=row+2;row=0}man[n]=[x*3,y*3,w*3,h*3,0,0];o+=`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${c}</svg>`;x+=w+2;row=Math.max(row,h)}
+document.getElementById('out').innerHTML=`<svg width="680" height="${y+row}" viewBox="0 0 680 ${y+row}" style="display:block">${K.defs}${o}</svg>`;window.MAN={man,h:y+row};
+</script>

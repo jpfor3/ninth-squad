@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ninth Squad game concept</title>
+<meta name="claude:search" content="Illustrated game design concept for Ninth Squad, a top-down co-op wave shooter with armed cats against a rat army. Visitors try nine working game screens and an inventory, set and charge mousetrap mines, combine guns with elements, and browse a nine-chapter story, an endless mode, enemies, bosses, armour and skill trees. Dark ruined-city look with metal controls and drawn characters. Similar to a game design document or pitch.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700&family=Saira+Stencil+One&family=Saira+Semi+Condensed:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#2a3335;--deep:#1c2426;--panel:#364244;--line:#53625f;--ink:#f1ecdf;--soft:#c5cbc2;--rift:#7ff5e6;--red:#c8432a;--scrap:#ffcb3d}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 'Saira Semi Condensed','Arial Narrow',sans-serif;overflow-x:clip}
+h1,h2,h3,b,button,.num{font-family:'Saira Condensed','Arial Narrow',sans-serif;font-weight:700}
+h1{font-size:clamp(44px,8vw,76px);line-height:.95;margin:0}
+h2{font-size:clamp(32px,4.6vw,46px);line-height:1.05;margin:0 0 10px;text-wrap:balance}
+h3{font-size:22px;line-height:1.1;margin:0}
+p{margin:0;max-width:66ch}
+.lead{font-size:18px;color:var(--soft);margin-bottom:28px}
+.band{padding:clamp(40px,6vw,76px) max(4vw,16px)}.band>*{max-width:1240px;margin-inline:auto}.deep{background:var(--deep)}
+.grid{display:grid;gap:14px}
+svg.a{display:block;width:100%;height:auto;aspect-ratio:1}
+button{font-size:17px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 16px;cursor:pointer}
+button:hover{border-color:var(--rift)}button:focus-visible,a:focus-visible{outline:3px solid var(--rift);outline-offset:2px}
+button[aria-pressed=true]{border-color:var(--rift);background:#28504f;box-shadow:inset 0 0 0 1px var(--rift)}
+button:disabled{opacity:.45;cursor:default;border-color:var(--line)}
+.go{background:var(--red);border-color:#e8745c}
+header{position:relative;background:var(--deep)}
+header img{display:block;width:100%;max-width:1440px;height:auto;margin:auto}
+header>div{padding:26px max(4vw,16px) 34px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 48px;align-items:end;max-width:calc(1240px + 8vw);margin:auto}
+header p{font-size:19px;color:var(--soft)}
+nav{position:sticky;top:0;z-index:5;background:#141b1d;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:0 max(3vw,8px)}
+nav a{flex:none;color:var(--ink);text-decoration:none;font:600 17px/52px 'Saira Condensed',sans-serif;padding:0 12px}nav a:hover{color:var(--rift)}
+/* loop */
+.loop{grid-template-columns:repeat(5,minmax(0,1fr));gap:0}
+.loop>div{padding:18px 20px 18px 0;border-top:4px solid var(--line)}.loop>div:last-child{border-color:var(--rift)}.loop h3{margin-bottom:6px}.loop p{color:var(--soft)}
+.choice{grid-template-columns:1fr 1fr;margin-top:26px}.choice>div{background:var(--panel);border-radius:8px;padding:20px 22px}.choice>div:last-child{background:#5a2a20}
+/* loadout */
+#kit{background:#141b1d;border:2px solid #0c1112;border-radius:16px;padding:16px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,.95fr);gap:18px;align-items:start}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+#doll{display:grid;grid-template-columns:62px minmax(0,1fr) 62px;gap:8px;align-items:center}
+#doll .col{display:grid;gap:8px}
+#hero{background:radial-gradient(circle at 50% 60%,#3f5254,#1c2426 70%);border-radius:10px;padding:6px}
+.slot{position:relative;width:100%;aspect-ratio:1;min-height:0;padding:4px;background:#263032;border:2px solid var(--c,#3d4a4c);border-radius:8px;display:block}
+.slot[aria-pressed=true]{box-shadow:0 0 0 2px var(--rift);background:#28504f;border-color:var(--c,var(--rift))}
+.slot i{position:absolute;right:3px;bottom:1px;font:700 14px/1.2 'Saira Condensed',sans-serif;text-shadow:0 0 3px #000,0 0 3px #000}
+.slot.safe::before{content:"";position:absolute;inset:3px;border:1.5px dashed var(--rift);border-radius:5px;pointer-events:none}
+#bag{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+#stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px;margin-top:12px}#stats b{display:block;font-size:24px;line-height:1.1}#stats span{font-size:14px;color:var(--soft)}
+#info{background:var(--panel);border-radius:10px;padding:14px;min-height:300px;display:flex;flex-direction:column;gap:9px}
+#info .top{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:center}
+#info .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.cost{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:15px}.cost span{display:inline-flex;align-items:center;gap:4px}.cost svg{width:24px}.no{color:#ff9c86}.up{color:#a8ec84}
+#say{min-height:26px;margin-top:12px;color:var(--rift);font-weight:600}
+/* fusion */
+#lab{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:stretch;gap:24px}
+.chips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:8px 0 20px}.chips button{padding:5px 2px;font-size:15px;line-height:1.1;display:grid;justify-items:center;align-content:start}.chips svg{max-width:62px}
+#res{background:#141b1d;border-radius:12px;padding:22px;border:2px solid var(--c);display:grid;align-content:center;gap:12px}
+#res .pair{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:center;gap:8px;max-width:360px}#res h3{font-size:38px;color:var(--c)}#res p{font-size:19px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;margin-top:26px;min-width:760px}th,td{text-align:start;padding:9px 8px;border-bottom:1px solid var(--line);font-size:15px;line-height:1.2}th{font-family:'Saira Condensed',sans-serif;font-size:17px}td.on{background:#28504f}
+tbody th{position:sticky;left:0;background:var(--deep)}
+.react{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px}.react>div{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line);align-items:center}.react .two{display:flex}.react .two svg{width:42px}.react .two svg+svg{margin-left:-12px}.react p{color:var(--soft);font-size:15px;line-height:1.35}
+/* creatures */
+.mobs{grid-template-columns:repeat(4,minmax(0,1fr))}.mob{background:var(--panel);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}.mob .pic{background:linear-gradient(#59686a,#424f50 72%,#333e3f 72%);padding:10px 14px 4px}.mob>div:last-child{padding:12px 14px 14px;display:grid;gap:7px;font-size:15px;line-height:1.38;align-content:start}
+.mob .drop{display:flex;align-items:center;gap:6px;color:var(--scrap)}.mob .drop svg{width:28px}.mob em{font-style:normal;color:var(--rift)}
+.elite{grid-template-columns:repeat(6,minmax(0,1fr));margin-top:26px}.elite p{font-size:15px;color:var(--soft)}
+.boss{grid-template-columns:repeat(12,minmax(0,1fr))}.boss>div:nth-last-child(-n+2){grid-column:span 6}.boss>div{grid-column:span 3;background:#141b1d;border-radius:12px;padding:16px;display:grid;gap:8px;align-content:start}.boss .pic{background:radial-gradient(circle at 50% 55%,#5c4a40,#141b1d 68%)}.boss svg{max-width:330px;margin:auto}.boss p{font-size:16px;line-height:1.4}.boss h3{font-size:25px}.boss .row{flex-wrap:wrap;gap:0 10px}
+.heroes{grid-template-columns:repeat(3,minmax(0,1fr))}.heroes>div{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:14px;align-items:center;background:var(--panel);border-radius:10px;padding:12px}.heroes p{font-size:15px;line-height:1.4;margin-top:5px}
+/* gear */
+.set{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr);gap:22px;padding:18px 0;border-top:3px solid var(--c)}.set .p4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.set .p4 svg{max-width:120px}.set .p4 b{display:block;font-size:17px;line-height:1.15}.set span{font-size:15px;color:var(--soft)}
+.tiles{grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 14px}.tiles svg{max-width:96px;margin-bottom:4px}.tiles b{font-size:18px;line-height:1.15;display:block}.tiles span{font-size:15px;line-height:1.35;color:var(--soft);display:block}
+.sub{margin:38px auto 14px;font-size:27px}
+.steps{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.steps div{border-top:8px solid var(--c);padding-top:8px;font-size:15px;line-height:1.35}.steps b{font-size:20px;display:block}
+.evo{grid-template-columns:repeat(5,minmax(0,1fr))}.evo>div{background:#4a2c20;border-radius:10px;padding:14px;font-size:15px;line-height:1.4}.evo span{color:var(--scrap)}
+.builds{grid-template-columns:repeat(3,minmax(0,1fr))}.builds>div{background:var(--panel);border-radius:10px;padding:14px;display:grid;gap:8px;align-content:space-between}.builds .ic{display:grid;grid-template-columns:1.5fr 1.3fr .8fr .9fr .8fr;align-items:center;gap:4px}.builds p{font-size:15px}
+.maps{grid-template-columns:repeat(5,minmax(0,1fr))}.maps span{color:var(--rift);font-size:15px}.maps p{font-size:15px;color:var(--soft)}
+ol{margin:0;padding-left:22px}li{margin-bottom:8px;max-width:66ch}li b{font-size:18px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px 56px}
+@media(max-width:1000px){.boss>div{grid-column:span 6}#kit{grid-template-columns:1fr 1fr}#kit>div:last-child{grid-column:1/-1}#info{min-height:0}.mobs,.maps,.evo,.tiles,.elite{grid-template-columns:repeat(3,minmax(0,1fr))}.heroes,.builds,.react{grid-template-columns:1fr 1fr}.set{grid-template-columns:1fr}.loop{grid-template-columns:1fr}.loop>div{padding:12px 0}#lab{grid-template-columns:1fr}}
+@media(max-width:620px){#kit,.cols,.heroes,.builds,.react,.choice,header>div{grid-template-columns:1fr}#kit{padding:12px}.mobs,.maps,.evo,.elite{grid-template-columns:1fr 1fr}.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tiles span,.tiles b{font-size:14px}.boss>div,.boss>div:nth-last-child(-n+2){grid-column:1/-1}.chips{grid-template-columns:repeat(3,minmax(0,1fr))}.set .p4{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr 1fr;gap:14px 10px}}
+/* metal skin shared with the game screens */
+button{border:2px solid #0b1113;border-radius:0;clip-path:polygon(9px 0,calc(100% - 3px) 0,100% 3px,100% calc(100% - 9px),calc(100% - 9px) 100%,3px 100%,0 calc(100% - 3px),0 9px);background:linear-gradient(#4c5a5c,#3b4749 14%,#263032);box-shadow:inset 0 1.5px 0 #ffffff4d,inset 0 -5px 0 #0f1618;padding-bottom:10px}
+button:hover{border-color:#0b1113;background:linear-gradient(#5d6d6f,#48575a 14%,#2f3b3d)}button:active{box-shadow:inset 0 1.5px 0 #ffffff33,inset 0 -2px 0 #0f1618;padding-top:8px;padding-bottom:8px}
+button[aria-pressed=true]{background:linear-gradient(#4a9a93,#2f716d 14%,#1c4a49);border-color:#0b1113;box-shadow:inset 0 1.5px 0 #ffffff66,inset 0 -5px 0 #7ff5e6}
+button:focus-visible{outline:0;box-shadow:inset 0 0 0 3px var(--rift)}
+.go{background:linear-gradient(#e0644a,#b8412a 14%,#8a2b19);box-shadow:inset 0 1.5px 0 #ffffff66,inset 0 -5px 0 #5a190d}.go:hover{background:linear-gradient(#ee775c,#c94c33 14%,#993220)}
+.slot,.slot:hover{padding:4px;border:2px solid var(--c,#3d4a4c);background:linear-gradient(#0a0f10,#182022 45%,#263032);box-shadow:inset 0 5px 8px #000a,inset 0 -14px 16px -10px var(--c,transparent)}.slot[aria-pressed=true]{background:linear-gradient(#123230,#28504f);border-color:var(--rift);box-shadow:inset 0 -14px 16px -10px var(--c,transparent)}
+#kit{background:linear-gradient(#3b4749,#232c2e);border:2px solid #0b1113;border-radius:4px;box-shadow:inset 0 1.5px 0 #ffffff4d}#info,#hero{border-radius:3px;background-color:#1a2224}#info{background:#1a2224;box-shadow:inset 0 4px 10px #0008}
+.phone{background:#0b1113;border:3px solid #56645f;border-radius:26px;padding:12px;overflow-x:auto;box-shadow:0 18px 40px #0008}#screen{min-width:760px}#screen svg{display:block}#screen>svg{width:100%;height:auto;border-radius:12px;user-select:none}
+.hit{cursor:pointer;outline:0}.hit:hover{filter:brightness(1.14)}.hit:active .face{transform:translateY(3px)}.hit:focus-visible{filter:brightness(1.2) drop-shadow(0 0 3px var(--rift))}.hit[aria-disabled]{opacity:.5;cursor:default;filter:none}
+.turn{display:none;color:var(--soft);margin-top:12px}@media(max-width:800px){.turn{display:block}}
+.traps{grid-template-columns:repeat(3,minmax(0,1fr))}.traps>div{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;background:linear-gradient(#3b4749,#2a3436);border:2px solid #0b1113;box-shadow:inset 0 1.5px 0 #ffffff33;padding:14px;align-items:start}.traps span{color:var(--scrap);font-size:15px}.traps p{font-size:15px;line-height:1.38;margin-top:6px}.traps .u{color:var(--soft)}.traps .u b{color:var(--ink)}
+@media(max-width:1000px){.traps{grid-template-columns:1fr 1fr}}@media(max-width:700px){.traps{grid-template-columns:1fr}}
+nav a[aria-current=page]{color:var(--rift);box-shadow:inset 0 -4px var(--rift)}
+.view[hidden]{display:none}.view{min-height:70vh}.view>.band:first-child{padding-top:clamp(28px,4vw,48px)}
+.nums{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 20px}.nums b{display:block;font-size:clamp(38px,5vw,58px);line-height:1;color:var(--rift)}.nums span{color:var(--soft)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px 44px}.modes>div{padding:24px;border-radius:10px;background:var(--panel);display:grid;gap:10px;align-content:start}.modes>div+div{background:#24504d}
+.mini{list-style:none;padding:0}.mini li{border-top:1px solid var(--line);padding:9px 0;margin:0;max-width:none;font-size:15px;line-height:1.4}.mini b{font-size:18px}
+#chap{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;margin-bottom:22px}#chap button{padding:8px 6px;font-size:15px;line-height:1.15;display:grid;align-content:start;text-align:start}#chap b{font-size:24px;color:var(--rift)}
+#cd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:34px}#cd .bossbox{background:radial-gradient(circle at 50% 50%,#5c4a40,#141b1d 70%);border-radius:12px;padding:14px;text-align:center;align-self:start}#cd .bossbox .pair{display:flex}
+.miss{display:grid;grid-template-columns:1fr 1fr;gap:0 26px;margin:16px 0}.miss div{border-top:1px solid var(--line);padding:9px 0;font-size:15px;line-height:1.35}.miss b{font-size:18px}.miss i{font-style:normal;color:var(--scrap);margin-left:6px}
+.tags{display:flex;flex-wrap:wrap;gap:8px}.tags span{background:#24504d;border-radius:5px;padding:5px 11px;font-size:15px}
+#street,#inst{display:grid;gap:14px;margin:14px 0}#street{grid-template-columns:1fr 1fr}#inst{grid-template-columns:repeat(3,minmax(0,1fr))}.card{background:var(--panel);border-radius:10px;padding:16px;display:grid;gap:7px;align-content:start;font-size:15px;line-height:1.4}.card h3{font-size:24px}.card p b{color:var(--scrap)}
+.hollow svg{filter:brightness(.28) drop-shadow(0 0 3px var(--rift))}
+#tree{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:26px;align-items:start}#tree .br{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}#tree .br>div>div{border-left:0;background:var(--panel);border-radius:8px;padding:10px 12px;margin-top:20px;position:relative;font-size:15px;line-height:1.35}#tree .br>div>div::before{content:"";position:absolute;top:-20px;left:50%;height:20px;border-left:3px solid var(--rift)}#tree .br b{font-size:18px;display:block}
+.lock{display:grid;place-items:center;font:600 14px/1.1 'Saira Condensed',sans-serif;color:var(--soft);border-style:dashed;text-align:center;cursor:default}
+input[type=range]{width:100%;height:44px;accent-color:var(--rift)}
+.pouch{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:10px}.pouch div{display:grid;justify-items:center;font:700 15px/1.1 'Saira Condensed',sans-serif}.pouch svg{max-width:40px}
+.chips.nine{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:1000px){#chap{grid-template-columns:repeat(5,minmax(0,1fr))}#tree{grid-template-columns:1fr}#tree>div:first-child{max-width:220px}.nums{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.two,#cd,.miss,#street,#inst,#tree .br{grid-template-columns:1fr}#chap,.chips.nine{grid-template-columns:repeat(3,minmax(0,1fr))}.nums{grid-template-columns:1fr 1fr}#cd .bossbox{order:-1}}
+</style>
+</head>
+<body>
+<nav aria-label="Sections"></nav>
+<main class="view" id="v-start" hidden><header><img src="swarm.jpg" alt="The battle screen: four small armed cats at a ruined crossroads, surrounded by dozens of rat soldiers, with mousetrap mines on the street"><div><h1>Ninth Squad</h1><p>Rats have taken the city, and nobody asks why. Lead an armed cat squad street by street, build your weapons from what the rats drop, and find out who really started the war.</p></div></header><section class="band deep"><div class="grid nums" id="nums"></div></section><section class="band"><h2>One game, two ways to play</h2><p class="lead">Heroes, gear and materials are shared between both.</p><div class="two modes"><div><h3 style="font-size:28px">Story: Harrow</h3><p>Nine chapters with short missions of three to eight minutes. You begin with one cat, one gun and no backpack. Every mission adds at most one new thing.</p><p><a href="#story" style="color:var(--rift)">See all chapters</a></p></div><div><h3 style="font-size:28px">Endless: The Long Watch</h3><p>Five waves, a boss, a camp. Then you leave with your loot or choose the next street. It opens early as Street Watch after chapter 2, and has no last wave once the story is done.</p><p><a href="#endless" style="color:var(--rift)">See how endless works</a></p></div></div></section><section class="band deep"><h2>What the design review changed</h2><p class="lead">A second designer went through the first concept critically. These points changed the most.</p><div class="grid react"><div style="display:block"><h3>Runs were too long</h3><p>Wave 25 took about 35 minutes. Now one mission or one endless section is a complete session.</p></div><div style="display:block"><h3>Everything came at once</h3><p>Nine equipment places and all elements are now spread over the story.</p></div><div style="display:block"><h3>Solo players had no reactions</h3><p>A second element goes into a new spell slot, so one cat can combine two.</p></div><div style="display:block"><h3>New gear felt worse</h3><p>Levels now belong to your slots and gun types. A new find is useful at once.</p></div><div style="display:block"><h3>Materials filled the backpack</h3><p>They have their own pouch. The backpack is only for real finds.</p></div><div style="display:block"><h3>Falling cost too much</h3><p>You keep worn gear, the safe pocket and half the materials. Failed story missions cost nothing.</p></div></div></section></main>
+<main class="view" id="v-story" hidden><section class="band"><h2>Nine chapters, and the rats are not the villains</h2><p class="lead" id="prem"></p><div id="chap" role="group" aria-label="Chapters"></div><div id="cd" aria-live="polite"></div></section><section class="band deep"><h2>12 kinds of missions</h2><div class="grid react" id="types"></div></section><section class="band"><div class="two"><div><h2>The people in it</h2><ul class="mini" id="cast"></ul></div><div><h2>How it ends</h2><p id="ending" style="font-size:18px"></p></div></div></section></main>
+<main class="view" id="v-endless" hidden><section class="band"><h2>Every section is a plan of its own</h2><p class="lead">Try it: these are the choices you get after a boss.</p><div class="row"><h3>Choose the next street</h3><button id="reroll">Show two others</button></div><div id="street" aria-live="polite"></div><div class="row" style="margin-top:26px"><h3>Pick an Instinct after each wave</h3><button id="reinst">Show three others</button></div><div id="inst" aria-live="polite"></div></section><section class="band deep"><div class="two"><div><h2>How a section works</h2><ol id="struct"></ol></div><div><h2>How it gets harder</h2><ul class="mini" id="scale"></ul></div></div></section><section class="band"><h2>18 mutators you can accept for more loot</h2><div class="grid react" id="muts"></div></section><section class="band deep"><h2>14 events that interrupt a wave</h2><div class="grid react" id="evs"></div></section><section class="band"><div class="two"><div><h2>Milestones</h2><ul class="mini" id="miles"></ul></div><div><h2>Bosses in endless</h2><ul class="mini" id="brules"></ul><h3 class="sub">Records</h3><p id="lead"></p></div></div></section></main>
+<main class="view" id="v-screens" hidden><section class="band deep"><h2>The game's own interface</h2><p class="lead">Every screen works. Tap slots, cards, rooms and traps, or go through the game from the fire station.</p><div class="pick" id="scr-tabs" role="group" aria-label="Choose a screen"></div><div class="phone"><div id="screen"></div></div><p id="scr-hint" style="margin-top:14px;color:var(--rift)"></p><p class="turn">On a phone, turn it sideways or swipe the screen.</p></section><section class="band"><h2>What the parts tell you</h2><div class="grid react" id="kit-notes"></div></section></main>
+<main class="view" id="v-traps" hidden><section class="band deep"><h2>12 traps to set or throw</h2><p class="lead">A weapon slot of its own, from chapter 2. Each trap can be charged with all six elements, which makes 72 versions.</p><div class="grid traps" id="trl"></div></section><section class="band"><h2>How traps work</h2><div class="grid react" id="trr"></div><h3 class="sub">What an element adds</h3><div class="grid react" id="tre" style="gap:0 28px"></div></section><section class="band deep"><h2>Traps that work together</h2><div class="grid react" id="trc"></div></section><section class="band"><h2>How rats answer</h2><p class="lead">Some rats know traps better than you do.</p><div class="grid react" id="trm"></div></section></main>
+<main class="view" id="v-inventory" hidden><section class="band deep"><h2>Try the inventory</h2><p class="lead">Move the story forward to open more places, then fight, equip, upgrade and salvage. All numbers are first drafts.</p><label for="stage"><b style="font-size:20px" id="stl"></b></label><input type="range" id="stage" min="1" max="9" step="1"><p id="stn" style="color:var(--soft);margin-bottom:18px;max-width:none"></p>
+<div class="pick" id="who" role="group" aria-label="Choose a hero"></div>
+<div id="kit"><div><div id="doll"></div><div id="stats"></div></div>
+<div><h3 id="cap"></h3><p style="font-size:15px;color:var(--soft);margin:2px 0 8px" id="safe"></p><div id="bag"></div><h3 style="margin-top:14px">Pouch</h3><div class="pouch" id="pouch"></div><div class="pick" style="margin:14px 0 0"><button class="go" id="loot">Fight for loot</button><button id="reset">Start over</button></div></div>
+<div><div id="info"></div></div></div><p id="say" role="status"></p></section><section class="band"><h2>Seven builds to show the range</h2><p class="lead">Load one and it appears in the inventory above.</p><div class="grid builds" id="bl"></div></section></main>
+<main class="view" id="v-combine" hidden><section class="band"><h2>9 guns and 6 elements make 54 weapons</h2><p class="lead">The element changes how the gun works, not only its colour.</p><div class="grid" id="lab"><div><h3>Gun</h3><div class="chips nine" id="pg"></div><h3>Element</h3><div class="chips" id="pe"></div></div><div id="res" aria-live="polite"></div></div><div class="scroll"><table id="all"></table></div></section><section class="band deep"><h2>Two elements on one rat cause a reaction</h2><p class="lead">One cat can do it with gun and spell. A squad does it constantly.</p><div class="grid react" id="rx"></div></section><section class="band"><h2>18 spells from three shapes</h2><p class="lead">The element sits in the spell slot, the shape is unlocked in the Rift lab.</p><div class="scroll"><table id="sp" style="margin-top:0"></table></div></section><section class="band deep"><h2>Level 10 weapons evolve with a boss part</h2><div class="grid evo" id="evo"></div><h3 class="sub">Weapon mods</h3><div class="grid tiles" id="mod"></div></section></main>
+<main class="view" id="v-enemies" hidden><section class="band deep"><h2>16 rats, each with its own answer</h2><p class="lead">No rat is only a bigger health bar. Each one forces a different move and drops something you want.</p><div class="grid mobs" id="mobs"></div></section><section class="band"><h2>Ten bosses with parts you can break</h2><div class="grid boss" id="boss"></div></section><section class="band deep"><h2>Six regiments change every rat</h2><p class="lead">A street shows its regiment before you enter, so you can prepare.</p><div class="grid react" id="regs"></div><h3 class="sub">Elites carry one to three traits, and rift shards</h3><div class="grid elite" id="elite" style="margin-top:0"></div></section></main>
+<main class="view" id="v-gear" hidden><section class="band deep"><h2>Seven armour sets, free to mix</h2><p class="lead">Four pieces give the full bonus. Two and two unlocks a crossed bonus, which is often better.</p><div id="sets"></div></section><section class="band"><h2>Crossed sets</h2><div class="grid react" id="cross"></div><h3 class="sub">Raise rarity with rift shards</h3><div class="grid steps" id="rar"></div></section><section class="band deep"><h2>Collars change your rules</h2><p class="lead">You wear one at a time.</p><div class="grid tiles" id="col"></div><h3 class="sub">Gadgets</h3><div class="grid tiles" id="gad"></div><h3 class="sub">Materials</h3><div class="grid tiles" id="mat"></div></section></main>
+<main class="view" id="v-heroes" hidden><section class="band"><h2>Six cats, nine lives between them</h2><p class="lead">The squad shares nine lives per run. Every hero can use every weapon; these are the ones they start with.</p><div class="grid heroes" id="hs"></div></section><section class="band deep"><h2>Each hero has three ways to grow</h2><p class="lead">12 skills per cat. Resetting them is free.</p><div class="pick" id="ht" role="group" aria-label="Choose a skill tree"></div><div id="tree" aria-live="polite"></div></section><section class="band"><h2>The fire station grows with the story</h2><div class="grid react" id="base"></div></section></main>
+<main class="view" id="v-plan" hidden><section class="band"><h2>Eleven districts</h2><div class="grid maps" id="mp"></div></section><section class="band deep"><div class="two"><div><h2>Bounties</h2><p class="lead" id="bor"></p><ul class="mini" id="bo"></ul></div><div><h2>Contracts</h2><p class="lead" id="cor"></p><ul class="mini" id="co"></ul></div></div></section><section class="band"><div class="two"><div><h2>Collections</h2><ul class="mini" id="cl"></ul></div><div><h2>Achievements</h2><ul class="mini" id="ac"></ul></div></div></section><section class="band deep"><div class="two"><div><h2>Time to play</h2><ul class="mini" id="hrs"></ul><p id="hrb" style="color:var(--soft);margin-top:12px"></p></div><div><h2>Four currencies</h2><ul class="mini" id="cur"></ul></div></div></section><section class="band"><h2>Build it in stages</h2><p class="lead">Each stage has a test it must pass before the next one starts.</p><div class="grid react" id="rel"></div></section></main>
+<script src="game-data.js"></script>
+<script src="art.js"></script>
+<script src="ui.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),D=GAME,by=(k,i)=>D[k].find(x=>x.id===i),T=D.totals;
+document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true">'+Object.entries(ART).map(([k,v])=>`<symbol id="a-${k}" viewBox="0 0 160 160">${v}</symbol>`).join('')+'</svg>');
+const A=(k,label)=>`<svg class="a" viewBox="0 0 160 160" ${label?`role="img" aria-label="${label}"`:'aria-hidden="true"'}><use href="#a-${k}"/></svg>`;
+const bossArt=b=>b.id==='foreman_switchman'?`<div style="display:flex">${A('switchman')}${A('foreman',b.look)}</div>`:b.id==='hollow'?`<div class="hollow" style="display:grid;grid-template-columns:repeat(4,1fr)">${['rook','ash','boulder','vesper'].map(h=>A(h)).join('')}</div>`:A(b.id,b.look);
+const RC=D.rarities.map(r=>r[1]),rn=n=>Math.floor(Math.random()*n),one=a=>a[rn(a.length)],some=(a,n)=>[...a].sort(()=>Math.random()-.5).slice(0,n);
+const put=(i,a,f)=>$(i).innerHTML=a.map(f).join(''),li=(a,b)=>`<li><b>${a}</b> ${b}</li>`,txt=(a,b)=>`<div style="display:block"><h3>${a}</h3><p>${b}</p></div>`;
+// ---- views
+const NAV=[['start','Overview'],['story','Story'],['endless','Endless'],['screens','Game screens'],['traps','Traps'],['inventory','Inventory'],['combine','Weapons'],['enemies','Enemies'],['gear','Armour'],['heroes','Heroes'],['plan','More and plan']];
+const go=()=>{const h=location.hash.slice(1),v=NAV.some(n=>n[0]===h)?h:'start';document.querySelectorAll('.view').forEach(e=>e.hidden=e.id!=='v-'+v);document.querySelector('nav').innerHTML=NAV.map(n=>`<a href="#${n[0]}" ${n[0]===v?'aria-current="page"':''}>${n[1]}</a>`).join('');document.querySelector('[aria-current]').scrollIntoView({block:'nearest',inline:'center'});scrollTo(0,0)};
+addEventListener('hashchange',go);
+// ---- inventory rules: levels belong to slots and gun types, materials live in a pouch
+const CH=D.story.chapters,CAP=[4,6,6,8,8,10,12,12,12],OPEN={gun:1,el:1,body:1,feet:2,head:3,spell:4,trap:2,gadget:4,paws:5,collar:6};
+const SN={gun:'Gun',el:'Gun core',spell:'Spell',trap:'Trap',gadget:'Gadget',collar:'Collar',head:'Head',body:'Vest',paws:'Gloves',feet:'Boots'},AR=['head','body','paws','feet'],SL=[[...AR,'collar'],['gun','el','spell','trap','gadget']];
+const G=(id,r=0)=>({k:'gun',id,r}),L=id=>({k:'el',id,r:2}),V=(set,slot,r=0)=>({k:'armor',set,slot,r}),C=id=>({k:'collar',id,r:3}),Q=id=>({k:'gadget',id,r:1}),TP=id=>({k:'trap',id,r:1});
+const setOf=i=>by('sets',i),named=(k,i)=>D[k].find(x=>x[0]===i),slotOf=i=>i.k==='armor'?i.slot:i.k,art=i=>i.k==='armor'?`armor_${i.set}_${i.slot}`:i.k+'_'+i.id;
+const nameOf=i=>i.k==='gun'?by('guns',i.id).name:i.k==='el'?by('elements',i.id).name+' core':i.k==='armor'?setOf(i.set).pieces[i.slot][0]:i.k==='trap'?trapOf(i.id).name:named(i.k+'s',i.id)[1];
+const trapOf=i=>D.traps.list.find(t=>t.id===i);
+const START=()=>({hero:'rook',ch:4,sel:['bag',2],lv:{head:2,body:3,paws:1,feet:2,shotgun:3},pouch:{leather:14,plate:12,powder:15,sinew:8,coil:5,claw:4,rift:3},eq:{gun:G('shotgun',1),el:L('frost'),spell:L('storm'),head:V('runner','head',1),body:V('bulwark','body',1),paws:V('runner','paws'),feet:V('bulwark','feet'),collar:C('bell'),gadget:Q('turret'),trap:TP('snap')},bag:[G('smg',2),L('fire'),TP('glue'),V('bulwark','head',2),V('storm','feet',1),V('runner','body',1)]});
+let s=START(),UI=null;
+const open=k=>s.ch>=OPEN[k],on=k=>open(k)?s.eq[k]:null,cap=()=>CAP[s.ch-1]+(on('body')?.set==='runner'?1:0),key=i=>i.k==='gun'?i.id:slotOf(i),lvl=i=>s.lv[key(i)]||1,has=m=>s.pouch[m]||0;
+const val=i=>{const b=(1+.25*i.r)*(1+.1*(lvl(i)-1));if(i.k==='armor')return Math.round(setOf(i.set).pieces[i.slot][1]*b);const g=by('guns',i.id);return Math.round(g.damage*g.rate*b)};
+const count=()=>{const n={};AR.forEach(k=>{const e=on(k);if(e)n[e.set]=(n[e.set]||0)+1});return n};
+const upCost=i=>{if(!['gun','armor'].includes(i.k)||lvl(i)>=10)return null;const m=i.k==='gun'?['powder','sinew']:setOf(i.set).mats,l=lvl(i);return[[m[0],l*2],[m[1],l]]},rarCost=i=>['gun','armor'].includes(i.k)&&i.r<3?[['rift',i.r+1]]:null;
+const can=c=>c&&c.every(([m,n])=>has(m)>=n),pay=c=>c.forEach(([m,n])=>s.pouch[m]-=n),mat=m=>by('materials',m).name;
+const salv=i=>i.k==='armor'?[setOf(i.set).mats[0],3+i.r*3]:i.k==='gun'?['powder',4+i.r*3]:i.k==='el'?['rift',1]:null;
+const reaction=(a,b)=>D.reactions.find(r=>r.includes(a)&&r.indexOf(a)<2&&r.slice(0,2).includes(b)&&a!==b);
+const cell=(i,w,n,safe)=>w==='eq'&&!open(n)?`<div class="slot lock">${SN[n]}<br>chapter ${OPEN[n]}</div>`:`<button class="slot${safe?' safe':''}" data-w="${w}" data-n="${n}" aria-pressed="${s.sel[0]===w&&String(s.sel[1])===String(n)}" aria-label="${i?nameOf(i)+', '+D.rarities[i.r][0]:w==='eq'?SN[n]+', empty':'Empty slot'}" style="${i?'--c:'+RC[i.r]:''}">${i?A(art(i))+(w==='eq'&&['gun','armor'].includes(i.k)?`<i>${lvl(i)}</i>`:''):''}</button>`;
+const costs=c=>`<div class="cost">${c.map(([m,n])=>`<span class="${has(m)<n?'no':''}">${A('mat_'+m)}${mat(m)} ${has(m)}/${n}</span>`).join('')}</div>`,say=t=>$('say').textContent=t;
+function draw(){
+ UI?.st.scr==='inventory'&&UI.render();
+ if(s.sel[0]==='eq'&&!open(s.sel[1]))s.sel=['eq','gun'];
+ const c0=CH[s.ch-1];$('stage').value=s.ch;$('stl').textContent=`Story progress: chapter ${s.ch}, ${c0.title}`;$('stn').textContent='New in this chapter: '+c0.unlocks.map(u=>u.name).join(', ')+'.';
+ $('who').innerHTML=D.heroes.map(h=>`<button data-h="${h.id}" aria-pressed="${h.id===s.hero}">${h.name}</button>`).join('');
+ const col=c=>`<div class="col">${c.map(k=>cell(s.eq[k],'eq',k)).join('')}</div>`;
+ $('doll').innerHTML=col(SL[0])+`<div id="hero">${A(s.hero,by('heroes',s.hero).name)}</div>`+col(SL[1]);
+ const n=count(),g=on('gun'),e=on('el'),p=on('spell'),f=g&&e?D.fusions[g.id][e.id]:null,rx=e&&p?reaction(e.id,p.id):null,w=(k,x)=>on(k)?.set===x;
+ const ar=Math.round(AR.reduce((t,k)=>t+(on(k)?val(on(k)):0),0)*(on('collar')?.id==='gold'?.9:1)),wide=(a,b)=>`<div style="grid-column:1/-1"><b style="font-size:20px">${a}</b><span>${b}</span></div>`;
+ $('stats').innerHTML=[['Health',100+(w('body','bulwark')?40:0)],['Armour',ar],['Damage per second',g?val(g):0],['Critical',(g?.id==='pistols'?15:5)+(n.night>=2?12:0)+'%'],['Speed',100+(w('head','runner')?4:0)+'%'],['Damage blocked',Math.round(100*ar/(ar+150))+'%']].map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join('')
+ +wide(f?f[0]:g?by('guns',g.id).name:'No gun',f?f[1]:'Add an element core to fuse this gun.')+(rx?wide(`Gun and spell react: ${rx[2]}`,rx[3]):'')
+ +(s.ch>=5?D.sets.filter(x=>n[x.id]>=2).map(x=>wide(`${x.name} ${n[x.id]} of 4`,`${x.two}${n[x.id]>=4?'. '+x.four:''}.`)).join(''):'')+(s.ch>=7?D.crossed.list.filter(x=>n[x.set_a]===2&&n[x.set_b]===2).map(x=>wide(`Crossed set: ${x.name}`,x.effect)).join(''):'');
+ $('cap').textContent=`Backpack ${s.bag.length}/${cap()}`;$('safe').textContent=s.ch>=3?'Dashed slots are the safe pocket: you keep them even if you fall.':'The safe pocket opens in chapter 3.';
+ $('bag').innerHTML=Array.from({length:Math.max(cap(),s.bag.length)},(_,i)=>cell(s.bag[i],'bag',i,s.ch>=3&&i<2)).join('');
+ $('pouch').innerHTML=D.materials.filter(m=>!['scrap','part'].includes(m.id)).map(m=>`<div title="${m.name}">${A('mat_'+m.id,m.name)}${has(m.id)}</div>`).join('');
+ const[wh,k]=s.sel,i=wh==='eq'?s.eq[k]:s.bag[k];let h='';
+ if(!i)h=`<h3>${wh==='eq'?SN[k]+' is empty':'Empty slot'}</h3><p>${wh==='eq'?'Pick a matching item from the backpack.':'Fight to find something for it.'}</p>`;
+ else{
+  const now=wh==='bag'?on(slotOf(i)):null,u=i.k==='gun'?'damage per second':'armour';h=`<div class="top">${A(art(i))}<div><h3>${nameOf(i)}</h3><span style="color:${RC[i.r]}">${D.rarities[i.r][0]}</span></div></div>`;
+  if(['gun','armor'].includes(i.k)){const a=val(i),b=now?val(now):0;h+=`<div><b style="font-size:24px">${a} ${u}</b>${now?` <span class="${a>=b?'up':'no'}">${a>=b?'+':'−'}${Math.abs(a-b)} against equipped</span>`:''}</div>`}
+  if(i.k==='gun'){const x=e&&D.fusions[i.id][e.id];h+=`<p>${by('guns',i.id).role}.</p>`+(x?`<p>With your ${by('elements',e.id).name} core: <b>${x[0]}</b>. ${x[1]}</p>`:'')}
+  if(i.k==='armor'){const x=setOf(i.set);h+=`<p>${x.pieces[i.slot][2]}.</p><p style="color:var(--soft)">${x.name}, 2 pieces: ${x.two}. 4 pieces: ${x.four}.</p>`}
+  if(i.k==='el'){const x=by('elements',i.id),y=g&&D.fusions[g.id][i.id];h+=`<p>${x.status}: ${x.does}</p>`+(y?`<p>In your ${by('guns',g.id).name}: <b>${y[0]}</b>. ${y[1]}</p>`:'')+`<p>As a spell: <b>${D.spells.list.find(q=>q.element===i.id).name}</b>. ${D.spells.list.find(q=>q.element===i.id).effect}</p>`}
+  if(i.k==='trap'){const x=trapOf(i.id);h+=`<p>${x.does}</p><p style="color:var(--soft)">${x.kind} with ${x.charges} ${x.charges>1?'charges':'charge'}. Shoot it with ${e?by('elements',e.id).name:'an element'}: ${D.traps.elements[e?e.id:'fire']}</p>`}
+  if(i.k==='collar'||i.k==='gadget')h+=`<p>${named(i.k+'s',i.id)[2]}.</p>`;
+  const c=upCost(i),r=s.ch>=5?rarCost(i):null,v=salv(i),ok=open(slotOf(i));
+  if(wh==='eq'&&c)h+=`<div><b>${i.k==='gun'?nameOf(i)+' to':SN[slotOf(i)]+' slot to'} level ${lvl(i)+1}</b>${costs(c)}</div>`;if(wh==='eq'&&r)h+=`<div><b>Raise to ${D.rarities[i.r+1][0]}</b>${costs(r)}</div>`;
+  h+='<div class="acts">'+(wh==='bag'?(i.k==='el'?'<button class="go" data-do="equip" data-t="el">Put in gun</button>'+(open('spell')?'<button data-do="equip" data-t="spell">Use as spell</button>':''):ok?'<button class="go" data-do="equip">Equip</button>':`<button disabled>Opens in chapter ${OPEN[slotOf(i)]}</button>`)+(v?`<button data-do="salv">Salvage for ${v[1]} ${mat(v[0]).toLowerCase()}</button>`:'<button data-do="drop">Leave behind</button>'):(c?`<button class="go" data-do="up" ${can(c)?'':'disabled'}>Upgrade level</button>`:'')+(r?`<button data-do="rar" ${can(r)?'':'disabled'}>Raise rarity</button>`:'')+'<button data-do="off">Take off</button>')+'</div>'}
+ $('info').innerHTML=h;
+}
+const act={
+ equip(i,k,t){const o=t||slotOf(i),was=s.eq[o];if(was)s.bag[k]=was;else s.bag.splice(k,1);s.eq[o]=i;s.sel=['eq',o];say(nameOf(i)+' equipped.')},
+ off(i,k){if(s.bag.length>=cap()-(k==='body'&&i.set==='runner'?1:0))return say('No room in the backpack.');s.eq[k]=null;s.bag.push(i);s.sel=['bag',s.bag.length-1];say(nameOf(i)+' taken off.')},
+ up(i){pay(upCost(i));s.lv[key(i)]=lvl(i)+1;say(`${i.k==='gun'?nameOf(i):SN[slotOf(i)]+' slot'} is now level ${lvl(i)}. It stays, whatever you wear next.`)},
+ rar(i){pay(rarCost(i));i.r++;say(`${nameOf(i)} is now ${D.rarities[i.r][0]}.`)},
+ salv(i,k){const[v,n]=salv(i);s.bag.splice(k,1);s.pouch[v]=has(v)+n;s.sel=['bag',Math.max(0,Math.min(k,s.bag.length-1))];say(`Salvaged for ${n} ${mat(v).toLowerCase()}.`)},
+ drop(i,k){s.bag.splice(k,1);s.sel=['bag',Math.max(0,Math.min(k,s.bag.length-1))];say(nameOf(i)+' left behind.')}};
+$('kit').addEventListener('click',e=>{const c=e.target.closest('button.slot'),d=e.target.closest('[data-do]');
+ if(c){const{w,n}=c.dataset;s.sel=[w,w==='bag'?+n:n];draw();document.querySelector(`.slot[data-w="${w}"][data-n="${n}"]`).focus({preventScroll:true})}
+ if(d){const[w,k]=s.sel;act[d.dataset.do](w==='eq'?s.eq[k]:s.bag[k],k,d.dataset.t);draw()}});
+$('stage').addEventListener('input',e=>{s.ch=+e.target.value;draw();say('')});
+$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b){s.hero=b.dataset.h;draw();say(by('heroes',s.hero).passive)}});
+$('loot').addEventListener('click',()=>{const mats=[],r=()=>Math.min(3,rn(2+Math.ceil(s.ch/4))),el=['fire','fire','storm','frost','light','gravity','venom'];
+ some(D.mobs.filter(m=>m.drop!=='any'),3).forEach(m=>{const n=2+rn(5);s.pouch[m.drop]=has(m.drop)+n;mats.push(n+' '+mat(m.drop).toLowerCase())});if(Math.random()<.5){s.pouch.rift=has('rift')+1;mats.push('1 rift shard')}
+ const x=rn(10),i=x<6?V(one(D.sets.slice(0,5)).id,one(AR),r()):x<8?G(one(D.guns).id,r()):x<9?L(one(el)):one([()=>C(one(D.collars)[0]),()=>Q(one(D.gadgets)[0]),()=>TP(one(D.traps.list.filter(t=>t.chapter<=Math.max(2,s.ch))).id)])(),fits=s.bag.length<cap();
+ if(fits){s.bag.push(i);s.sel=['bag',s.bag.length-1]}draw();say(`Into the pouch: ${mats.join(', ')}. ${fits?'Into the backpack: '+nameOf(i)+'.':'Backpack full, left behind: '+nameOf(i)+'.'}`)});
+$('reset').addEventListener('click',()=>{s=START();draw();say('Back to the starting gear.')});
+// ---- game screens and traps
+UI=makeUI({D,s,act,draw,AR,SL,SN,OPEN,RC,CH,state:()=>s,art,nameOf,open,on,lvl,val,cap,has,upCost,rarCost,salv,can,mat,slotOf,said:()=>$('say').textContent});
+const pic=(k,a,b,c='')=>`<div>${A(k)}<div><h3>${a}</h3><p>${b}</p>${c}</div></div>`;
+put('kit-notes',[['gun_shotgun','Rings count','The ring of a dial shows shots, charges or readiness. You read it from the corner of your eye.'],['trap_snap','Size follows use','The gun is the largest dial. Trap, spell and dash sit around it, one thumb movement away.'],['collar_ninth','Rare things sit left','Ultimate and gadget are above the stick, so nobody fires them by accident.'],['mat_plate','Paint has a meaning','Red moves you forward, teal changes gear, amber starts a run, bone ends it. Bare steel does everything else.'],['mat_rift','Cyan means yours','Selected places, your traps, the safe pocket and learned skills all use it.'],['armor_bulwark_head','Notches as well as colour','Rarity is counted in notches under each item, so it works without seeing colours.']],n=>pic(...n));
+put('trl',D.traps.list,t=>`<div><div class="pic">${A('trap_'+t.id,t.name)}</div><div><h3>${t.name}</h3><span>${t.kind}, ${t.charges} ${t.charges>1?'charges':'charge'}, chapter ${t.chapter}</span><p>${t.does}</p>${t.up.map(u=>`<p class="u">${u.replace(/^([^:]+):/,'<b>$1:</b>')}.</p>`).join('')}</div></div>`);
+put('trr',D.traps.rules,r=>txt(...r));put('tre',D.elements,x=>pic('el_'+x.id,x.name,D.traps.elements[x.id]));put('trc',D.traps.combos,c=>`<div><div class="two" style="display:flex;gap:0">${A('trap_'+c.a,trapOf(c.a).name)}${A('trap_'+c.b,trapOf(c.b).name)}</div><div><h3>${c.name}</h3><p>${c.effect}</p></div></div>`);
+put('trm',D.traps.rats,r=>pic(r[0],by('mobs',r[0]).name,r[1]));
+// ---- weapons
+let fg='shotgun',fe='frost',ci=0,ht='rook';
+function lab(){const g=by('guns',fg),e=by('elements',fe),f=D.fusions[fg][fe];
+ $('pg').innerHTML=D.guns.map(x=>`<button data-g="${x.id}" aria-pressed="${x.id===fg}">${A('gun_'+x.id)}${x.name}</button>`).join('');$('pe').innerHTML=D.elements.map(x=>`<button data-e="${x.id}" aria-pressed="${x.id===fe}">${A('el_'+x.id)}${x.name}</button>`).join('');
+ $('res').style.setProperty('--c',e.color);$('res').innerHTML=`<div class="pair">${A('gun_'+fg)}${A('el_'+fe)}</div><h3>${f[0]}</h3><p>${f[1]}</p><p style="color:var(--soft);font-size:16px">${g.role.replace(/\.$/,'')}. ${e.status}: ${e.does}</p>`;
+ $('all').innerHTML=`<thead><tr><th></th>${D.elements.map(x=>`<th style="color:${x.color}">${x.name}</th>`).join('')}</tr></thead><tbody>${D.guns.map(x=>`<tr><th>${x.name}</th>${D.elements.map(y=>`<td class="${x.id===fg&&y.id===fe?'on':''}">${D.fusions[x.id][y.id][0]}</td>`).join('')}</tr>`).join('')}</tbody>`}
+$('lab').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{g,e:l}=b.dataset;if(g)fg=g;if(l)fe=l;lab();document.querySelector(g?`[data-g=${g}]`:`[data-e=${l}]`).focus({preventScroll:true})});
+const F=['Jar','Ring','Line'];$('sp').innerHTML=`<thead><tr><th></th>${D.spells.forms.map(f=>`<th>${f}</th>`).join('')}</tr></thead><tbody>${D.elements.map(e=>`<tr><th style="color:${e.color}">${e.name}</th>${F.map(f=>{const q=D.spells.list.find(x=>x.element===e.id&&x.form===f);return`<td><b style="font-size:18px">${q.name}</b><br>${q.effect}</td>`}).join('')}</tr>`).join('')}</tbody>`;
+// ---- story
+const bossOf=c=>by('bosses',c.boss);
+function chap(){const c=CH[ci],b=bossOf(c);$('chap').innerHTML=CH.map((x,i)=>`<button data-c="${i}" aria-pressed="${i===ci}"><b>${x.n}</b>${x.title}</button>`).join('');
+ $('cd').innerHTML=`<div><h3 style="font-size:34px">${c.title}</h3><span style="color:var(--rift)">${c.map}</span><p style="font-size:18px;margin-top:10px">${c.plot}</p><div class="miss">${c.missions.map(m=>`<div><b>${m.name}</b><i>${m.type}</i><br>${m.goal}</div>`).join('')}</div><h3 style="margin-bottom:10px">You unlock</h3><div class="tags">${c.unlocks.map(u=>`<span>${u.name}</span>`).join('')}</div></div><div class="bossbox">${bossArt(b)}<h3 style="font-size:26px">${b.name}</h3><p>${b.look}</p></div>`}
+$('chap').addEventListener('click',e=>{const b=e.target.closest('button');if(b){ci=+b.dataset.c;chap();document.querySelector(`[data-c="${ci}"]`).focus({preventScroll:true})}});
+$('prem').textContent=D.story.premise;$('ending').textContent=D.story.ending;put('types',D.story.mission_types,t=>txt(t.type,t.rules));put('cast',D.story.characters,c=>li(c.name+'.',c.role));
+// ---- endless
+const E=D.endless,MP=[...D.maps.map(m=>m[0]),...D.newmaps.map(m=>m.name)];
+const street=()=>{const m=some(MP,2),r=some(D.regiments.list,2),u=some(E.mutators,2),b=some(D.bosses.filter(x=>x.id!=='hollow'),2);put('street',[0,1],i=>`<div class="card"><h3>${m[i]}</h3><p><b>${r[i].name}:</b> ${r[i].effect}</p><p><b>${u[i].name}:</b> ${u[i].effect}.</p><p><b>Boss:</b> ${b[i].name}</p><p style="color:var(--rift)">Reward: ${u[i].reward}</p></div>`)};
+const inst=()=>put('inst',some(D.instincts.list,3),i=>`<div class="card"><h3>${i.name}</h3><p>${i.effect}</p><p style="color:var(--soft)">${i.family}. Three of this family: ${D.instincts.families.find(f=>f[0]===i.family)[1].replace(/^./,x=>x.toLowerCase())}.</p></div>`);
+$('reroll').addEventListener('click',street);$('reinst').addEventListener('click',inst);street();inst();
+put('struct',E.structure,x=>`<li>${x}</li>`);put('scale',E.scaling,x=>`<li>${x}</li>`);put('muts',E.mutators,m=>`<div style="display:block"><h3>${m.name}</h3><p>${m.effect}.</p><p style="color:var(--scrap)">${m.reward}</p></div>`);put('evs',E.events,m=>txt(m.name,m.effect));put('miles',E.milestones,m=>li('Wave '+m.wave+':',m.reward));put('brules',E.boss_rules,x=>`<li>${x}</li>`);$('lead').textContent=E.leaderboard;
+// ---- catalogue
+const tile=(a,n,t)=>`<div>${a?A(a):''}<b>${n}</b><span>${t}</span></div>`;
+put('nums',[[T.missions,'story missions in 9 chapters'],[T.fusions,'fused weapons'],[T.rat_types,'rat types in 6 regiments'],[T.bosses,'bosses'],[T.hero_skills,'hero skills'],[T.charged_traps,'charged traps']],n=>`<div><b>${n[0]}</b><span>${n[1]}</span></div>`);
+put('rx',D.reactions,r=>`<div><div class="two" style="display:flex;gap:0">${A('el_'+r[0],by('elements',r[0]).name)}${A('el_'+r[1],by('elements',r[1]).name)}</div><div><h3>${r[2]}</h3><p>${r[3]}</p></div></div>`);
+put('mobs',D.mobs,m=>`<div class="mob"><div class="pic">${A(m.id,m.name)}</div><div><h3>${m.name}</h3><span>${m.acts}</span><em>${m.counter}</em><div class="drop">${m.drop==='any'?A('collar_gold')+'What it stole, plus a rare item':A('mat_'+m.drop)+mat(m.drop)}</div></div></div>`);
+put('elite',D.elites,e=>`<div><h3>${e[0]}</h3><p>${e[1]}.</p></div>`);put('regs',D.regiments.list,r=>`<div style="display:block"><h3>${r.name}</h3><p>${r.effect}</p><p style="color:var(--rift)">${r.counter}</p></div>`);
+put('boss',[...CH.map(c=>by('bosses',c.boss)),by('bosses','hollow')],b=>{const c=CH.find(x=>x.boss===b.id);return`<div><div class="pic">${bossArt(b)}</div><div class="row"><h3>${b.name}</h3><span>${c?'Chapter '+c.n:'Endless, wave 50'}</span></div><p>${b.fight}</p><p style="color:var(--rift)">Weak point: ${b.weak}</p><p style="color:var(--scrap)">Drops ${b.part}</p></div>`});
+put('sets',D.sets,x=>`<div class="set" style="--c:${x.color||{tagged:'#b8505a',riftwalker:'#3fb8a8'}[x.id]}"><div><h3 style="font-size:28px">${x.name}</h3><span>${x.style}</span><p style="margin-top:8px"><b>2 pieces:</b> ${x.two}.</p><p><b>4 pieces:</b> ${x.four}.</p><span>Upgraded with ${x.mats.map(m=>mat(m).toLowerCase()).join(', ')}.</span></div><div class="p4">${D.slots.map(([k])=>`<div>${A(`armor_${x.id}_${k}`)}<b>${x.pieces[k][0]}</b><span>${x.pieces[k][1]} armour. ${x.pieces[k][2]}</span></div>`).join('')}</div></div>`);
+put('cross',D.crossed.list,x=>`<div style="display:block"><h3>${x.name}</h3><p>${x.effect}</p><p style="color:var(--rift)">${setOf(x.set_a).name} and ${setOf(x.set_b).name}</p></div>`);
+put('rar',D.rarities,(r,i)=>`<div style="--c:${r[1]}"><b>${r[0]}</b>${['Base values','25% stronger','50% stronger, one extra benefit','75% stronger, two extra benefits','Double values, two extra benefits and its own power'][i]}</div>`);
+put('col',D.collars,c=>tile('collar_'+c[0],c[1],c[2]));put('gad',D.gadgets,c=>tile('gadget_'+c[0],c[1],c[2]));put('mat',D.materials,m=>tile('mat_'+m.id,m.name,m.use));put('mod',D.mods,m=>tile('',m[0],m[1]));
+put('evo',D.evolved,e=>`<div><h3>${e.name}</h3><p style="margin:6px 0">${e.does}</p><span>${e.from}, plus ${e.needs}</span></div>`);
+put('hs',D.heroes,h=>`<div>${A(h.id,h.name)}<div><h3>${h.name}</h3><span>${h.role}, ${by('guns',h.gun).name}</span><p>${h.passive}</p><p style="color:var(--rift)">${h.ult}</p></div></div>`);
+function tree(){const g=D.hero_growth[ht];$('ht').innerHTML=D.heroes.map(h=>`<button data-t="${h.id}" aria-pressed="${h.id===ht}">${h.name}</button>`).join('');$('tree').innerHTML=`<div>${A(ht,by('heroes',ht).name)}<p>${g.story}</p></div><div class="br">${g.branches.map(b=>`<div><h3>${b.branch}</h3>${b.skills.map(k=>`<div><b>${k.name}</b>${k.effect}</div>`).join('')}</div>`).join('')}</div>`}
+$('ht').addEventListener('click',e=>{const b=e.target.closest('button');if(b){ht=b.dataset.t;tree();document.querySelector(`[data-t="${ht}"]`).focus({preventScroll:true})}});
+put('base',D.base,b=>`<div style="display:block"><h3>${b.name}</h3><p>${b.does}</p><p style="color:var(--rift)">${b.levels.length} levels, up to: ${b.levels.at(-1).replace(/^[A-Z](?=[a-z])/,x=>x.toLowerCase())}</p></div>`);
+put('bl',D.builds,(b,i)=>`<div><div class="row"><h3>${b.name}</h3><span>${by('heroes',b.hero).name}</span></div><div class="ic">${A(b.hero)}${A('gun_'+b.gun)}${A('el_'+b.el)}${A(`armor_${b.set}_body`)}${A('collar_'+b.collar)}</div><p><b>${D.fusions[b.gun][b.el][0]}</b> with ${setOf(b.set).name}. ${b.how}</p><button data-b="${i}">Load this build</button></div>`);
+$('bl').addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const b=D.builds[x.dataset.b],pair={frost:'storm',storm:'frost',light:'gravity',venom:'light',gravity:'fire',fire:'venom'};s=START();s.ch=9;s.hero=b.hero;s.lv={head:6,body:6,paws:6,feet:6,[b.gun]:7};s.eq={...s.eq,gun:G(b.gun,3),el:L(b.el),spell:L(pair[b.el]),collar:C(b.collar),...(b.trap?{trap:TP(b.trap)}:{})};AR.forEach(k=>s.eq[k]=V(b.set,k,3));s.sel=['eq','gun'];draw();say(b.name+' loaded.');scrollTo(0,0)});
+put('mp',[...D.maps.map(m=>[m[0],m[2]+'.']),...D.newmaps.map(m=>[m.name,m.feature])],m=>`<div><h3>${m[0]}</h3><p>${m[1]}</p></div>`);
+const O=D.side_content,P=D.progression;$('bor').textContent=O.bounties.rule;$('cor').textContent=O.contracts.rule;put('bo',O.bounties.list,b=>li(b.name+'.',b.target+'. Reward: '+b.reward));put('co',O.contracts.list,b=>li(b.name+'.',b.rule+'. Reward: '+b.reward));put('cl',O.collections,b=>li(b.name+'.',b.goal+'. Reward: '+b.reward));put('ac',O.achievements,b=>li(b.name+'.',b.goal));
+put('hrs',P.hours,h=>li(h[0]+':',h[1]));$('hrb').textContent='Estimates. '+P.hours_basis;put('cur',P.currencies,h=>li(h[0]+'.',h[1]));put('rel',D.release_plan,r=>`<div style="display:block"><h3>${r.stage}</h3><p style="color:var(--ink)">${r.goal}</p><ul class="mini" style="margin:8px 0">${r.contains.map(c=>`<li>${c}</li>`).join('')}</ul><p style="color:var(--rift)">${r.gate}</p></div>`);
+const boot=d=>{if(d&&d.s){({s,fg,fe,ci,ht}=d);s.eq.trap??=TP('snap');if(d.ui)UI.load(d.ui)}draw();UI.render();lab();chap();tree();go()},hot=self.claude?.hot;
+hot?.snapshot?.(()=>({s,fg,fe,ci,ht,ui:UI.st}));hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+new Promise(r=>{let n=0,t=performance.now(),m=0,l=t;const f=x=>{n++;m=Math.max(m,x-l);l=x;x-t>6000?r({fps:+(n/(x-t)*1000).toFixed(1),worst_ms:+m.toFixed(0)}):requestAnimationFrame(f)};requestAnimationFrame(f)})

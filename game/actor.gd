@@ -1,0 +1,82 @@
+class_name Actor extends Node2D
+## A cat or a rat: health, movement with knockback, walk animation. Rules live in main.gd.
+var kind := ""
+var hp := 100.0
+var max_hp := 100.0
+var speed := 100.0
+var radius := 9.0
+var vel := Vector2.ZERO
+var push := Vector2.ZERO
+var face := 1.0            # 1 right, -1 left
+var art_face := 1.0        # which way the drawing looks
+var aim := Vector2.RIGHT
+var walk := 0.0
+var flash := 0.0
+var stun := 0.0
+var slow := 0.0
+var burn := 0.0
+var burn_by: Actor
+var dead := false
+var t := 0.0               # attack timer
+var state := ""
+var elite := false
+var bad_step := false
+var was_hit := false
+var target: Actor
+# cats only
+var gun := ""
+var ammo := 0
+var mag := 0
+var cool := 0.0
+var reload := 0.0
+var dash_t := 0.0
+var dash_cd := 0.0
+var dash_dir := Vector2.ZERO
+var safe := 0.0
+var down := false
+var revive := 0.0
+var traps := 6
+var trap_t := 0.0
+var ult := 0.0
+var thick := false
+var dash_hit := {}
+var bot := false
+var st := {}               # bonuses from level and armour, see content/save.gd
+var shield := 0.0
+var over := 0.0            # Overclock
+var plague := 0
+var kick := 0.0
+var body: Sprite2D
+var arm: Sprite2D
+var shade: Sprite2D
+func setup(k: String, health: float, spd: float, r: float) -> Actor:
+	kind = k; hp = health; max_hp = health; speed = spd; radius = r
+	shade = Art.sprite("shadow"); shade.scale *= r / 24.0; shade.position.y = 1; add_child(shade)
+	body = Art.sprite(k + "_1"); add_child(body)
+	return self
+func add_gun() -> void:
+	arm = Art.sprite(kind + "_gun" if Art.man.has(kind + "_gun") else "hand_smg"); arm.position = Vector2(5, -17); add_child(arm)
+func animate(dt: float) -> void:
+	flash = maxf(0, flash - dt); kick = move_toward(kick, 0, dt * 30)
+	var v := vel.length()
+	if v > 8 and stun <= 0: walk += dt * v * 0.11
+	else: walk = 0
+	Art.put(body, "%s_%d" % [kind, [1, 0, 1, 2][int(walk) % 4]])
+	var s := 1.0 / Art.Z * (1.18 if elite else 1.0)
+	body.scale = Vector2(s * face * art_face, s)
+	body.position.y = -absf(sin(walk * PI * 0.5)) * 2.0
+	if down: body.rotation = lerpf(body.rotation, -1.45 * face, 0.2)
+	elif stun > 0: body.rotation = sin(t * 40 + position.x) * 0.06
+	else: body.rotation = lerpf(body.rotation, 0.0, 0.3)
+	var c := Color.WHITE
+	if flash > 0: c = Color(2.6, 2.6, 2.6)
+	elif slow > 0: c = Color(0.72, 0.9, 1.15)
+	elif burn > 0: c = Color(1.35, 0.95, 0.75)
+	elif elite: c = Color(1.25, 0.92, 0.8)
+	body.modulate = c
+	if arm:
+		arm.visible = not down
+		face = 1.0 if aim.x >= 0 else -1.0
+		arm.position = Vector2(5 * face, -17 + body.position.y) - aim * kick
+		arm.rotation = aim.angle(); arm.scale = Vector2(1, face) / Art.Z
+		arm.modulate = c

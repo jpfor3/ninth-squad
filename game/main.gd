@@ -1,0 +1,825 @@
+extends Node2D
+## Ninth Squad, chapter 1: five waves outside the fire station, The Foreman last, then as long as you dare.
+const MAP := Vector2(1600, 1000)
+const CELL := 25.0
+const GW := 64
+const GH := 40
+const TILT := 0.7          # the street is seen from above at an angle: circles on it are flattened
+const CAP := 40            # living rats at the same time
+const INSTINCTS := {
+	"Pounce": ["Claw", "A dash into a rat deals heavy damage."], "Red Mist": ["Claw", "Each close kill adds 2% damage until the wave ends."],
+	"Cornered": ["Claw", "With five rats close to you, fire 25% faster."], "Slam the Door": ["Claw", "Rats pushed into walls are stunned."],
+	"Weak Knees": ["Eye", "The first hit on a rat slows it."], "Empty Chamber": ["Eye", "The last shot in a magazine deals triple damage."], "Long Night Eyes": ["Eye", "Shots deal more damage the further they fly."],
+	"Thick Fur": ["Hide", "The first hit in each wave does nothing."], "Landing Feet": ["Hide", "You cannot be hit for half a second after a dash."], "Night Shift": ["Hide", "You heal slowly while you fight."],
+	"Spare Springs": ["Snare", "A trap that kills returns its charge."], "Minefield": ["Snare", "Traps grow 5% stronger for each trap on the ground."], "Bad Step": ["Snare", "Rats that survive a trap take 30% more damage."],
+	"Exit Plan": ["Snare", "Your dash drops a small mousetrap behind you."], "Domino": ["Snare", "One in four traps sets off its neighbour."]}
+var gates: Array = []
+var here := 0             # which map
+var start_at := Vector2(300, 300)
+var ground: Sprite2D
+var prop_nodes: Array = []
+var core := ""            # element in the guns: fire frost storm venom gravity light
+var crate := {}           # what the crate after a wave holds: {"gun": id, "trap": id}
+var trap_kind := "snap"
+var state := "title"
+var hero := "rook"
+var cats: Array[Actor] = []
+var rats: Array[Actor] = []
+var decoys: Array[Actor] = []
+var me: Actor
+var boss: Boss
+var bullets: Array[Dictionary] = []
+var traps: Array[Dictionary] = []
+var pools: Array[Dictionary] = []
+var drops: Array[Dictionary] = []
+var parts: Array[Dictionary] = []
+var words: Array[Dictionary] = []
+var rects: Array[Rect2] = []
+var field := PackedInt32Array()
+var mate_field := PackedInt32Array()
+var blocked := PackedByteArray()
+var field_t := 0.0
+var hunt_field := PackedInt32Array()
+var spell := ""
+var spell_cd := 0.0
+var wave := 0
+var total := 0
+var queue: Array[String] = []
+var spawn_t := 0.0
+var clear_t := 0.0
+var intro_t := 0.0
+var pouch := {}
+var up := {}
+var owned := {}
+var perks := {}
+var offer: Array = []
+var picked := ""
+var mist := 0.0
+var hold_t := 0.0
+var kills := 0
+var trap_kills := 0
+var run_time := 0.0
+var best := 0
+var won := false
+var trauma := 0.0
+var freeze := 0.0
+var help := {}
+var cam: Camera2D
+var world: Node2D
+var decal: Node2D
+var top: Node2D
+var hud: Control
+var players: Array[AudioStreamPlayer] = []
+var sounds := {}
+var last_play := {}
+var music: AudioStreamPlayer
+var sound_on := true
+var sim := false
+var sim_end := 5
+var sim_from := 0
+var sim_log := {}
+var paused := false
+var bag: Array = []       # armour found in this run
+var banked := false
+var did := {}             # what the player has tried in this run, for hints
+var left := false         # the player ended the run
+var still_t := 0.0        # Dead Silence: rats are slow
+var sim_mission := ""
+var sim_t := 0.0
+func _ready() -> void:
+	randomize(); Art.setup(); perks = INSTINCTS.duplicate(); perks.merge(Perks.LIST)
+	for a in OS.get_cmdline_user_args():
+		if a == "--sim": sim = true
+		if a.begins_with("--until="): sim_end = int(a.substr(8))
+		if a.begins_with("--from="): sim_from = int(a.substr(7))
+		if a.begins_with("--mission="): sim_mission = a.substr(10)
+		if a.begins_with("--hero="): hero = a.substr(7)
+		if a.begins_with("--seed="): seed(int(a.substr(7)))
+	for q in ["pack_rats", "pack_bosses", "pack_arsenal", "pack_elements", "pack_maps", "pack_heroes", "pack_story"]: Art.load_pack(q)
+	ground = Sprite2D.new(); ground.centered = false; ground.scale = Vector2(0.5, 0.5); ground.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR; ground.region_enabled = true; ground.region_rect = Rect2(-500, -400, 4200, 2800); ground.position = Vector2(-250, -200); add_child(ground)
+	decal = Node2D.new(); add_child(decal); decal.draw.connect(draw_decals)
+	world = Node2D.new(); world.y_sort_enabled = true; add_child(world)
+	top = Node2D.new(); add_child(top); top.draw.connect(draw_top)
+	cam = Camera2D.new(); add_child(cam); cam.position = Vector2(560, 400)
+	load_map(0)
+	for i in 12:
+		var p := AudioStreamPlayer.new(); add_child(p); players.append(p)
+	for n in ["shotgun", "launch", "boom", "snap", "set", "dash", "squeak", "hurt", "clang", "pick", "click", "reload", "swing", "horn", "win", "shoot"]: sounds[n] = load("res://sfx/%s.wav" % n)
+	music = AudioStreamPlayer.new(); add_child(music); var m: AudioStreamWAV = load("res://sfx/music.wav")
+	m.loop_mode = AudioStreamWAV.LOOP_FORWARD; m.loop_begin = 0; m.loop_end = int(m.get_length() * m.mix_rate); music.stream = m; music.volume_db = -15
+	var layer := CanvasLayer.new(); add_child(layer)
+	hud = preload("res://hud.gd").new(); hud.g = self; layer.add_child(hud)
+	var cf := ConfigFile.new()
+	Save.d = Save.fresh()
+	if not sim and cf.load("user://save.cfg") == OK: Save.open(cf); best = cf.get_value("run", "best", 0); sound_on = cf.get_value("run", "sound", true)
+	AudioServer.set_bus_mute(0, not sound_on or sim)
+	if OS.has_feature("web"):      # test links: #wave-7, #shop-4, add -boulder for the other cat
+		var h: Array = str(JavaScriptBridge.eval("location.hash.slice(1)", true)).split("-")
+		if "notch" in h: hud.notch = 59.0
+		if h.size() > 2 and h[0] in ["mission", "station", "result"] and h[1].is_valid_int() and h[2].is_valid_int():      # #mission-2-3, #station-3-1 with everything before it finished, never saved
+			Save.mute = true; Story.pretend(clampi(int(h[1]), 1, 4) - 1, clampi(int(h[2]), 1, 6) - 1)
+			if h[0] != "station": Station.ch = clampi(int(h[1]), 1, 4) - 1; Station.mi = clampi(int(h[2]), 1, 6) - 1; Story.begin(self, clampi(int(h[1]), 1, 4) - 1, clampi(int(h[2]), 1, 6) - 1)
+			if h[0] == "station": state = "home"
+			if h[0] == "result": pouch = {"scrap": 240, "leather": 14, "powder": 9, "plate": 3}; find(Save.loot(8, 2), Vector2.ZERO); finish(true); state = "after" if Station.epilogue() else "won"
+		elif h.size() > 1 and h[0] in ["wave", "shop"] and h[1].is_valid_int():
+			sim_from = clampi(int(h[1]), 1, 60); start_run("boulder" if "boulder" in h else "rook"); sim_from = 0
+			if h[0] == "shop":
+				pouch = {"scrap": 240, "leather": 14, "powder": 9, "plate": 3}; for a in rats: a.queue_free()
+				rats.clear(); queue.clear(); boss = null; open_break()
+	if sim and sim_mission: var q := sim_mission.split("-"); Story.pretend(int(q[0]) - 1, int(q[1]) - 1); Story.begin(self, int(q[0]) - 1, int(q[1]) - 1)
+	elif sim: start_run(hero)
+func load_map(i: int) -> void:
+	here = i % Maps.LIST.size(); var q: Dictionary = Maps.LIST[here]; ground.texture = load(q.image); gates = q.gates; start_at = q.start
+	for s in prop_nodes: s.queue_free()
+	prop_nodes.clear(); rects.assign(q.rects); field = PackedInt32Array(); mate_field = PackedInt32Array(); field_t = 0
+	for p in q.props:
+		var s := Art.sprite(p[0]); s.position = Vector2(p[1], p[2]); world.add_child(s); prop_nodes.append(s)
+		var f: Vector2 = Maps.FOOT[p[0]]; rects.append(Rect2(p[1], p[2] - f.y, f.x, f.y))
+	blocked.resize(GW * GH); blocked.fill(0)
+	for k in GW * GH:
+		var c := Vector2(k % GW + 0.5, k / GW + 0.5) * CELL
+		for r in rects:
+			if r.grow(9).has_point(c): blocked[k] = 1
+func save() -> void:
+	if sim or Save.mute: return
+	var cf := ConfigFile.new(); Save.write(cf); cf.set_value("run", "best", best); cf.set_value("run", "sound", sound_on); cf.save("user://save.cfg")
+func play(n: String, db := 0.0, gap := 0.04) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if sim or now - last_play.get(n, -1.0) < gap: return
+	last_play[n] = now
+	for p in players:
+		if not p.playing: p.stream = sounds[n]; p.volume_db = db - 5.0; p.pitch_scale = randf_range(0.94, 1.07); p.play(); return
+# ---------------------------------------------------------------- run
+func start_run(h: String) -> void:
+	hero = h
+	for a in cats + rats + decoys: a.queue_free()
+	for d in traps + drops: d.node.queue_free()
+	if boss and boss.ball_spr: boss.ball_spr.queue_free()
+	cats.clear(); rats.clear(); decoys.clear(); traps.clear(); drops.clear(); bullets.clear(); pools.clear(); parts.clear(); words.clear(); boss = null
+	pouch = {"scrap": 0, "leather": 0, "powder": 0, "plate": 0}; up = {"gun": 0, "vest": 0, "trap": 0}; owned = {}; core = ""; wave = 0; kills = 0; trap_kills = 0; run_time = 0; won = false; help = {}; hold_t = 0
+	var story := not Story.now.is_empty(); bag = []; banked = false; did = {}; left = false; still_t = 0; sim_t = 0
+	for s in Story.spots: if s.node: s.node.queue_free()
+	core = Save.d.core if story else ""; spell = Save.d.spell if story and Save.d.spells else ""; spell_cd = 0; crate = {}; trap_kind = Save.d.trap if story else "snap"; RatPack.reset(self); Arsenal.reset(self); Elements.reset(self); load_map(Story.now.map if story else 0)
+	var team: Array = Save.pair(not story); if h not in team: team = [h, team[0]]
+	team.erase(h); team.push_front(h)
+	if story and Story.now.get("friend", "") in team: team.erase(Story.now.friend)
+	for k in team:
+		var c := Save.build(k); c.position = start_at + Vector2(44 * cats.size(), 0); c.bot = cats.size() > 0 or sim
+		world.add_child(c); cats.append(c)
+	me = cats[0]; cam.position = me.position; music.play(); wave = maxi(0, sim_from - 1); if sim_from > 1: up = {"gun": sim_from / 2, "vest": sim_from / 2, "trap": sim_from / 3}; load_map(wave / 5)
+	if story: wave = Story.now.level - 1; Story.setup(self)
+	next_wave()
+func max_traps() -> int: return Arsenal.TRAPS[trap_kind].charges + (1 if up.get("trap", 0) >= 3 else 0)
+func next_wave() -> void:
+	wave += 1
+	if Story.now: Story.part += 1
+	elif wave > 1 and wave % 5 == 1:
+		load_map((wave - 1) / 5)
+		for i in cats.size(): cats[i].position = start_at + Vector2(44 * i, 0)
+		cam.position = start_at; Arsenal.reset(self)
+		for d in decoys: d.queue_free()
+		decoys.clear()
+	mist = 0; picked = ""; state = "play"; paused = false; clear_t = 0; intro_t = 2.6; spawn_t = 1.6; queue.clear()
+	for c in cats:
+		c.thick = "Thick Fur" in owned; c.traps = max_traps(); c.ammo = c.mag; c.reload = 0; c.shield = 60.0 if "bulwark" in c.st.get("two", []) else 0.0
+	if Story.now:
+		Story.fill(self); queue.shuffle()
+		if Story.now.kind == "boss": put_boss(Story.boss(self))
+		play("horn"); return
+	var n := wave; var runners := mini(14 + n * 6, 60); var troopers := 0 if n == 1 else mini(3 + n * 2, 18); var shields := 0 if n < 3 else mini(n + 1, 16)
+	if n % 5 == 0: runners = 6 + n; troopers = n / 2; shields = n / 5
+	for i in runners: queue.append("runner")
+	for i in troopers: queue.append("trooper")
+	for i in shields: queue.append("shield")
+	for k in RatPack.KINDS:
+		var q: Dictionary = RatPack.KINDS[k]
+		if n >= q.wave and n % 5: for i in clampi(int((n - q.wave + 1) * q.weight), 1, q.get("most", 6)): queue.append(k); if runners > 6: queue.erase("runner"); runners -= 1
+	queue.shuffle()
+	if n == 3: queue.insert(queue.size() / 2, "core")
+	elif n > 5: for i in n / 4: queue.insert(randi() % queue.size(), "elite")
+	total = queue.size() + (1 if n % 5 == 0 else 0)
+	if n % 5 == 0:
+		put_boss(Bosses.make(n / 5 - 1))
+	play("horn")
+func put_boss(b: Boss) -> void:
+		boss = b; boss.position = gates[1][0] + Vector2(-110, 0); boss.ball = boss.position; world.add_child(boss); if boss.ball_spr: world.add_child(boss.ball_spr)
+		rats.append(boss)
+func gate() -> Array:
+	return gates.pick_random()
+func spawn(kind: String, at: Vector2) -> Actor:
+	var k := 1.0 + 0.08 * (wave - 1); var e := kind in ["core", "elite"]; var base := kind
+	if e: base = "shield" if kind == "core" else ["runner", "trooper", "shield"].pick_random()
+	var s: Array = {"runner": [38.0, 92.0, 8.0], "trooper": [52.0, 60.0, 8.0], "shield": [88.0, 48.0, 9.0]}.get(base, [])
+	if s.is_empty(): var q: Dictionary = RatPack.KINDS[base]; s = [q.hp, q.speed, q.radius]
+	var r := Actor.new().setup(base, s[0] * k * (4.0 if e else 1.0), s[1] * randf_range(0.9, 1.1), s[2]); r.art_face = -1.0; r.elite = e
+	if kind == "core": r.state = "core"
+	r.position = at; r.t = randf_range(0.2, 1.0); r.aim = Vector2.LEFT; world.add_child(r); rats.append(r); return r
+func call_help(n: int) -> void:
+	if rats.size() > CAP - n: return
+	var g := gate()
+	for i in n: spawn("runner", g[0] + g[1] * randf_range(-1, 1)); total += 1
+	say(boss.position + Vector2(0, -104), "He calls for help", Color("ffcf7a"))
+func end_wave() -> void:
+	for c in cats:
+		c.down = false; c.revive = 0; c.hp = minf(c.max_hp, maxf(c.hp, 0) + c.max_hp * 0.4)
+	for d in drops: collect(d)
+	drops.clear(); bullets.clear(); pools.clear()
+	for t in traps: t.node.queue_free()
+	traps.clear()
+	if Story.now:
+		if sim: print("mission %s part %d ok  t=%.0fs kills=%d hp=%s" % [Story.now.id, Story.part, run_time, kills, cats.map(func(c): return int(c.hp))])
+		if Story.part >= Story.now.get("parts", 1): play("win"); finish(true); state = "after" if Station.epilogue() else "won"
+		else: open_break()
+		return
+	if wave > best: best = wave; save()
+	if sim: print("wave %d ok  t=%.0fs kills=%d trapkills=%d hp=%s pouch=%s" % [wave, run_time, kills, trap_kills, cats.map(func(c): return int(c.hp)), pouch])
+	if wave == 5: won = true; state = "won"; play("win")
+	else: open_break()
+func open_break() -> void:
+	state = "break"; picked = ""; crate = Arsenal.roll(self); roll_cores(); if Story.now: story_crate(); play("win", -6)
+	var pool := perks.keys().filter(func(k): return k not in owned and useful(k)); pool.shuffle(); offer = []
+	for k in pool:
+		if offer.size() < 3 and offer.all(func(o): return perks[o][0] != perks[k][0]): offer.append(k)
+	for k in pool:
+		if offer.size() < 3 and k not in offer: offer.append(k)
+func useful(k: String) -> bool:      # never offer a card that cannot do anything
+	if perks[k][0] == "Pack" and k != "Many Paws" and cats.size() < 2: return false
+	if perks[k][0] == "Spark" and core == "" and spell == "": return false
+	if k == "Loose Current" and (core == "" or spell == ""): return false
+	return not (k == "Scar Tissue" and Story.now)
+func cost(k: String) -> Dictionary:
+	var l: int = up[k] + 1
+	if l == 1: return {"scrap": 35}
+	return {{"gun": "powder", "vest": "plate", "trap": "leather"}[k]: 5 * l + (l - 1) * 2, "scrap": 45 * l}
+func can_buy(k: String) -> bool: return cost(k).keys().all(func(m): return pouch[m] >= cost(k)[m])
+func buy(k: String) -> void:
+	if not can_buy(k): play("click"); return
+	var c := cost(k)
+	for m in c: pouch[m] -= c[m]
+	up[k] += 1; play("reload")
+	if k == "vest": for a in cats: a.max_hp += 20; a.hp += 20
+func story_crate() -> void:      # in the story the crate only holds what you have unlocked
+	crate = {}; var d := Save.d
+	for q in [["gun", d.guns, me.gun], ["trap", d.traps, trap_kind], ["core", d.els, core], ["spell", d.els if d.spells else [], spell]]:
+		var a: Array = q[1].filter(func(e): return e != q[2])
+		if a: crate[q[0]] = a.pick_random()
+func finish(win: bool) -> void:     # bring home what was found, once per run
+	if banked: return
+	banked = true
+	if Story.now and win: Story.finish(self)
+	var k := 1.0 if win or Story.now.is_empty() else 0.5; var g := {}
+	for m in pouch: g[m] = pouch[m] * k
+	Save.gain(g)
+	if k < 1: bag = bag.slice(0, (bag.size() + 1) / 2)
+	for it in bag: Save.keep(it)
+	save()
+func find(it: Dictionary, p: Vector2) -> void:
+	if it.is_empty(): return
+	if bag.size() >= maxi(2, Save.d.bag): pouch.scrap += Save.scraps(it).scrap; say(p + Vector2(0, -50), "Backpack full", Color("b9c2bb"), 14); return
+	bag.append(it); hud.feed(Save.name_of(it), Save.RAR[it.rar][0], "gear_%s_%s" % [it.set, it.slot]); play("pick")
+func roll_cores() -> void:
+	var el := ["fire", "frost", "storm", "venom", "gravity", "light"]
+	if wave >= 2 and wave != 3: crate.spell = el.filter(func(e): return e != spell and e != core).pick_random()
+	if wave >= 4: crate.core = el.filter(func(e): return e != core and e != crate.get("spell")).pick_random()
+func take(k: String) -> void:
+	if k == "gun":
+		me.gun = crate.gun; me.mag = Save.mag(me); me.ammo = me.mag
+		var n: String = Arsenal.GUNS[me.gun].get("art", ""); if n: Art.put(me.arm, n)
+	elif k == "core": core = crate.core
+	elif k == "spell": spell = crate.spell; spell_cd = 0
+	else: trap_kind = crate.trap; for c in cats: c.traps = max_traps()
+	crate.erase(k); play("reload")
+func lose() -> void:
+	state = "over"; if Story.now.is_empty(): best = maxi(best, wave - 1)
+	if sim and Story.now: print("LOST mission %s after %.0fs, kills %d, share %.2f" % [Story.now.id, run_time, kills, Story.share(self)])
+	finish(false); play("boom")
+	if sim: print("LOST in wave %d after %.0fs, kills %d, boss hp %s" % [wave, run_time, kills, int(boss.hp) if boss else "-"]); get_tree().quit()
+# ---------------------------------------------------------------- helpers
+func dist(a: Vector2, b: Vector2) -> float: return Vector2(a.x - b.x, (a.y - b.y) / TILT).length()
+func solid(p: Vector2, r: float) -> bool:
+	if p.x < r or p.x > MAP.x - r or p.y > MAP.y - r or p.y < r: return true
+	for q in rects: if q.grow(r).has_point(p): return true
+	return false
+func in_wall(p: Vector2) -> bool:
+	for q in rects: if q.has_point(p): return true
+	return false
+func collide(a: Actor, cat: bool) -> bool:
+	var hit := false; var p := a.position; var r := a.radius
+	for q in rects:
+		if not q.grow(r).has_point(p): continue
+		var n := Vector2(clampf(p.x, q.position.x, q.end.x), clampf(p.y, q.position.y, q.end.y)); var d := p - n
+		if d == Vector2.ZERO:
+			var l := p.x - q.position.x; var rr := q.end.x - p.x; var u := p.y - q.position.y; var b := q.end.y - p.y; var m := minf(minf(l, rr), minf(u, b))
+			p = Vector2(q.position.x - r, p.y) if m == l else Vector2(q.end.x + r, p.y) if m == rr else Vector2(p.x, q.position.y - r) if m == u else Vector2(p.x, q.end.y + r); hit = true
+		elif d.length() < r: p = n + d.normalized() * r; hit = true
+	if cat: p = p.clamp(Vector2(14, 20), MAP - Vector2(14, 12))
+	a.position = p; return hit
+func fill(out: PackedInt32Array, from: Array) -> PackedInt32Array:
+	out.resize(GW * GH); out.fill(9999); var q := PackedInt32Array()
+	for a in from:
+		var i := clampi(int(a.x / CELL), 0, GW - 1) + clampi(int(a.y / CELL), 0, GH - 1) * GW; out[i] = 0; q.append(i)
+	var h := 0
+	while h < q.size():
+		var i := q[h]; h += 1; var d: int = out[i] + 1; var x := i % GW
+		if x > 0 and out[i - 1] > d and not blocked[i - 1]: out[i - 1] = d; q.append(i - 1)
+		if x < GW - 1 and out[i + 1] > d and not blocked[i + 1]: out[i + 1] = d; q.append(i + 1)
+		if i >= GW and out[i - GW] > d and not blocked[i - GW]: out[i - GW] = d; q.append(i - GW)
+		if i < GW * (GH - 1) and out[i + GW] > d and not blocked[i + GW]: out[i + GW] = d; q.append(i + GW)
+	return out
+func clear_shot(a: Vector2, b: Vector2) -> bool:
+	var n := int(a.distance_to(b) / 14.0) + 1
+	for i in range(1, n):
+		if in_wall(a.lerp(b, float(i) / n)): return false
+	return true
+func steer(a: Actor, to: Vector2, f: PackedInt32Array = field) -> Vector2:
+	var p := a.position; var direct := (to - p).normalized()
+	if p.x < 0 or p.y < 0 or p.x > MAP.x or p.y > MAP.y: return (MAP / 2 - p).normalized() if absf(p.x - 800) > 500 or absf(p.y - 500) > 400 else direct
+	if f.size() == 0 or p.distance_to(to) < 60 and clear_shot(p, to): return direct
+	var cx := clampi(int(p.x / CELL), 0, GW - 1); var cy := clampi(int(p.y / CELL), 0, GH - 1); var here := f[cx + cy * GW]
+	for strict in [true, false]:      # the best next cell that can be walked to in a straight line, else the best one at all
+		var low := 1e9; var go := Vector2.ZERO
+		for dy in [-1, 0, 1]:
+			for dx in [-1, 0, 1]:
+				var x: int = cx + dx; var y: int = cy + dy
+				if dx == 0 and dy == 0 or x < 0 or y < 0 or x >= GW or y >= GH or blocked[x + y * GW] or f[x + y * GW] >= here: continue
+				if dx and dy and (blocked[cx + dx + cy * GW] or blocked[cx + (cy + dy) * GW]): continue
+				var mid := Vector2(x + 0.5, y + 0.5) * CELL; var way := (mid - p).normalized(); var v: float = f[x + y * GW] - way.dot(direct) * 0.4
+				if v < low and (not strict or clear_shot(p, mid)): low = v; go = way
+		if go != Vector2.ZERO: return go
+	return direct
+func near_cat(p: Vector2) -> Actor:
+	var b: Actor = null; var bd := 1e9
+	for d in decoys: if dist(d.position, p) < 260: return d
+	for c in cats:
+		if not c.down and dist(c.position, p) < bd: bd = dist(c.position, p); b = c
+	return b
+func near_rat(p: Vector2, r: float) -> Actor:
+	var b: Actor = null; var bd := r
+	for a in rats:
+		var d := dist(a.position, p) - (25.0 if a is Boss else 0.0)
+		if d < bd and a.position.x > 4 and a.position.x < MAP.x - 4: bd = d; b = a
+	return b
+func rats_in(p: Vector2, r: float) -> int:
+	var n := 0
+	for a in rats: if dist(a.position, p) < r: n += 1
+	return n
+func shake(v: float) -> void: trauma = maxf(trauma, v)
+func say(p: Vector2, t: String, c := Color.WHITE, z := 15) -> void:
+	if words.size() < 26: words.append({"p": p + Vector2(randf_range(-5, 5), 0), "t": 0.0, "s": t, "c": c, "z": z})
+func puff(p: Vector2, n: int, tex := "smoke", v := 60.0, k := 1.0) -> void:
+	for i in n:
+		if parts.size() < 140: parts.append({"p": p, "v": Vector2.from_angle(randf() * TAU) * randf_range(0.2, 1) * v, "t": 0.0, "l": randf_range(0.25, 0.55), "n": tex, "k": randf_range(0.5, 1.1) * k})
+func power(c: Actor) -> float: return (1 + 0.2 * up.gun) * (1 + mist) * (1 + c.st.get("dmg", 0.0))
+# ---------------------------------------------------------------- damage
+func hurt_rat(r: Actor, dmg: float, src: Actor, dir := Vector2.ZERO, knock := 0.0, trap := false) -> void:
+	if r.dead: return
+	if r.bad_step: dmg *= 1.3
+	dmg = r.on_hurt(self, dmg, trap) if r is Boss else RatPack.on_hurt(self, r, dmg, src, dir, trap)
+	dmg = Elements.on_hurt(self, r, dmg, src)
+	dmg = Perks.damage(self, r, dmg, src, trap)
+	if dmg <= 0: return
+	if not r.was_hit and "Weak Knees" in owned: r.slow = 2.0
+	r.was_hit = true; r.hp -= dmg; r.flash = 0.07
+	if not (r is Boss): r.push += dir * knock * (0.4 if r.elite or r.kind in ["shield", "brute"] else 1.0)
+	if dmg >= 20 or r is Boss: say(r.position + Vector2(0, -38 if not r is Boss else -92), str(int(dmg)), Color("ffe07a") if trap else Color.WHITE, 13)
+	if r.hp <= 0: kill(r, src, trap)
+func kill(r: Actor, src: Actor, trap: bool) -> void:
+	r.dead = true; rats.erase(r); kills += 1; play("squeak", -4)
+	if trap: trap_kills += 1
+	if "Red Mist" in owned and src and dist(src.position, r.position) < 95: mist += 0.02
+	for c in cats: c.ult = minf(1.0, c.ult + (0.028 if c == src else 0.012) * (1 + c.st.get("ult", 0.0)))
+	if src and is_instance_valid(src) and src in cats:
+		if src.kind == "rook" and dist(src.position, r.position) < 95 and randf() < 0.3: drop("scrap", r.position)
+		if "plague" in src.st.get("two", []) and not src.down: src.hp = minf(src.max_hp, src.hp + 1)
+		if "plague" in src.st.get("four", []): for a in rats: if dist(a.position, r.position) < 70: Elements.apply(self, a, "venom", src, 0.5)
+	if r is Boss: find(Save.loot(wave, 2), r.position)
+	elif r.elite and randf() < 0.35: find(Save.loot(wave), r.position)
+	puff(r.position + Vector2(0, -8), 4)
+	var tw := create_tween(); tw.tween_property(r, "rotation", 1.5 * signf(r.push.x + 0.01), 0.18); tw.parallel().tween_property(r, "position", r.position + r.push * 0.12, 0.18); tw.tween_property(r, "modulate:a", 0.0, 0.5); tw.tween_callback(r.queue_free)
+	Perks.on_kill(self, r, src); RatPack.on_death(self, r, src); Elements.on_death(self, r, src)
+	drop("scrap", r.position, 3 if r.elite else 1)
+	if randf() < (1.0 if r.elite else 0.42): drop({"runner": "leather", "trooper": "powder", "shield": "plate"}.get(r.kind, RatPack.KINDS.get(r.kind, {}).get("drop", "plate")), r.position, 3 if r.elite else 1)
+	if randf() < 0.025: drop("medkit", r.position)
+	if r.state == "core" and core == "": drop("fire", r.position)
+	if r is Boss:
+		boss.on_die(self); if boss.ball_spr: boss.ball_spr.queue_free()
+		boss = null; shake(14); play("boom"); freeze = 0.12
+		for i in 14: drop(["scrap", "powder", "plate", "leather"][i % 4], r.position, 2)
+		for q in rats.duplicate(): if not q is Boss: kill(q, null, false)
+		queue.clear()
+func hurt_cat(c: Actor, dmg: float, dir := Vector2.ZERO) -> void:
+	if c.down or c.dead: return
+	if c in decoys:
+		c.hp -= dmg; c.flash = 0.08
+		return
+	if c.safe > 0 or hold_t > 0: return
+	if c.thick: c.thick = false; say(c.position + Vector2(0, -58), "Thick Fur", Color("c98b55")); return
+	dmg = Perks.taken(self, c, dmg)
+	dmg *= pow(0.94, up.vest) * (1.0 + 0.04 * wave) * (1 - Save.soak(c.st.get("armour", 0)))
+	if c.shield > 0:
+		var cut := minf(c.shield, dmg); c.shield -= cut; dmg -= cut
+		if c.shield <= 0 and "bulwark" in c.st.get("four", []): boom(c.position, 105, 90 * power(c), c)
+	c.hp -= dmg; c.flash = 0.1; if not c.st.get("nopush", 0.0): c.push += dir * 90
+	c.safe = 0.12
+	if c == me: shake(4)
+	play("hurt")
+	if c.hp <= 0:
+		c.hp = 0; c.down = true; c.revive = 0; c.vel = Vector2.ZERO; say(c.position + Vector2(0, -50), "Down!", Color("ff9c86"), 18)
+		if cats.all(func(a): return a.down): lose()
+func boom(p: Vector2, r: float, dmg: float, src: Actor, trap := false, burning := false) -> void:
+	shake(5 if r > 50 else 3); play("boom", -2)
+	parts.append({"p": p + Vector2(0, -6), "v": Vector2.ZERO, "t": 0.0, "l": 0.2, "n": "burst", "k": r / 30.0}); parts.append({"p": p, "v": Vector2.ZERO, "t": 0.0, "l": 0.3, "n": "glow_fire", "k": r / 18.0}); puff(p, 6, "smoke", 90, 1.3)
+	for a in rats.duplicate():
+		var d: float = dist(a.position, p) - a.radius
+		if d < r:
+			hurt_rat(a, dmg * (1.0 if d < r * 0.5 else 0.65), src, (a.position - p).normalized(), 260, trap)
+			if trap and "Bad Step" in owned: a.bad_step = true
+			if burning: a.burn = 3.0; a.burn_by = src
+	if boss: boss.on_boom(self, p, r, dmg)
+	if burning: pools.append({"p": p, "r": r * 0.8, "t": 5.0 if not trap else 3.5, "src": src})
+func ball_hits(b: Boss, p: Vector2, r: float, dmg: float) -> void:
+	for c in cats + decoys:
+		if not c.down and c not in b.hit and dist(c.position, p) < r + c.radius: b.hit[c] = 1; hurt_cat(c, dmg, (c.position - p).normalized() * 3)
+	for a in rats.duplicate():
+		if a != b and a not in b.hit and dist(a.position, p) < r + a.radius: b.hit[a] = 1; hurt_rat(a, dmg * 2, null, (a.position - p).normalized(), 300)
+func slam(p: Vector2, r: float, dmg: float, b: Boss) -> void:
+	shake(9); play("boom"); puff(p, 10, "smoke", 130, 1.2); b.hit = {}; ball_hits(b, p, r, dmg)
+# ---------------------------------------------------------------- traps
+func set_trap(c: Actor, to: Vector2, thrown: bool, free := false) -> bool:
+	if c.down or (c.traps < 1 and not free): play("click"); return false
+	if thrown:
+		var d: Vector2 = to - c.position; to = c.position + d.limit_length(170)
+	if in_wall(to): to = c.position
+	var mine := traps.filter(func(t): return t.by == c)
+	if mine.size() >= 8: mine[0].node.queue_free(); traps.erase(mine[0]); if not free: c.traps = mini(max_traps(), c.traps + 1)
+	if not free: c.traps -= 1; if c == me: did.trap = true
+	if trap_kind != "snap" and not free: Arsenal.place(self, c, to, thrown); play("set"); return true
+	var s := Sprite2D.new(); var a := AtlasTexture.new(); var m: Array = Art.uim["trap_snap"]; a.atlas = Art.ui; a.region = Rect2(m[0], m[1], m[2], m[3]); s.texture = a; s.scale = Vector2.ONE * (0.15 if not free else 0.11); s.offset = Vector2(0, -52); s.position = to; world.add_child(s)
+	traps.append({"node": s, "p": to, "by": c, "arm": 1.0 if thrown else 0.0, "k": (1.0 if thrown else 1.5) * (0.6 if free else 1.0), "st": "armed", "t": 0.0, "v": null, "fire": false, "from": c.position, "fly": 0.28 if thrown else 0.0})
+	play("set"); return true
+func spring(t: Dictionary, r: Actor) -> void:
+	t.st = "shut"; t.t = 0.85; t.v = r; t.node.modulate = Color(1.3, 1.0, 0.9); play("snap")
+	if r:
+		var k := trap_power(t)
+		if r is Boss:
+			boss.trap_hits.append(run_time); boss.trap_hits = boss.trap_hits.filter(func(q): return run_time - q < 6.0); hurt_rat(r, 45 * k, t.by, Vector2.ZERO, 0, true)
+			if boss and boss.trap_hits.size() >= 3 and boss.state in ["walk", "wind_slam", "wind_charge"]: boss.trap_hits.clear(); boss.stun = 2.2; boss.rest(0.6); say(boss.position + Vector2(0, -104), "Pinned", Color("7ff5e6"))
+		else: r.stun = 0.95 if not r.elite else 0.5; r.vel = Vector2.ZERO; hurt_rat(r, 30 * k, t.by, Vector2.ZERO, 0, true)
+func trap_power(t: Dictionary) -> float: return t.k * (1 + 0.25 * up.trap) * (1 + (0.05 * traps.size() if "Minefield" in owned else 0.0))
+func tick_traps(dt: float) -> void:
+	for t in traps.duplicate():
+		if t.fly > 0:
+			t.fly -= dt; var q: float = 1 - maxf(t.fly, 0) / 0.28; t.node.position = t.from.lerp(t.p, q); t.node.offset.y = -52 - sin(q * PI) * 220; t.node.rotation = (1 - q) * 5
+			continue
+		t.node.offset.y = -52; t.arm = maxf(0, t.arm - dt)
+		if t.st == "armed":
+			if t.arm > 0: continue
+			for r in rats:
+				if dist(r.position, t.p) < 15 + r.radius * 0.6: spring(t, r); break
+		else:
+			t.t -= dt; t.node.modulate = Color(2, 1.1, 0.8) if int(t.t * 14) % 2 else Color.WHITE
+			if t.t <= 0:
+				var k0 := trap_kills; traps.erase(t); t.node.queue_free(); boom(t.p, 56, 95 * trap_power(t), t.by, true, t.fire)
+				if trap_kills > k0 and "Spare Springs" in owned and is_instance_valid(t.by): t.by.traps = mini(max_traps(), t.by.traps + 1)
+				if "Domino" in owned and randf() < 0.25:
+					for o in traps: if o.st == "armed" and dist(o.p, t.p) < 120: spring(o, null); break
+# ---------------------------------------------------------------- drops
+func drop(k: String, p: Vector2, n := 1) -> void:
+	for i in n:
+		var s: Sprite2D
+		if k == "scrap": s = Art.sprite("scrap")
+		else:
+			s = Sprite2D.new(); var a := AtlasTexture.new(); var m: Array = Art.uim[{"medkit": "gadget_medkit", "fire": "el_fire"}.get(k, "mat_" + k)]; a.atlas = Art.ui; a.region = Rect2(m[0], m[1], m[2], m[3]); s.texture = a; s.scale = Vector2.ONE * (0.1 if k != "fire" else 0.17); s.offset.y = -40
+		s.position = p; world.add_child(s); drops.append({"node": s, "k": k, "v": Vector2.from_angle(randf() * TAU) * randf_range(30, 95), "t": 0.0})
+func collect(d: Dictionary) -> void:
+	d.node.queue_free()
+	if d.k == "medkit": for c in cats: if not c.down: c.hp = minf(c.max_hp, c.hp + 30)
+	if d.k == "medkit": hud.feed("Field kit", "+30 health", "gadget_medkit")
+	elif d.k == "fire": core = "fire"; play("win"); hud.feed("Fire core", "Guns burn now", "el_fire"); hud.banner("Fire core", "Your guns set rats on fire. Shoot your own traps to charge them.")
+	else:
+		var n := (4 if d.k == "scrap" else 1); pouch[d.k] += n; hud.gain(d.k, n)
+	play("pick", -8, 0.05)
+func tick_drops(dt: float) -> void:
+	for d in drops.duplicate():
+		d.t += dt; d.v *= exp(-6 * dt); var s: Sprite2D = d.node; var c: Actor = null; var bd := 78.0
+		for a in cats: if not a.down and dist(a.position, s.position) < bd: bd = dist(a.position, s.position); c = a
+		if c and d.t > 0.35: s.position += (c.position - s.position).normalized() * (170 + d.t * 60) * dt
+		else: s.position += d.v * dt
+		if d.k == "fire": s.scale = Vector2.ONE * (0.17 + sin(d.t * 5) * 0.012)
+		if bd < 14 and d.t > 0.3: drops.erase(d); collect(d)
+# ---------------------------------------------------------------- cats
+func reach(c: Actor) -> float: return Arsenal.GUNS[c.gun].reach
+func muzzle(c: Actor) -> Vector2: return c.position + Vector2(5 * signf(c.aim.x + 0.001), -17) + c.aim * 18
+func aim_at(c: Actor, p: Vector2) -> Vector2: return (p - (c.position + Vector2(0, -17))).normalized()
+func lock(c: Actor) -> Vector2:          # where auto aim points, or zero
+	if boss and dist(boss.position, c.position) < reach(c) and (boss.state == "stuck" or randf() < 0.0): return boss.aim_point(self)
+	var r: Actor = null; var seen: Array = []; var far := reach(c) + 20
+	for a in rats:
+		var d := dist(a.position, c.position)
+		if d < far and a.position.x > 4 and a.position.x < MAP.x - 4 and a.position.y > 4: seen.append([d, a])
+	seen.sort_custom(func(a, b): return a[0] < b[0])
+	for i in mini(5, seen.size()):
+		if clear_shot(c.position, seen[i][1].position): r = seen[i][1]; break
+	return r.position + Vector2(0, -12) if r and not r is Boss else boss.aim_point(self) if r else Vector2.ZERO
+func fire(c: Actor) -> void:
+	if c.down or c.cool > 0 or c.reload > 0: return
+	if c.ammo <= 0: start_reload(c); return
+	var last := c.ammo == 1; if c.over <= 0: c.ammo -= 1
+	var k := power(c) * (3.0 if last and "Empty Chamber" in owned else 1.0); var haste := (1.1 if c.kind == "ash" else 1.0) * (1.5 if c.over > 0 else 1.0) * 1.25 if "Cornered" in owned and rats_in(c.position, 90) >= 5 else (1.1 if c.kind == "ash" else 1.0) * (1.5 if c.over > 0 else 1.0); var m := muzzle(c)
+	parts.append({"p": m + c.aim * 5, "v": Vector2.ZERO, "t": 0.0, "l": 0.06, "n": "muzzle", "k": 1.0}); c.kick = 5
+	if Arsenal.fire(self, c, m, k, haste): pass
+	elif c.gun == "shotgun":
+		c.cool = 0.62 / haste; play("shotgun", -1); c.push -= c.aim * 26
+		for i in 8: bullets.append({"p": m, "v": c.aim.rotated((i - 3.5) * 0.068 + randf_range(-0.03, 0.03)) * randf_range(560, 640), "l": 165.0, "d": 11.0 * k, "by": c, "k": "pellet", "o": c.position})
+		if core == "fire": for i in 2: pools.append({"p": c.position + c.aim * (60 + i * 50), "r": 24.0, "t": 1.6, "src": c})
+	else:
+		c.cool = 1.05 / haste; play("launch"); c.push -= c.aim * 40; var tg: Vector2 = lock(c) if c.bot or hud.auto else hud.world_mouse(); var far := clampf(tg.distance_to(m), 60, 340) if tg != Vector2.ZERO else 260.0
+		bullets.append({"p": m, "v": c.aim * 400, "l": far, "d": 120.0 * k, "by": c, "k": "rocket", "o": c.position})
+	if c == me: shake(2.0 if c.gun == "shotgun" else 3.0)
+	if c.ammo <= 0: start_reload(c)
+func start_reload(c: Actor) -> void:
+	if c.reload <= 0 and c.ammo < c.mag: c.reload = Arsenal.GUNS[c.gun].reload * (1 - minf(0.5, c.st.get("reload", 0.0))); if c == me: play("reload")
+func dash(c: Actor, d: Vector2) -> void:
+	if c.down or c.dash_cd > 0: return
+	if c == me: did.dash = true
+	if d == Vector2.ZERO: d = -c.aim if c.bot else c.aim
+	c.dash_dir = d.normalized(); c.dash_t = 0.17; c.dash_cd = 1.7 * (0.7 if "runner" in c.st.get("two", []) else 1.0); c.safe = maxf(c.safe, 0.2 + (0.5 if "Landing Feet" in owned else 0.0)); c.dash_hit = {}; play("dash"); puff(c.position, 4, "smoke", 40)
+	if "runner" in c.st.get("four", []):
+		var b := Actor.new().setup(c.kind, 70, 0, 9); b.position = c.position; b.t = 2.5; b.modulate = Color(0.6, 1, 0.95, 0.55); world.add_child(b); decoys.append(b)
+	if "Exit Plan" in owned: set_trap(c, c.position, false, true)
+func ultimate(c: Actor) -> void:
+	if c.down or c.ult < 1.0: return
+	c.ult = 0; play("horn"); shake(5); if c == me: did.ult = true
+	if c.kind == "rook": hold_t = 4.0; say(c.position + Vector2(0, -60), "Hold the Line", Color("ffcf7a"), 20)
+	elif c.kind != "boulder":
+		say(c.position + Vector2(0, -60), Save.HEROES[c.kind].ult, Color("ffcf7a"), 20)
+		match c.kind:
+			"ash": c.over = 5.0; c.reload = 0; c.ammo = c.mag
+			"vesper": still_t = 5.0
+			"sable":
+				for a in cats: a.down = false; a.revive = 0; a.hp = minf(a.max_hp, maxf(a.hp, 0) + a.max_hp * 0.6); a.safe = 1.0; puff(a.position, 6)
+			"flint":
+				for i in 8: var q := c.position + Vector2.from_angle(TAU * i / 8) * Vector2(74, 52); if not in_wall(q): set_trap(c, q, true, true)
+	else:
+		Art.man["bunker_0"] = [Art.man.barrier[0], Art.man.barrier[1], Art.man.barrier[2], Art.man.barrier[3], 41, 34]; Art.man["bunker_1"] = Art.man["bunker_0"]; Art.man["bunker_2"] = Art.man["bunker_0"]
+		var b := Actor.new().setup("bunker", 420, 0, 20); b.position = c.position + c.aim * Vector2(60, 40); b.t = 9.0; world.add_child(b); decoys.append(b); say(c.position + Vector2(0, -60), "Bunker", Color("ffcf7a"), 20)
+func cast(c: Actor) -> void:
+	if spell == "" or spell_cd > 0 or c.down: return
+	if c == me: did.spell = true
+	spell_cd = 8.0 * (0.8 if "storm" in c.st.get("two", []) else 1.0); if "storm" in c.st.get("four", []): c.ammo = c.mag; c.reload = 0; c.dash_cd = 0
+	play("horn", -6); Elements.cast(self, c, spell)
+func tick_cat(c: Actor, dt: float) -> void:
+	c.cool -= dt; c.dash_cd -= dt; c.safe -= dt; c.t += dt; c.over -= dt
+	if c.kind == "boulder" and c.vel.length() < 14 and not c.down: c.shield = maxf(c.shield, minf(40.0, c.shield + dt * 9))
+	if c.kind == "sable" and not c.down: for a in cats: if not a.down: a.hp = minf(a.max_hp, a.hp + dt * 0.7)
+	if c.reload > 0:
+		c.reload -= dt
+		if c.reload <= 0: c.ammo = c.mag
+	if c.traps < max_traps():
+		c.trap_t += dt * (2.0 if c.kind == "flint" else 1.0)
+		if c.trap_t > 8: c.trap_t = 0; c.traps += 1
+	if c.down:
+		c.vel = Vector2.ZERO; var near := cats.any(func(a): return not a.down and dist(a.position, c.position) < 36)
+		c.revive = clampf(c.revive + dt * (0.45 if near else -0.2), 0, 1)
+		if c.revive >= 1: c.down = false; c.hp = c.max_hp * 0.5; c.safe = 1.5; play("win", -6); say(c.position + Vector2(0, -56), "Back up", Color("a8ec84"), 17)
+		c.animate(dt); return
+	if "Night Shift" in owned: c.hp = minf(c.max_hp, c.hp + dt * 1.2)
+	var want := Vector2.ZERO
+	if c.bot: want = think(c)
+	else:
+		want = hud.move_vec(); var l := lock(c)
+		if not hud.auto: c.aim = hud.aim_vec()
+		elif l != Vector2.ZERO: c.aim = aim_at(c, l)
+		elif want != Vector2.ZERO: c.aim = want.normalized()
+		if hud.firing(): did.fire = did.get("fire", 0.0) + dt; fire(c)
+		if want.length() > 0.3: did.move = did.get("move", 0.0) + dt
+		if c.ammo < c.mag and c.cool < -1.6 and c.reload <= 0: start_reload(c)
+	if c.dash_t > 0:
+		c.dash_t -= dt; c.vel = c.dash_dir * 620 * (1 + c.st.get("dash", 0.0))
+		if "Pounce" in owned: for r in rats.duplicate(): if r not in c.dash_hit and dist(r.position, c.position) < 24 + r.radius: c.dash_hit[r] = 1; hurt_rat(r, 60 * power(c), c, c.dash_dir, 240)
+	else: c.vel = c.vel.lerp(want.limit_length(1) * c.speed * (0.78 if c == Story.load_by else 1.0), 1 - exp(-14 * dt))
+	c.position += (c.vel * Vector2(1, 0.86) + c.push) * dt; c.push *= exp(-9 * dt); collide(c, true); c.animate(dt)
+func think(c: Actor) -> Vector2:      # the bot: stay with the squad, keep distance, revive, step out of warnings
+	var lead := cats[0] if c != cats[0] else null; var l := lock(c); var go := Vector2.ZERO; var fallen: Actor = null
+	for a in cats: if a.down: fallen = a
+	if l != Vector2.ZERO:
+		c.aim = aim_at(c, l)
+		if dist(l, c.position) < reach(c) * 0.97: fire(c)
+	if c.ammo < c.mag / 2 and l == Vector2.ZERO: start_reload(c)
+	var r := near_rat(c.position, 400); var keep: float = Arsenal.GUNS[c.gun].keep
+	if r:
+		var d := dist(r.position, c.position); var away := (c.position - r.position).normalized()
+		if d < keep and l != Vector2.ZERO: go += away * 1.4 + away.orthogonal() * 0.5
+		elif d > reach(c) * 0.85 and lead == null: go += steer(c, r.position, field) * 0.0 + (r.position - c.position).normalized() * 0.7
+	if l == Vector2.ZERO and r: go += hunt(c, r.position)
+	if boss: 
+		var d2 := danger(c.position)
+		if d2 != Vector2.ZERO: go = d2 * 3
+	if fallen: go = go * 0.4 + steer(c, fallen.position, mate_field) * 1.4 if c.position.distance_to(fallen.position) > 26 else go * 0.2
+	elif lead and dist(lead.position, c.position) > 105: go += steer(c, lead.position, mate_field) * (1.0 if r == null or dist(lead.position, c.position) > 210 else 0.6)
+	var aim := Story.aim_for(self) if lead == null and Story.now else Vector2.INF
+	if aim != Vector2.INF:
+		if c.position.distance_to(aim) > 24: go = go * 0.45 + steer(c, aim, Story.path(self, "bot", aim)) * 1.1
+		else: go *= 0.3
+	elif lead == null and c.position.distance_to(Maps.LIST[here].centre) > 280: go += (Maps.LIST[here].centre - c.position).normalized() * 0.5
+	var crowd := rats_in(c.position, 70)
+	if crowd >= 4 and c.dash_cd <= 0: dash(c, go if go != Vector2.ZERO else -c.aim)
+	if c.traps > 1 and rats_in(c.position, 130) >= 3 and randf() < 0.012: set_trap(c, c.position, false)
+	if lead == null and spell and spell_cd <= 0 and rats_in(c.position, 140) > 3: cast(c)
+	if c.ult >= 1 and rats_in(c.position, 200) > 9: ultimate(c)
+	return go.limit_length(1)
+func hunt(c: Actor, to: Vector2) -> Vector2:     # walk around cover towards a rat
+	if field_t > 0.33 or hunt_field.is_empty(): hunt_field = fill(hunt_field, [to])
+	return steer(c, to, hunt_field)
+func danger(p: Vector2) -> Vector2: return boss.danger(self, p) if boss else Vector2.ZERO
+# ---------------------------------------------------------------- rats
+func tick_rat(r: Actor, dt: float) -> void:
+	r.t -= dt; r.slow -= dt; r.stun -= dt
+	if r.burn > 0:
+		r.burn -= dt; var b := int(r.burn * 3)
+		if b != int((r.burn + dt) * 3): hurt_rat(r, 6 * (1 + 0.2 * up.gun), r.burn_by)
+		if r.dead: return
+	var tg := near_cat(r.position); var want := Vector2.ZERO
+	if tg and r.stun <= 0:
+		var d := dist(tg.position, r.position); var dir := (tg.position - r.position).normalized()
+		match r.kind:
+			"trooper":
+				if r.state == "aim":
+					if r.t <= 0: r.state = "burst"; r.t = 0.0; r.walk = 0; r.revive = 3
+				elif r.state == "burst":
+					if r.t <= 0:
+						r.t = 0.13; r.revive -= 1; play("shoot", -7); var m := r.position + Vector2(16 * r.face, -16); bullets.append({"p": m, "v": r.aim.rotated(randf_range(-0.05, 0.05)) * 250, "l": 330.0, "d": 7.0, "by": r, "k": "rat", "o": r.position})
+						if r.revive <= 0: r.state = ""; r.t = randf_range(1.8, 2.8)
+				else:
+					if d > 200: want = steer(r, tg.position)
+					elif d < 95: want = -dir
+					elif r.t <= 0 and not clear_shot(r.position, tg.position): want = steer(r, tg.position); r.t = 0.0
+					elif r.t <= 0 and r.position.x > 10 and r.position.x < MAP.x - 10: r.state = "aim"; r.t = 0.65; r.aim = (tg.position + Vector2(0, -14) - r.position - Vector2(16 * r.face, -16)).normalized()
+			"shield", "runner":
+				if r.kind == "shield": r.aim = Vector2.from_angle(rotate_toward(r.aim.angle(), dir.angle(), 1.7 * dt))
+				var c := 17.0 + r.radius + tg.radius * 0.4
+				if r.state == "bite":
+					if r.t <= 0:
+						r.state = "" if not r.state == "core" else "core"; r.t = 0.95
+						if d < c + 8: hurt_cat(tg, (7.0 if r.kind == "runner" else 13.0) * (1.6 if r.elite else 1.0), dir)
+				elif d < c:
+					if r.t <= 0 and r.state != "core": r.state = "bite"; r.t = 0.24; r.push += dir * 60
+					elif r.t <= 0: r.t = 1.1; hurt_cat(tg, 18, dir)
+				else: want = steer(r, tg.position)
+		if RatPack.KINDS.has(r.kind): want = RatPack.tick(self, r, dt, tg, d, dir)
+		if r.dead: return
+		r.face = signf(tg.position.x - r.position.x) if r.kind != "shield" else signf(r.aim.x + 0.001)
+	r.vel = r.vel.lerp(want * r.speed * (0.55 if r.slow > 0 else 1.0), 1 - exp(-9 * dt)) if r.stun <= 0 else Vector2.ZERO
+	var p := r.push.length(); r.position += (r.vel * Vector2(1, 0.86) + r.push) * dt; r.push *= exp(-8 * dt)
+	if collide(r, false) and p > 130 and "Slam the Door" in owned: r.stun = 1.2; r.push = Vector2.ZERO; say(r.position + Vector2(0, -40), "Slam", Color("e8875a"), 13)
+	r.animate(dt)
+func spread() -> void:
+	var n := rats.size()
+	for i in n:
+		var a := rats[i]
+		for j in range(i + 1, n):
+			var b := rats[j]; var dx := b.position.x - a.position.x; var dy := (b.position.y - a.position.y) * 1.3; var m := a.radius + b.radius
+			if absf(dx) < m and absf(dy) < m:
+				var d := sqrt(dx * dx + dy * dy)
+				if d < m:
+					var v := Vector2(dx, dy / 1.3) / maxf(d, 0.1) * (m - d) * 0.5 if d > 0.1 else Vector2(randf() - 0.5, randf() - 0.5)
+					if a is Boss: b.position += v * 2
+					elif b is Boss: a.position -= v * 2
+					else: a.position -= v; b.position += v
+		for c in cats:
+			var q := a.position - c.position; var m2 := a.radius + c.radius
+			if q.length() < m2 and c.dash_t <= 0 and not c.down and not a is Boss: a.position = c.position + q.normalized() * m2 if q != Vector2.ZERO else c.position + Vector2(m2, 0)
+func tick_bullets(dt: float) -> void:
+	for i in range(bullets.size() - 1, -1, -1):
+		var b := bullets[i]; var st: Vector2 = b.v * dt; b.p += st; b.l -= st.length(); var gone: bool = b.l <= 0; var ground: Vector2 = b.p + Vector2(0, 14)
+		if in_wall(ground): gone = true; if b.k != "rocket": puff(b.p, 1, "smoke", 20, 0.5)
+		if b.k == "rat":
+			for c in cats + decoys:
+				if not c.down and Vector2(b.p.x - c.position.x, (b.p.y - c.position.y + 17) * 0.8).length() < 13:
+					hurt_cat(c, b.d, b.v.normalized()); gone = true; break
+		else:
+			if core == "fire":
+				for t in traps: if not t.fire and t.st == "armed" and t.fly <= 0 and dist(t.p, ground) < 17: t.fire = true; play("pick"); say(t.p + Vector2(0, -26), "Charged", Color("ff9a5a"), 13); puff(t.p, 3, "flame", 20, 0.5)
+			for r in rats:
+				var big := r is Boss; var h := boss.tall if big and boss else 12.0 if not big else 40.0; var w := 25.0 if big else r.radius + 3.5
+				if absf(b.p.x - r.position.x) > w or absf(b.p.y - r.position.y + h) > (44.0 if big else 15.0): continue
+				gone = true
+				if b.k == "rocket": break
+				var dir: Vector2 = b.v.normalized()
+				if r.kind == "shield" and r.stun <= 0 and -dir.dot(r.aim) > 0.3: play("clang", -6, 0.08); puff(b.p, 1, "muzzle", 30, 0.4); r.push += dir * 9; hurt_rat(r, b.d * 0.15, b.by); break
+				var dmg: float = b.d * (1 + (dist(b.o, r.position) / 260.0 if "Long Night Eyes" in owned else 0.0)) 
+				var crit: bool = randf() < b.by.st.get("crit", 0.08); if crit: dmg *= 2.0 + b.by.st.get("critd", 0.0)
+				if core: Elements.apply(self, r, core, b.by, 0.34 * (1 + b.by.st.get("build", 0.0)))
+				hurt_rat(r, dmg, b.by, dir, 34)
+				if crit and r.dead and "night" in b.by.st.get("four", []): b.by.safe = maxf(b.by.safe, 1.0)
+				break
+			if not gone and boss and b.k != "rocket" and boss.on_pellet(self, b): puff(b.p, 1, "muzzle", 30, 0.5); play("clang", -4, 0.06); gone = true
+		if gone:
+			bullets.remove_at(i)
+			if b.k == "rocket": boom(b.p + Vector2(0, 12), 60, b.d, b.by, false, core == "fire")
+			if b.k == "rocket" and core: for a in rats: if dist(a.position, b.p) < 60: Elements.apply(self, a, core, b.by, 1.0)
+# ---------------------------------------------------------------- frame
+func _process(dt: float) -> void:
+	dt = minf(dt, 0.05)
+	if freeze > 0: freeze -= dt; return
+	if state == "play" and not paused: step(dt)
+	elif sim and Story.now and state in ["won", "over", "after"]: print("END %s %s t=%.0f bag=%d" % [Story.now.id, state, run_time, bag.size()]); get_tree().quit(); return
+	elif sim and state in ["won", "break"]:
+		if state == "won": print("FOREMAN BEATEN at %.0fs, trap kills %d of %d" % [run_time, trap_kills, kills]); open_break()
+		if wave >= sim_end and Story.now.is_empty(): get_tree().quit(); return
+		owned[offer[0]] = 1
+		for k in crate.keys(): if randf() < 0.6: take(k)
+		for i in 6: for k in ["gun", "vest", "trap"]: if can_buy(k): buy(k)
+		next_wave()
+	if state in ["title", "home", "talk", "after"]: cam.position = Vector2(500 + sin(Time.get_ticks_msec() / 6000.0) * 60, 370)
+	elif me:
+		var v := get_viewport_rect().size / 2; var to: Vector2 = me.position + me.aim * 34 + Vector2(0, -8)
+		if boss: var far := boss.position - me.position; to += Vector2(clampf(far.x * 0.6, -190, 190), clampf(far.y * 0.6, -60, 60))
+		cam.position = cam.position.lerp(to.clamp(v - Vector2(110, 95), MAP - v + Vector2(150, 70)), 1 - exp(-6 * dt))      # past the edge, so nobody stands behind panels or thumbs
+	trauma = move_toward(trauma, 0, dt * 26); cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * trauma * 0.8
+	decal.queue_redraw(); top.queue_redraw(); hud.queue_redraw()
+func step(dt: float) -> void:
+	run_time += dt; intro_t -= dt; hold_t -= dt; spell_cd -= dt; still_t -= dt; Perks.step(self, dt); field_t -= dt
+	if field_t <= 0:
+		field_t = 0.35; var pts := []
+		for c in cats: if not c.down: pts.append(c.position)
+		if decoys: pts = [decoys[0].position]
+		field = fill(field, pts); var goal := cats[0].position
+		for c in cats: if c.down: goal = c.position
+		mate_field = fill(mate_field, [goal])
+	if not hud.wait_for_lesson(): spawn_t -= dt
+	if spawn_t <= 0 and queue and rats.size() < CAP:
+		var g := gate(); spawn_t = maxf(0.8, 1.9 - wave * 0.1)
+		for i in mini(5 + wave / 2, queue.size()): if rats.size() < CAP: spawn(queue.pop_front(), g[0] + g[1] * randf_range(-1, 1))
+	for c in cats: tick_cat(c, dt)
+	for r in rats.duplicate():
+		if r.dead: continue
+		if r is Boss: tick_boss(r, dt * (0.6 if still_t > 0 else 1.0))
+		else: tick_rat(r, dt * (0.35 if still_t > 0 else 1.0))
+		if state != "play": return
+	for d in decoys.duplicate():
+		d.t -= dt; d.animate(dt); if d.t <= 0 or d.hp <= 0: puff(d.position, 8); decoys.erase(d); d.queue_free()
+	Story.step(self, dt)
+	if state != "play": return
+	RatPack.step(self, dt); Arsenal.step(self, dt); Elements.step(self, dt); spread(); tick_bullets(dt); tick_traps(dt); tick_drops(dt)
+	if state != "play": return
+	for p in pools:
+		p.t -= dt
+		for r in rats: if not r is Boss and dist(r.position, p.p) < p.r: r.burn = maxf(r.burn, 0.8); r.burn_by = p.src if is_instance_valid(p.src) else null
+	pools = pools.filter(func(p): return p.t > 0)
+	for p in parts: p.t += dt; p.p += p.v * dt
+	parts = parts.filter(func(p): return p.t < p.l)
+	for w in words: w.t += dt; w.p.y -= 26 * dt
+	words = words.filter(func(w): return w.t < 0.8)
+	if rats.is_empty() and queue.is_empty() and not (Story.goal_mode() and Story.done >= 0):
+		clear_t += dt
+		if clear_t > 1.3: end_wave()
+	if sim and run_time > (600 if Story.now else 1500): print("TIMEOUT wave ", wave, " rats ", rats.map(func(r): return [r.kind, r.position])); get_tree().quit()
+func tick_boss(b: Boss, dt: float) -> void:
+	b.tick(self, dt)
+	if b.dead or state != "play": return
+	var tgt := near_cat(b.position)
+	if tgt and dist(tgt.position, b.position) > 400: b.vel *= 3.2     # do not make players wait for the boss
+	b.position += b.vel * Vector2(1, 0.86) * dt; collide(b, true); b.animate(dt)
+	if b.ball_spr: b.ball_spr.position = b.ball + Vector2(0, 8); b.ball_spr.offset.y = -Art.man.ball[5] * 3 - 24
+# ---------------------------------------------------------------- drawing on the street
+func oval(c: CanvasItem, p: Vector2, r: float, col: Color, w := 0.0, a0 := 0.0, a1 := TAU) -> void:
+	c.draw_set_transform(p, 0, Vector2(1, TILT))
+	if w > 0: c.draw_arc(Vector2.ZERO, r, a0, a1, 36, col, w, true)
+	else: c.draw_circle(Vector2.ZERO, r, col)
+	c.draw_set_transform(Vector2.ZERO)
+func draw_decals() -> void:
+	var c := decal; var rift := Color("7ff5e6")
+	for p in pools:
+		var a: float = minf(1, p.t); oval(c, p.p, p.r, Color(0.95, 0.75, 0.4, 0.11 * a)); oval(c, p.p, p.r, Color(0.95, 0.75, 0.4, 0.22 * a), 1.2)      # our own fire stays quiet, red is for danger
+	for t in traps:
+		var col := Color("ff9a3c") if t.fire else rift
+		if t.fly > 0: oval(c, t.p, 16, Color(rift, 0.5), 1.5); continue
+		oval(c, t.p, 15, Color(col, 0.18)); oval(c, t.p, 15, Color(col, 0.95 if t.arm <= 0 else 0.35), 1.8)
+		if t.st == "shut": oval(c, t.p, 56, Color(col, 0.35), 1.2)
+	for a in cats:
+		if a.down:
+			oval(c, a.position, 34, Color(1, 1, 1, 0.12)); oval(c, a.position, 34, Color("a8ec84"), 3.5, -PI / 2, -PI / 2 + TAU * a.revive)
+		else: oval(c, a.position, 13, Color(rift if a == me else Color.WHITE, 0.85 if a == me else 0.35), 1.8)
+		if hold_t > 0 and not a.down: oval(c, a.position, 26, Color(1, 0.8, 0.4, 0.22)); oval(c, a.position, 26, Color("ffcf7a"), 2)
+	if me and state == "play" and not me.down and hud.throwing():
+		var to: Vector2 = me.position + (hud.throw_point() - me.position).limit_length(170); oval(c, to, 16, Color(rift, 0.3)); oval(c, to, 16, rift, 2); oval(c, me.position, 170 , Color(rift, 0.25), 1)
+	for r in rats: if r.state == "aim": var m := r.position + Vector2(16 * r.face, -16); c.draw_line(m, m + r.aim * 230, Color(1, 0.25, 0.12, 0.75), 1.6)
+	if Story.now and state == "play": Story.draw_ground(self, c)
+	if boss: boss.draw_ground(self, c)
+	RatPack.draw_ground(self, c); Arsenal.draw_ground(self, c); Elements.draw_ground(self, c)
+func draw_top() -> void:
+	var c := top
+	if boss and not boss.dead: boss.draw_top(self, c)
+	RatPack.draw_top(self, c); Arsenal.draw_top(self, c); Elements.draw_top(self, c)
+	for b in bullets:
+		if b.k == "rocket": c.draw_line(b.p - b.v.normalized() * 26, b.p, Color(1, 0.9, 0.75, 0.35), 5); c.draw_line(b.p - b.v.normalized() * 10, b.p, Color("c8432a"), 6); c.draw_circle(b.p, 3.2, Color("ffcf5a"))
+		else: var col := Color("ffcf7a") if core else Color("fff3c4"); c.draw_line(b.p - b.v.normalized() * (9 if b.k == "pellet" else 7), b.p, col if b.k == "pellet" else Color("ff6a4a"), 2.4 if b.k == "pellet" else 3.4, true)
+	for p in pools: for i in 3: Art.blit(c, "flame", p.p + Vector2(sin(i * 2.4 + 1) * p.r * 0.55, cos(i * 3.1) * p.r * 0.35), (0.4 + 0.1 * sin(run_time * 13 + i * 2)) * minf(1, p.t), Color(1, 1, 1, 0.5))
+	for r in rats:
+		if r.burn > 0: Art.blit(c, "flame", r.position + Vector2(3 * sin(run_time * 9 + r.position.x), -8), 0.45, Color(1, 1, 1, 0.75))
+		if r.elite and r.hp < r.max_hp: c.draw_rect(Rect2(r.position + Vector2(-16, -52), Vector2(32, 4)), Color("0b1113")); c.draw_rect(Rect2(r.position + Vector2(-15, -51), Vector2(30 * r.hp / r.max_hp, 2)), Color("ffcf7a"))
+	for p in parts:
+		var q: float = p.t / p.l; Art.blit(c, p.n, p.p, p.k * (0.55 + 0.6 * q), Color(1, 1, 1, 1 - q * q))
+	for w in words: hud.label(c, w.p, w.s, w.z, Color(w.c, minf(1, (0.8 - w.t) * 4)), 1, true)
+	for a in cats: if a != me and not a.down: hud.label(c, a.position + Vector2(0, -58), a.kind.capitalize(), 10, Color(1, 1, 1, 0.6), 1, true)

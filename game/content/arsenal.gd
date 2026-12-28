@@ -1,0 +1,241 @@
+class_name Arsenal
+const GUNS := {"shotgun": {"name": "Shotgun", "mag": 8, "reload": 1.25, "reach": 175.0, "keep": 78.0, "icon": "gun_shotgun", "text": "Close range, heavy push.", "art": "rook_gun"},
+	"launcher": {"name": "Rocket launcher", "mag": 4, "reload": 1.7, "reach": 340.0, "keep": 125.0, "icon": "gun_launcher", "text": "Area damage, ignores shields.", "art": "boulder_gun"},
+	"pistols": {"name": "Twin pistols", "mag": 16, "reload": 0.9, "reach": 230.0, "keep": 95.0, "icon": "gun_pistols", "text": "Fast, and one shot in four hits twice as hard.", "art": "hand_pistols"},
+	"smg": {"name": "Submachine gun", "mag": 36, "reload": 1.3, "reach": 205.0, "keep": 90.0, "icon": "gun_smg", "text": "A long stream of bullets.", "art": "hand_smg"},
+	"nailer": {"name": "Nailer", "mag": 14, "reload": 1.2, "reach": 235.0, "keep": 95.0, "icon": "gun_nailer", "text": "Nails pin rats to the street.", "art": "hand_nailer"},
+	"sprayer": {"name": "Sprayer", "mag": 45, "reload": 1.4, "reach": 115.0, "keep": 62.0, "icon": "gun_sprayer", "text": "Short acid cone that keeps burning.", "art": "hand_sprayer"},
+	"railgun": {"name": "Railgun", "mag": 5, "reload": 1.5, "reach": 380.0, "keep": 135.0, "icon": "gun_railgun", "text": "One beam through everything in its line.", "art": "hand_railgun"}}
+const TRAPS := {"snap": {"name": "Mousetrap mine", "charges": 6, "icon": "trap_snap", "text": "Holds a rat, then explodes."},
+	"glue": {"name": "Glue board", "charges": 4, "icon": "trap_glue", "text": "Stops small rats and slows big ones."},
+	"nails": {"name": "Nail strip", "charges": 4, "icon": "trap_nails", "text": "Rats that cross it bleed."},
+	"cheese": {"name": "Cheese bomb", "charges": 3, "icon": "trap_cheese", "text": "Rats rush to it, then it explodes."},
+	"shock": {"name": "Shock post", "charges": 4, "icon": "trap_shock", "text": "Current runs between posts close to each other."},
+	"saw": {"name": "Lid saw", "charges": 3, "icon": "trap_saw", "text": "A sharp tin lid that bounces between walls."},
+	"cage": {"name": "Cage trap", "charges": 2, "icon": "trap_cage", "text": "Locks up one big rat for six seconds."}}
+const LIFE := {"glue": 12.0, "nails": 14.0, "cheese": 5.0, "shock": 16.0, "saw": 6.0, "cage": 40.0}
+const TINT := {"fire": Color("ff9a3c"), "frost": Color("a8e8ff"), "storm": Color("ffe45a"), "venom": Color("8edc4a"), "gravity": Color("b48cff"), "light": Color("fff3c4")}
+const RIFT := Color("7ff5e6")
+const GUN_ORDER := ["pistols", "smg", "nailer", "sprayer", "railgun"]
+const TRAP_ORDER := ["glue", "nails", "cheese", "saw", "shock", "cage"]
+const LINK := 135.0        # how far apart two shock posts still connect
+static var own: Array[Dictionary] = []     # traps on the ground
+static var dots := {}                      # bleeding and acid, by instance id
+static var beams: Array[Dictionary] = []
+static var spray: Array[Dictionary] = []
+static var links: Array[Dictionary] = []   # live shock lines
+static var wave := 0
+static var pulse := 0.0
+static func reset(g) -> void:
+	for t in own.duplicate(): remove(g, t)
+	own.clear(); dots.clear(); beams.clear(); spray.clear(); links.clear(); wave = g.wave
+static func remove(g, t: Dictionary) -> void:
+	own.erase(t)
+	if t.node != null and is_instance_valid(t.node):
+		if t.node is Actor: g.decoys.erase(t.node)
+		t.node.queue_free()
+static func roll(g) -> Dictionary:
+	var a := GUN_ORDER.slice(0, clampi(g.wave + 1, 2, GUN_ORDER.size())); var b := TRAP_ORDER.slice(0, clampi(g.wave + 1, 2, TRAP_ORDER.size()))
+	if g.wave >= 3: a.append_array(["shotgun", "launcher"]); b.append("snap")
+	a.erase(g.me.gun); b.erase(g.trap_kind)
+	return {"gun": a.pick_random(), "trap": b.pick_random()}
+# ---------------------------------------------------------------- guns
+static func pellet(g, c: Actor, m: Vector2, off: float, v: float, dmg: float) -> Dictionary:
+	var b := {"p": m, "v": c.aim.rotated(randf_range(-off, off)) * v, "l": GUNS[c.gun].reach, "d": dmg, "by": c, "k": "pellet", "o": c.position}
+	g.bullets.append(b); return b
+## return true if this gun fired here (set c.cool, play a sound, add g.bullets); false = main.gd handles it
+static func fire(g, c: Actor, m: Vector2, k: float, haste: float) -> bool:
+	match c.gun:
+		"pistols":
+			c.cool = 0.14 / haste; g.play("shoot", -3); c.kick = 3; var side := c.aim.orthogonal() * (3.0 if c.ammo % 2 else -3.0)
+			pellet(g, c, m + side, 0.03, 700, 15.5 * k * (2.0 if randf() < 0.25 else 1.0))
+		"smg": c.cool = 0.075 / haste; g.play("shoot", -6, 0.07); c.kick = 2; pellet(g, c, m, 0.09, 660, 11.5 * k)
+		"nailer": c.cool = 0.19 / haste; g.play("set", -5); c.kick = 3; pellet(g, c, m, 0.02, 600, 24.5 * k)["pin"] = true
+		"railgun": rail(g, c, m, k); c.cool = 0.8 / haste; g.play("launch", -1); c.push -= c.aim * 45
+		"sprayer": acid(g, c, m, k); c.cool = 0.07 / haste; g.play("swing", -12, 0.16); c.kick = 1
+		_: return false
+	return true
+static func rail(g, c: Actor, m: Vector2, k: float) -> void:
+	var n := 0.0; var q := m
+	while n < 390 and not g.in_wall(q + Vector2(0, 14)): n += 8; q = m + c.aim * n
+	beams.append({"a": m, "b": q, "t": 0.22}); g.puff(q, 3, "smoke", 40, 0.6)
+	for r in g.rats.duplicate():
+		var big: bool = r is Boss; var at: Vector2 = r.position + Vector2(0, -40 if big else -12); var s: Vector2 = Geometry2D.get_closest_point_to_segment(at, m, q)
+		if s.distance_to(at) > (32.0 if big else r.radius + 7.0): continue
+		if g.core: Elements.apply(g, r, g.core, c, 1.0)
+		g.hurt_rat(r, 92.0 * k, c, c.aim, 130)
+	charge(g, m + Vector2(0, 14), q + Vector2(0, 14))
+static func acid(g, c: Actor, m: Vector2, k: float) -> void:
+	for i in 2: if spray.size() < 70: spray.append({"p": m, "v": c.aim.rotated(randf_range(-0.36, 0.36)) * randf_range(250, 340), "t": randf_range(0.26, 0.38)})
+	for r in g.rats.duplicate():
+		var d: Vector2 = r.position + Vector2(0, -12) - m; var w: float = 26.0 if r is Boss else r.radius
+		if d.length() - w > 108 or (d.length() > w + 8 and absf(c.aim.angle_to(d)) > 0.4 + w / d.length()): continue
+		if g.in_wall(m + d * 0.5 + Vector2(0, 14)): continue
+		var front: bool = r.kind == "shield" and r.stun <= 0 and -c.aim.dot(r.aim) > 0.3
+		if g.core and randf() < 0.3: Elements.apply(g, r, g.core, c, 0.34)
+		wound(r, 2.5, (9.0 if front else 22.0) * k, c, false); g.hurt_rat(r, (3.0 if front else 7.0) * k, c, c.aim, 5)
+	charge(g, m + Vector2(0, 14), m + c.aim * 100 + Vector2(0, 14))
+## damage over time; a new wound renews the old one
+static func wound(r: Actor, t: float, dps: float, by: Actor, trap: bool) -> void:
+	var i := r.get_instance_id(); var o: Dictionary = dots.get(i, {})
+	dots[i] = {"r": r, "t": t, "d": maxf(dps, o.get("d", 0.0)), "by": by, "trap": trap, "n": o.get("n", 0.4)}
+# ---------------------------------------------------------------- traps
+static func power(g, t: Dictionary) -> float: return t.k * (1 + 0.25 * g.up.trap) * (1 + (0.05 * (own.size() + g.traps.size()) if "Minefield" in g.owned else 0.0))
+static func hit(g, t: Dictionary, r: Actor, dmg: float) -> void:
+	if t.el: Elements.apply(g, r, t.el, t.by, 1.0)
+	if r.dead: return
+	g.hurt_rat(r, dmg * power(g, t), t.by, Vector2.ZERO, 0, true)
+	if r.dead: refund(g, t)
+	elif "Bad Step" in g.owned: r.bad_step = true
+static func refund(g, t: Dictionary) -> void:
+	if t.paid or not "Spare Springs" in g.owned: return
+	t.paid = true; t.by.traps = mini(g.max_traps(), t.by.traps + 1)
+static func charge(g, a: Vector2, b: Vector2) -> void:
+	if g.core == "": return
+	for t in own:
+		if t.el == g.core or t.fly > 0: continue
+		var s: Vector2 = Geometry2D.get_closest_point_to_segment(t.p, a, b)
+		if g.dist(s, t.p) < 17: t.el = g.core; g.play("pick"); g.say(t.p + Vector2(0, -26), "Charged", TINT.get(g.core, RIFT), 13); if is_instance_valid(t.node): t.node.modulate = TINT.get(g.core, RIFT).lerp(Color.WHITE, 0.35)
+static func place(g, c: Actor, to: Vector2, thrown: bool) -> void:
+	var kind: String = g.trap_kind; var mine := own.filter(func(o): return o.by == c)
+	if mine.size() >= 8: remove(g, mine[0]); c.traps = mini(g.max_traps(), c.traps + 1)
+	var dir: Vector2 = (to - c.position).normalized() if to.distance_to(c.position) > 8 else c.aim
+	var t := {"k": 1.0 if thrown else 1.5, "kind": kind, "p": to, "from": c.position, "by": c, "el": "", "t": LIFE.get(kind, 12.0), "fly": 0.28 if thrown and kind != "saw" else 0.0, "arm": 1.0 if thrown else 0.0, "dir": dir, "seen": {}, "paid": false, "node": null, "held": null, "n": 0.0}
+	if kind == "cheese":
+		var a := Actor.new().setup("cheese", 9999, 0, 12); a.safe = 9999; a.t = 9999; t.node = a; t.arm = minf(t.arm, 0.3)
+	elif kind == "saw": t.node = Art.sprite("t_lid"); t.p = c.position + dir * 12; t.arm = 0.0
+	elif kind in ["shock", "cage"]: t.node = Art.sprite("t_post" if kind == "shock" else "t_cage")
+	if kind == "saw" and g.in_wall(t.p): t.p = c.position
+	if t.node:
+		t.node.position = t.from if t.fly > 0 else t.p; g.world.add_child(t.node)
+		if kind == "saw": t.node.scale.y *= 0.75
+	own.append(t)
+static func step(g, dt: float) -> void:
+	if wave != g.wave: reset(g)
+	for b in beams: b.t -= dt
+	for s in spray: s.t -= dt; s.p += s.v * dt
+	if beams: beams = beams.filter(func(b): return b.t > 0)
+	if spray: spray = spray.filter(func(s): return s.t > 0)
+	for i in dots.keys():
+		var q: Dictionary = dots[i]
+		if not is_instance_valid(q.r) or q.r.dead or q.t <= 0: dots.erase(i); continue
+		q.t -= dt; q.n -= dt
+		if q.n <= 0: q.n += 0.4; g.hurt_rat(q.r, q.d * 0.4, q.by, Vector2.ZERO, 0, q.trap)
+		if g.state != "play": return
+	for b in g.bullets:
+		if b.k != "pellet": continue
+		if b.has("pin"): pin(b, dt, g)
+		if g.core and own: charge(g, b.p + Vector2(0, 14), b.p + b.v * dt + Vector2(0, 14))
+	pulse -= dt; var beat := pulse <= 0
+	if beat: pulse = 0.4; link(g)
+	for t in own.duplicate():
+		if t.fly > 0:
+			t.fly -= dt; var f: float = 1 - maxf(t.fly, 0) / 0.28
+			if t.node: t.node.position = t.from.lerp(t.p, f) + Vector2(0, -sin(f * PI) * 34 if t.fly > 0 else 0.0)
+			continue
+		if t.arm > 0: t.arm -= dt; continue
+		t.t -= dt
+		match t.kind:
+			"glue": glue(g, t, beat)
+			"nails": nails(g, t)
+			"cheese": cheese(g, t)
+			"saw": saw(g, t, dt)
+			"cage": cage(g, t)
+		if g.state != "play": return
+		if t.t <= 0: remove(g, t)
+	if beat: shock(g)
+static func pin(b: Dictionary, dt: float, g) -> void:
+	var p: Vector2 = b.p + b.v * dt
+	for r in g.rats:
+		if r is Boss or absf(p.x - r.position.x) > r.radius + 3.5 or absf(p.y - r.position.y + 12) > 15: continue
+		if r.kind == "shield" and -b.v.normalized().dot(r.aim) > 0.3: return
+		if r.stun < -0.8: r.stun = 0.3 if r.elite else 0.8
+		return
+static func glue(g, t: Dictionary, beat: bool) -> void:
+	for r in g.rats.duplicate():
+		if r is Boss or g.dist(r.position, t.p) > 46: continue
+		r.vel *= 0.75 if r.elite or r.radius >= 9 else 0.0; r.slow = maxf(r.slow, 0.25)
+		if beat: hit(g, t, r, 4.0)
+static func ends(t: Dictionary) -> Array[Vector2]:
+	var n: Vector2 = t.dir.orthogonal() * Vector2(1, 0.8) * 52; return [t.p - n, t.p + n]
+static func nails(g, t: Dictionary) -> void:
+	var e := ends(t)
+	for r in g.rats.duplicate():
+		var i: int = r.get_instance_id()
+		if t.seen.get(i, -9.0) > g.run_time - 1.2: continue
+		if g.dist(Geometry2D.get_closest_point_to_segment(r.position, e[0], e[1]), r.position) > 7 + r.radius * 0.6: continue
+		t.seen[i] = g.run_time; wound(r, 3.0, 15.0 * power(g, t), t.by, true); g.play("clang", -12, 0.1); hit(g, t, r, 16.0)
+static func cheese(g, t: Dictionary) -> void:
+	if t.node not in g.decoys: g.decoys.push_front(t.node)
+	if t.t > 0 and g.rats_in(t.p, 48) < 6: return
+	t.t = 0; g.decoys.erase(t.node)
+	if t.el and t.el != "fire":
+		for r in g.rats.duplicate(): if g.dist(r.position, t.p) < 78: Elements.apply(g, r, t.el, t.by, 1.0)
+	var k: int = g.trap_kills; g.boom(t.p, 76, 125.0 * power(g, t), t.by, true, t.el == "fire")
+	if g.trap_kills > k: refund(g, t)
+static func saw(g, t: Dictionary, dt: float) -> void:
+	var v := 270.0
+	for o in own: if o.kind == "glue" and o.fly <= 0 and g.dist(o.p, t.p) < 46: v = 60.0
+	var s: Vector2 = t.dir * v * dt; var x: Vector2 = t.p + Vector2(s.x, 0); var y: Vector2 = t.p + Vector2(0, s.y); var turn := false
+	if g.solid(x, 8): t.dir.x = -t.dir.x; turn = true
+	if g.solid(y, 8): t.dir.y = -t.dir.y; turn = true
+	if turn: g.play("clang", -10, 0.1); g.puff(t.p, 1, "muzzle", 20, 0.4)
+	else: t.p += s
+	t.node.position = t.p; t.node.rotation += dt * 16
+	for r in g.rats.duplicate():
+		var i: int = r.get_instance_id()
+		if t.seen.get(i, -9.0) > g.run_time - 0.45 or g.dist(r.position, t.p) > 13 + r.radius: continue
+		t.seen[i] = g.run_time; hit(g, t, r, 32.0)
+static func cage(g, t: Dictionary) -> void:
+	if t.held != null:
+		if not is_instance_valid(t.held) or t.held.dead: g.drop("plate", t.p); refund(g, t); t.t = 0; return
+		t.held.position = t.p + Vector2(0, -1); t.held.push = Vector2.ZERO; t.held.stun = 0.2; return
+	for r in g.rats:
+		if g.dist(r.position, t.p) > 15 + r.radius * 0.6: continue
+		if r is Boss: g.play("snap"); t.t = 0; hit(g, t, r, 90.0); return
+		if r.elite or r.max_hp >= 50: t.held = r; t.t = 6.0; r.bad_step = true; g.play("snap"); g.say(t.p + Vector2(0, -56), "Caged", RIFT, 14); hit(g, t, r, 15.0); return
+static func link(g) -> void:
+	links.clear(); var posts := own.filter(func(o): return o.kind == "shock" and o.fly <= 0 and o.arm <= 0)
+	for i in posts.size():
+		var one := true
+		for j in posts.size():
+			if i == j or g.dist(posts[i].p, posts[j].p) > LINK: continue
+			one = false
+			if j > i: links.append({"a": posts[i].p, "b": posts[j].p, "t": posts[i], "r": 9.0})
+		if one: links.append({"a": posts[i].p, "b": posts[i].p, "t": posts[i], "r": 34.0})
+static func shock(g) -> void:
+	var done := {}
+	for l in links:
+		for r in g.rats.duplicate():
+			if done.has(r) or g.dist(Geometry2D.get_closest_point_to_segment(r.position, l.a, l.b), r.position) > l.r + r.radius * 0.6: continue
+			done[r] = 1; if not r is Boss and not r.elite: r.stun = maxf(r.stun, 0.28)
+			g.play("set", -10, 0.1); hit(g, l.t, r, 24.0)
+			if g.state != "play": return
+# ---------------------------------------------------------------- drawing
+static func draw_ground(g, c: CanvasItem) -> void:
+	for t in own:
+		var col: Color = TINT.get(t.el, RIFT); var a := 0.95 if t.arm <= 0 else 0.35
+		if t.fly > 0: g.oval(c, t.p, 16, Color(RIFT, 0.5), 1.5); continue
+		if t.t < 2 and t.kind != "cheese" and int(t.t * 6) % 2: a *= 0.4
+		match t.kind:
+			"glue": Art.blit(c, "t_glue", t.p, 0.95, Color.WHITE.lerp(col, 0.45) if t.el else Color.WHITE); g.oval(c, t.p, 46, Color(col, a), 1.8)
+			"nails":
+				var e := ends(t); c.draw_line(e[0], e[1], Color(col, a), 15); c.draw_line(e[0], e[1], Color("10171a"), 12); c.draw_line(e[0], e[1], Color("4b585d"), 8)
+				for i in 13: var q: Vector2 = e[0].lerp(e[1], (i + 0.5) / 13.0) + Vector2(0, 2.0 if i % 2 else -2.0); c.draw_line(q, q + Vector2(1.5, -6), Color("aab5b6"), 1.5)
+			"cheese": g.oval(c, t.p, 24, Color(col, 0.18)); g.oval(c, t.p, 24, Color(col, a), 1.8); g.oval(c, t.p, 76, Color(col, 0.3), 1.2)
+			"shock": g.oval(c, t.p, 13, Color(col, 0.2)); g.oval(c, t.p, 13, Color(col, a), 1.8)
+			"saw": g.oval(c, t.p + Vector2(0, 6), 17, Color(0, 0, 0, 0.3)); g.oval(c, t.p, 20, Color(col, a), 1.5)
+			"cage": g.oval(c, t.p, 23, Color(col, 0.18)); g.oval(c, t.p, 23, Color(col, a), 1.8)
+static func draw_top(g, c: CanvasItem) -> void:
+	for l in links:
+		if l.a == l.b: g.oval(c, l.a, 34, Color(RIFT, 0.25 + 0.2 * randf()), 1.5); continue
+		var col: Color = TINT.get(l.t.el, RIFT); var up := Vector2(0, -34); var last: Vector2 = l.a + up; var n: Vector2 = (l.b - l.a).orthogonal().normalized()
+		for i in range(1, 7):
+			var q: Vector2 = (l.a + up).lerp(l.b + up, i / 6.0) + (n * randf_range(-6, 6) if i < 6 else Vector2.ZERO)
+			c.draw_line(last, q, Color(col, 0.35), 5); c.draw_line(last, q, Color.WHITE.lerp(col, 0.4), 1.6); last = q
+	for b in beams:
+		var a: float = b.t / 0.22; c.draw_line(b.a, b.b, Color(RIFT, 0.35 * a), 12 * a + 2); c.draw_line(b.a, b.b, Color(1, 1, 1, a), 3)
+	for s in spray: var a: float = clampf(s.t / 0.3, 0, 1); c.draw_circle(s.p, 3.0 + 7.0 * (1 - a), Color(0.62, 0.86, 0.26, 0.6 * a + 0.1))
+	for i in dots:
+		var q: Dictionary = dots[i]
+		if is_instance_valid(q.r): c.draw_circle(q.r.position + Vector2(5 * sin(g.run_time * 7 + i % 7), -6 - fmod(g.run_time * 14, 9)), 1.8, Color("d8352a") if q.trap else Color("a6e04a"))

@@ -1,0 +1,12 @@
+# Adding content (Ninth Squad, Godot 4.8, GDScript)
+Hard rules: work only inside cats-vs-rats/. Never write elsewhere (not /tmp). Run Godot only through ./gd.sh. Edit ONLY the files named in your task; main.gd, hud.gd, actor.gd, boss.gd, art.gd belong to the lead. If you need a change there, say exactly what in your report.
+- Check: `./check.sh` prints script errors (others work in parallel, so ignore errors in files that are not yours).
+- Simulated run: `./gd.sh --headless --fixed-fps 60 -- --sim --hero=rook --seed=1` (two bots, prints each wave). Always bound it to 40 s and stop only your own process.
+- Read main.gd (all rules), actor.gd, art.gd, boss.gd and your stub in content/ first. Keep the stub's function signatures: main.gd calls them. Everything is static; reset your static vars in reset(g).
+- Useful in main.gd: g.cats, g.rats, g.bullets, g.pools, g.parts, g.traps, g.dist(a,b) (tilted), g.near_cat, g.near_rat, g.hurt_rat(r,dmg,src,dir,knock,trap), g.hurt_cat(c,dmg,dir), g.boom(p,r,dmg,src,trap,burning), g.oval(canvas,p,r,color,width) (width 0 = filled), g.puff, g.say, g.play(sound), g.shake, g.steer(actor,to), g.solid, g.in_wall, g.run_time. Iterate over g.rats.duplicate() when you may kill.
+- Never keep a freed node: test is_instance_valid.
+- World 1600x1000 units, a cat is about 50 units tall, feet at the node position, screen shows 844x390 units. Enemy warnings are red with a bright edge, squad things cyan 7ff5e6.
+- Art: SVG in Python rendered by Chrome with transparent background at 3x, like bake/bake.py (import its helpers style; topdown.py helpers P,S,E,R,G,T,star). Write bake/<pack>.py that writes bake/<pack>.html plus art/<pack>.json ({name:[x*3,y*3,w*3,h*3,anchor x,anchor y]}), then render: `node ../../concept/shoot.mjs "file://$PWD/<pack>.html" ../art/ 680 <height> 3 clear: wait:700 shot:<pack>` from bake/. Atlas max 680 units wide, 1300 high, body margin 0 and overflow hidden. Then ./check.sh imports it. LOOK at the PNG (Read tool) before you finish. Look: serious, gritty, flat colour, dark outline, same proportions as concept/ref/swarm.png. bake.py runs its bake when imported, so copy its small helpers instead of importing it.
+- concept/data/design.json, expansion.json, traps.json hold the approved design: use its names and behaviour.
+- Performance: phones. No per-frame allocation storms, no O(n^2) beyond what is there.
+- Deadline 22:59 local time (`date`). A smaller finished set beats a large broken one. Leave your files compiling at every moment you save them.

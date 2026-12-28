@@ -1,0 +1,60 @@
+{
+ "rules": [
+  ["Set or throw", "Tap to set a trap at your paws: armed at once and 50% stronger. Drag to throw it up to eight metres: it arms after one second."],
+  ["The belt", "You carry one trap type with its own number of charges. A charge returns every eight seconds, and you can pick up unused traps."],
+  ["Eight on the ground", "Each cat can have eight traps out. Setting a ninth folds the oldest one back into the belt."],
+  ["Charge it", "Shoot any friendly trap with an element and it takes that element instead of going off. Squad mates can charge yours."],
+  ["From below", "Traps ignore shields and front armour. That makes them the best answer to Shield rats."],
+  ["Clear colours", "Your squad's traps have a cyan edge and never hurt cats. Rat mines blink red."]
+ ],
+ "list": [
+  {"id":"snap","name":"Mousetrap mine","kind":"Mine","charges":6,"chapter":2,"does":"The bar snaps shut on the first rat and holds it. One second later the charge under the board explodes.","up":["Double spring: snaps a second time before it explodes","Bait plate: rats within three metres walk towards it"]},
+  {"id":"glue","name":"Glue board","kind":"Ground","charges":4,"chapter":2,"does":"A sticky square that stops small rats and slows big ones. Lasts twelve seconds.","up":["Wide pour: twice the area","Tar mix: burns three times as long when lit"]},
+  {"id":"nails","name":"Nail strip","kind":"Ground","charges":4,"chapter":3,"does":"Rolls out across a street. Rats that cross it bleed, and Wheel crews burst.","up":["Long roll: closes a whole street","Rusty nails: bleeding also stops healing"]},
+  {"id":"cheese","name":"Cheese bomb","kind":"Bait","charges":3,"chapter":3,"does":"Rats rush to it and bite. It explodes when six are feeding, or after five seconds.","up":["Strong cheese: elites fall for it too","Crumbs: leaves three small baits behind"]},
+  {"id":"wire","name":"Blast wire","kind":"Line","charges":4,"chapter":4,"does":"Set two posts. The first rat through the wire sets off a blast along the whole line.","up":["Second wire: works twice","High wire: also catches Gliders"]},
+  {"id":"jump","name":"Jump mine","kind":"Mine","charges":4,"chapter":4,"does":"Throws rats into the air. They take 50% more damage until they land.","up":["Springboard: cats can use it to leap","Hard landing: rats hurt whoever they fall on"]},
+  {"id":"shock","name":"Shock post","kind":"Line","charges":4,"chapter":5,"does":"Current runs between all posts close to each other. More posts make a bigger fence.","up":["High voltage: stuns machines","Battery: lasts until the wave ends"]},
+  {"id":"plate","name":"Scatter plate","kind":"Mine","charges":3,"chapter":5,"does":"Faces the way you look and fires a wide fan of steel when a rat comes near.","up":["Two faces: also fires backwards","Reload tray: fires three times"]},
+  {"id":"yarn","name":"Wire yarn","kind":"Thrown","charges":3,"chapter":6,"does":"A ball of steel wire that rolls down the street and ties up to eight rats together.","up":["Tight knot: damage to one tied rat reaches all","Heavy ball: pushes Brutes"]},
+  {"id":"saw","name":"Lid saw","kind":"Thrown","charges":3,"chapter":6,"does":"A sharpened tin lid that bounces between walls for six seconds.","up":["Clean edge: gets faster with every bounce","Magnet: comes back to your belt"]},
+  {"id":"sticky","name":"Sticky charge","kind":"Thrown","charges":3,"chapter":7,"does":"Sticks to a rat, a boss part or a wall. Press again to set it off.","up":["Cluster: carry on throwing, then fire all at once","Breaker: triple damage to boss parts"]},
+  {"id":"cage","name":"Cage trap","kind":"Mine","charges":1,"chapter":8,"does":"Locks up one elite for six seconds. Finish it inside and it drops one more item.","up":["Two doors: holds two rats","Live catch: a caged rat becomes a bounty reward"]}
+ ],
+ "elements": {
+  "fire": "Leaves a burning pool after it goes off.",
+  "frost": "Freezes every rat in range.",
+  "storm": "Sets off the next trap within five metres.",
+  "venom": "Releases a cloud that adds five stacks.",
+  "gravity": "Drags rats in first, then goes off.",
+  "light": "Marks everything it hits. Sappers cannot see it."
+ },
+ "combos": [
+  {"a":"cheese","b":"snap","name":"Dinner bell","effect":"Rats running for the bait cross a ring of mousetraps."},
+  {"a":"glue","b":"saw","name":"Cutting board","effect":"The lid stays inside the glue and cuts until it stops."},
+  {"a":"jump","b":"plate","name":"Clay pigeons","effect":"Scatter plates turn upwards and hit rats in the air."},
+  {"a":"shock","b":"nails","name":"Live rail","effect":"Current runs through the nail strip along its full length."},
+  {"a":"yarn","b":"sticky","name":"Wrecking ball","effect":"The knot of rats explodes as one."},
+  {"a":"wire","b":"snap","name":"House of springs","effect":"The wire sets off every mousetrap along its line."},
+  {"a":"cage","b":"cheese","name":"Live bait","effect":"A caged elite calls others to its side."},
+  {"a":"glue","b":"wire","name":"Fuse line","effect":"The blast lights the glue and the fire runs both ways."}
+ ],
+ "rats": [
+  ["sapper","Digs up traps and sets them again for the rats. Light hides them."],
+  ["tunneler","Passes below everything. A Jump mine throws it out of the ground."],
+  ["glider","Flies over. Only a high Blast wire catches it."],
+  ["wheelrat","Rolls over mines and sets them off. A Nail strip stops it."],
+  ["brute","Tears free of one mousetrap. Three at once pin it down."],
+  ["thief","Steals cheese before your backpack."]
+ ],
+ "instincts": [
+  {"family":"Snare","name":"Spare Springs","effect":"A trap that kills returns its charge."},
+  {"family":"Snare","name":"Long Throw","effect":"Thrown traps fly twice as far and arm at once."},
+  {"family":"Snare","name":"Minefield","effect":"Traps grow 5% stronger for each trap on the ground."},
+  {"family":"Snare","name":"Bad Step","effect":"Rats that survive a trap take 30% more damage."},
+  {"family":"Snare","name":"Exit Plan","effect":"Your dash drops a small mousetrap behind you."},
+  {"family":"Snare","name":"Domino","effect":"One in four traps sets off its neighbour."}
+ ],
+ "family": ["Snare", "Two more traps on the ground, and one more charge"],
+ "build": {"name":"The Landlord","hero":"flint","gun":"launcher","el":"gravity","set":"bulwark","collar":"magnet","trap":"snap","how":"Fill the crossroads with mousetraps between waves. Drag the crowd across them with the launcher."}
+}

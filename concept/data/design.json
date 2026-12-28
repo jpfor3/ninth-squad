@@ -1,0 +1,1100 @@
+{
+ "title": "Ninth Squad",
+ "elements": [
+  {
+   "id": "fire",
+   "name": "Fire",
+   "status": "Burning",
+   "does": "Damage over time that spreads to rats standing close.",
+   "color": "#ff7a2a"
+  },
+  {
+   "id": "frost",
+   "name": "Frost",
+   "status": "Frozen",
+   "does": "Slows, then freezes. Frozen rats shatter on a heavy hit.",
+   "color": "#8fdcff"
+  },
+  {
+   "id": "storm",
+   "name": "Storm",
+   "status": "Shocked",
+   "does": "Hits jump to the next rat. Stuns machines.",
+   "color": "#ffd94a"
+  },
+  {
+   "id": "venom",
+   "name": "Venom",
+   "status": "Poisoned",
+   "does": "Stacks up to 10 times. Stops healing.",
+   "color": "#a4e04a"
+  },
+  {
+   "id": "gravity",
+   "name": "Gravity",
+   "status": "Pulled",
+   "does": "Drags rats together and lifts light ones.",
+   "color": "#b58cff"
+  },
+  {
+   "id": "light",
+   "name": "Light",
+   "status": "Marked",
+   "does": "Marked rats take 15% more damage from the whole squad.",
+   "color": "#fff0b8"
+  }
+ ],
+ "guns": [
+  {
+   "id": "pistols",
+   "name": "Twin pistols",
+   "role": "Mobile, high critical hits",
+   "damage": 18,
+   "rate": 5.0,
+   "range": 60
+  },
+  {
+   "id": "shotgun",
+   "name": "Shotgun",
+   "role": "Close range, heavy push",
+   "damage": 96,
+   "rate": 1.1,
+   "range": 35
+  },
+  {
+   "id": "smg",
+   "name": "SMG",
+   "role": "Fast fire, applies effects quickly",
+   "damage": 11,
+   "rate": 11.0,
+   "range": 50
+  },
+  {
+   "id": "railgun",
+   "name": "Railgun",
+   "role": "Pierces a whole line",
+   "damage": 240,
+   "rate": 0.45,
+   "range": 100
+  },
+  {
+   "id": "launcher",
+   "name": "Rocket launcher",
+   "role": "Area damage, breaks armour",
+   "damage": 150,
+   "rate": 0.7,
+   "range": 75
+  },
+  {
+   "id": "sprayer",
+   "name": "Sprayer",
+   "role": "Short cone, leaves ground effects",
+   "damage": 9,
+   "rate": 14.0,
+   "range": 30
+  }
+ ],
+ "fusions": {
+  "pistols": {
+   "fire": [
+    "Matchsticks",
+    "Every sixth shot ignites. Critical hits spread the flames."
+   ],
+   "frost": [
+    "Cold Snap",
+    "Both guns on one rat freeze it instantly."
+   ],
+   "storm": [
+    "Live Wires",
+    "A current runs between your last two targets."
+   ],
+   "venom": [
+    "Fang and Fang",
+    "Critical hits add two poison stacks."
+   ],
+   "gravity": [
+    "Boomerang Rounds",
+    "Shots curve back and hit a second time."
+   ],
+   "light": [
+    "Quickdraw Halo",
+    "A killed marked rat reloads both guns."
+   ]
+  },
+  "shotgun": {
+   "fire": [
+    "Dragon's Cough",
+    "Pellets leave a burning cone on the ground."
+   ],
+   "frost": [
+    "Shatterbox",
+    "Freezes at close range. The next blast shatters the group."
+   ],
+   "storm": [
+    "Thunderclap",
+    "The blast stuns everything around you."
+   ],
+   "venom": [
+    "Sick Buckshot",
+    "Rats killed up close burst into poison clouds."
+   ],
+   "gravity": [
+    "Event Horizon",
+    "Pulls rats in first, then fires."
+   ],
+   "light": [
+    "Daybreaker",
+    "Each pellet marks. Five marks blind a rat."
+   ]
+  },
+  "smg": {
+   "fire": [
+    "Hot Lead",
+    "The longer you fire, the hotter the bullets."
+   ],
+   "frost": [
+    "Sleet",
+    "Constant fire builds a slowing field."
+   ],
+   "storm": [
+    "Chainstorm",
+    "Bullets jump to four more rats."
+   ],
+   "venom": [
+    "Needle Rain",
+    "Stacks poison faster than any other weapon."
+   ],
+   "gravity": [
+    "Orbit",
+    "Missed bullets circle you as a shield."
+   ],
+   "light": [
+    "Searchlight",
+    "Holding fire on one rat keeps raising its damage taken."
+   ]
+  },
+  "railgun": {
+   "fire": [
+    "Branding Iron",
+    "Leaves a wall of fire along the shot."
+   ],
+   "frost": [
+    "Glacier Line",
+    "Raises an ice wall that blocks rats."
+   ],
+   "storm": [
+    "Skybolt",
+    "Lightning strikes every rat that was pierced."
+   ],
+   "venom": [
+    "Syringe",
+    "Moves all poison stacks to the last rat hit."
+   ],
+   "gravity": [
+    "Long Pull",
+    "Drags a whole line of rats to the end point."
+   ],
+   "light": [
+    "Verdict",
+    "A marked elite below 15% health dies at once."
+   ]
+  },
+  "launcher": {
+   "fire": [
+    "Inferno",
+    "Burning wall for five seconds."
+   ],
+   "frost": [
+    "Cryo Shell",
+    "Freezes the edge of the blast, crushes the centre."
+   ],
+   "storm": [
+    "Storm Cell",
+    "Leaves a cloud that keeps striking."
+   ],
+   "venom": [
+    "Plague Mortar",
+    "A gas cloud that grows with each kill inside."
+   ],
+   "gravity": [
+    "Black Parcel",
+    "A small black hole, then the explosion."
+   ],
+   "light": [
+    "Sunfall",
+    "Marks everything in view and heals cats in the light."
+   ]
+  },
+  "sprayer": {
+   "fire": [
+    "Wildfire",
+    "The ground burns. Dash through it to gain speed."
+   ],
+   "frost": [
+    "Black Ice",
+    "Rats slide into each other and into hazards."
+   ],
+   "storm": [
+    "Arc Mist",
+    "Wet mist carries shocks through the whole cone."
+   ],
+   "venom": [
+    "Exterminator",
+    "Poison pools that never expire until used. Up to six per cat."
+   ],
+   "gravity": [
+    "Undertow",
+    "A stream that drags rats backwards."
+   ],
+   "light": [
+    "Holy Water",
+    "Heals cats and burns rats in the same cone."
+   ]
+  }
+ },
+ "reactions": [
+  [
+   "fire",
+   "frost",
+   "Steam Burst",
+   "A hot cloud blinds rats. They miss every shot."
+  ],
+  [
+   "fire",
+   "storm",
+   "Overload",
+   "An explosion that throws light rats away."
+  ],
+  [
+   "fire",
+   "venom",
+   "Gas Fire",
+   "Poison ignites and deals all its damage at once."
+  ],
+  [
+   "fire",
+   "gravity",
+   "Firestorm",
+   "A spinning column of flame that moves."
+  ],
+  [
+   "fire",
+   "light",
+   "Flare",
+   "Marks every rat on screen for three seconds."
+  ],
+  [
+   "frost",
+   "storm",
+   "Superconduct",
+   "Removes armour completely for six seconds."
+  ],
+  [
+   "frost",
+   "venom",
+   "Black Frost",
+   "Shattered rats spread their poison."
+  ],
+  [
+   "frost",
+   "gravity",
+   "Comet",
+   "Frozen rats become throwable projectiles."
+  ],
+  [
+   "frost",
+   "light",
+   "Prism",
+   "Shots split in frozen rats and hit three more."
+  ],
+  [
+   "storm",
+   "venom",
+   "Nerve Shock",
+   "Rats attack each other for four seconds."
+  ],
+  [
+   "storm",
+   "gravity",
+   "Ball Lightning",
+   "A slow orb that shocks everything it passes."
+  ],
+  [
+   "storm",
+   "light",
+   "Beacon",
+   "The next lightning strike hits all marked rats."
+  ],
+  [
+   "venom",
+   "gravity",
+   "Plague Well",
+   "Pulls rats into one pool. Stacks are shared."
+  ],
+  [
+   "venom",
+   "light",
+   "Purge",
+   "Consumes poison and heals the squad."
+  ],
+  [
+   "gravity",
+   "light",
+   "Singularity",
+   "Collapses marked rats into one point. Long cooldown."
+  ]
+ ],
+ "heroes": [
+  {
+   "id": "rook",
+   "name": "Rook",
+   "role": "Leader",
+   "gun": "shotgun",
+   "passive": "Rats killed at close range drop more scrap.",
+   "ult": "Hold the Line: the squad cannot die for four seconds."
+  },
+  {
+   "id": "ash",
+   "name": "Ash",
+   "role": "Attacker",
+   "gun": "smg",
+   "passive": "Every reaction raises fire rate for five seconds.",
+   "ult": "Overclock: no reloads, double element build-up."
+  },
+  {
+   "id": "boulder",
+   "name": "Boulder",
+   "role": "Tank",
+   "gun": "launcher",
+   "passive": "Standing still builds a shield.",
+   "ult": "Bunker: drops a wall that rats must attack first."
+  },
+  {
+   "id": "vesper",
+   "name": "Vesper",
+   "role": "Sniper",
+   "gun": "railgun",
+   "passive": "Hits on a weak point return ammo.",
+   "ult": "Dead Silence: time slows for rats, not for cats."
+  },
+  {
+   "id": "sable",
+   "name": "Sable",
+   "role": "Medic",
+   "gun": "sprayer",
+   "passive": "Healing also removes poison and burns.",
+   "ult": "Second Wind: brings back every fallen cat."
+  },
+  {
+   "id": "flint",
+   "name": "Flint",
+   "role": "Engineer",
+   "gun": "pistols",
+   "passive": "Carries two gadgets instead of one.",
+   "ult": "Scrapstorm: turns loose scrap into turrets."
+  }
+ ],
+ "mobs": [
+  {
+   "id": "runner",
+   "name": "Runner",
+   "wave": 1,
+   "threat": 1,
+   "acts": "Attacks in packs and tries to surround you.",
+   "counter": "Area damage or a tight corridor.",
+   "drop": "leather"
+  },
+  {
+   "id": "trooper",
+   "name": "Trooper",
+   "wave": 2,
+   "threat": 2,
+   "acts": "Keeps its distance and shoots in bursts.",
+   "counter": "Break line of sight, then flank.",
+   "drop": "powder"
+  },
+  {
+   "id": "shield",
+   "name": "Shield rat",
+   "wave": 3,
+   "threat": 2,
+   "acts": "Blocks all shots from the front and covers others.",
+   "counter": "Hit from behind, or pull the shield with Gravity.",
+   "drop": "plate"
+  },
+  {
+   "id": "bomber",
+   "name": "Bomber",
+   "wave": 4,
+   "threat": 3,
+   "acts": "Runs at you and explodes.",
+   "counter": "Shoot it inside its own group.",
+   "drop": "powder"
+  },
+  {
+   "id": "thief",
+   "name": "Pickpocket",
+   "wave": 6,
+   "threat": 2,
+   "acts": "Steals an item from your backpack and runs. The safe pocket is safe.",
+   "counter": "Kill it before it escapes. If it gets away, it returns as a bounty target.",
+   "drop": "any"
+  },
+  {
+   "id": "spitter",
+   "name": "Spitter",
+   "wave": 7,
+   "threat": 3,
+   "acts": "Leaves acid pools that close off space.",
+   "counter": "Fire burns the pools away.",
+   "drop": "gland"
+  },
+  {
+   "id": "brute",
+   "name": "Brute",
+   "wave": 8,
+   "threat": 4,
+   "acts": "Charges and smashes cover.",
+   "counter": "Dash aside so it hits a wall and is stunned.",
+   "drop": "sinew"
+  },
+  {
+   "id": "medic",
+   "name": "Field medic",
+   "wave": 9,
+   "threat": 3,
+   "acts": "Heals and revives other rats.",
+   "counter": "Venom stops healing. Kill it first.",
+   "drop": "vial"
+  },
+  {
+   "id": "sparker",
+   "name": "Sparker",
+   "wave": 11,
+   "threat": 3,
+   "acts": "Connects nearby rats with a shared shield.",
+   "counter": "Step between them to cut the link.",
+   "drop": "coil"
+  },
+  {
+   "id": "tunneler",
+   "name": "Tunneler",
+   "wave": 12,
+   "threat": 3,
+   "acts": "Digs under cover and comes up behind you.",
+   "counter": "Watch the cracks. Frost locks it underground.",
+   "drop": "claw"
+  },
+  {
+   "id": "sniper",
+   "name": "Sniper",
+   "wave": 13,
+   "threat": 4,
+   "acts": "Aims with a laser, then fires one heavy shot.",
+   "counter": "Break the laser with cover or a dash.",
+   "drop": "lens"
+  },
+  {
+   "id": "glider",
+   "name": "Glider",
+   "wave": 16,
+   "threat": 3,
+   "acts": "Flies over walls and drops grenades.",
+   "counter": "Storm brings it down at once.",
+   "drop": "rotor"
+  }
+ ],
+ "elites": [
+  [
+   "Armoured",
+   "Must be cracked before it takes damage"
+  ],
+  [
+   "Splitting",
+   "Breaks into three Runners"
+  ],
+  [
+   "Vampiric",
+   "Heals from every hit on a cat"
+  ],
+  [
+   "Commander",
+   "Rats around it move and shoot faster"
+  ],
+  [
+   "Frenzied",
+   "Faster with every bit of health lost"
+  ],
+  [
+   "Rift-touched",
+   "Immune to one element, weak to its opposite"
+  ]
+ ],
+ "bosses": [
+  {
+   "id": "foreman",
+   "name": "The Foreman",
+   "wave": 5,
+   "look": "A huge rat in a hard hat with a wrecking ball.",
+   "fight": "Swings the ball in wide circles. It gets stuck in walls.",
+   "weak": "The chain. Break it and he fights with his fists.",
+   "part": "Wrecker's Link"
+  },
+  {
+   "id": "brood",
+   "name": "Brood Mother",
+   "wave": 10,
+   "look": "A bloated queen on a nest of pipes.",
+   "fight": "Lays eggs across the arena. Hatched rats feed her.",
+   "weak": "Eggs close to her: blow them up beside her.",
+   "part": "Royal Gland"
+  },
+  {
+   "id": "colossus",
+   "name": "Iron Colossus",
+   "wave": 15,
+   "look": "A four-legged walker driven by a rat.",
+   "fight": "Shells, stomps and a sweeping beam.",
+   "weak": "Four armour plates, then the glowing core.",
+   "part": "Colossus Heart"
+  },
+  {
+   "id": "conductor",
+   "name": "The Conductor",
+   "wave": 20,
+   "look": "A thin rat in a long coat with two tesla batons.",
+   "fight": "Leads lightning in a rhythm. Safe spots follow the beat.",
+   "weak": "Overload his pylons with Frost and Storm.",
+   "part": "Storm Baton"
+  },
+  {
+   "id": "king",
+   "name": "The Rat King",
+   "wave": 25,
+   "look": "Dozens of rats fused around one crown.",
+   "fight": "Splits up, copies your squad's weapons and joins again.",
+   "weak": "The rat that wears the crown. It keeps changing.",
+   "part": "Broken Crown"
+  }
+ ],
+ "materials": [
+  {
+   "id": "scrap",
+   "name": "Scrap",
+   "tier": 0,
+   "use": "Money during a run: streets, repairs, crates",
+   "from": "Every rat"
+  },
+  {
+   "id": "leather",
+   "name": "Tail leather",
+   "tier": 1,
+   "use": "Light armour",
+   "from": "Runner"
+  },
+  {
+   "id": "powder",
+   "name": "Gunpowder",
+   "tier": 1,
+   "use": "Gun levels, gadgets",
+   "from": "Trooper, Bomber"
+  },
+  {
+   "id": "plate",
+   "name": "Plate shard",
+   "tier": 1,
+   "use": "Heavy armour",
+   "from": "Shield rat"
+  },
+  {
+   "id": "gland",
+   "name": "Acid gland",
+   "tier": 2,
+   "use": "Plague gear, Venom cores",
+   "from": "Spitter"
+  },
+  {
+   "id": "sinew",
+   "name": "Brute sinew",
+   "tier": 2,
+   "use": "Heavy armour, launcher",
+   "from": "Brute"
+  },
+  {
+   "id": "vial",
+   "name": "Stim vial",
+   "tier": 2,
+   "use": "Healing gadgets",
+   "from": "Field medic"
+  },
+  {
+   "id": "coil",
+   "name": "Copper coil",
+   "tier": 2,
+   "use": "Spell gear, Storm cores",
+   "from": "Sparker"
+  },
+  {
+   "id": "claw",
+   "name": "Digging claw",
+   "tier": 2,
+   "use": "Gloves and boots",
+   "from": "Tunneler"
+  },
+  {
+   "id": "lens",
+   "name": "Sniper lens",
+   "tier": 3,
+   "use": "Critical gear, railgun",
+   "from": "Sniper"
+  },
+  {
+   "id": "rotor",
+   "name": "Micro rotor",
+   "tier": 3,
+   "use": "Dash gear, drones",
+   "from": "Glider"
+  },
+  {
+   "id": "rift",
+   "name": "Rift shard",
+   "tier": 4,
+   "use": "Rarity upgrades and strong elements",
+   "from": "Elites"
+  },
+  {
+   "id": "part",
+   "name": "Boss part",
+   "tier": 5,
+   "use": "Relic gear",
+   "from": "Bosses"
+  }
+ ],
+ "rarities": [
+  [
+   "Worn",
+   "#9aa5a6",
+   0
+  ],
+  [
+   "Solid",
+   "#7fc46a",
+   1
+  ],
+  [
+   "Rare",
+   "#4fa8e8",
+   2
+  ],
+  [
+   "Epic",
+   "#c07af0",
+   3
+  ],
+  [
+   "Relic",
+   "#ff9a3c",
+   4
+  ]
+ ],
+ "slots": [
+  [
+   "head",
+   "Head"
+  ],
+  [
+   "body",
+   "Vest"
+  ],
+  [
+   "paws",
+   "Gloves"
+  ],
+  [
+   "feet",
+   "Boots"
+  ]
+ ],
+ "sets": [
+  {
+   "id": "runner",
+   "name": "Alley Runner",
+   "style": "Light and fast",
+   "color": "#c8583a",
+   "mats": [
+    "leather",
+    "claw",
+    "rotor"
+   ],
+   "two": "Dash recharges 30% faster",
+   "four": "Every dash leaves a decoy that rats attack",
+   "pieces": {
+    "head": [
+     "Runner hood",
+     12,
+     "Speed +4%"
+    ],
+    "body": [
+     "Courier vest",
+     26,
+     "One more backpack slot"
+    ],
+    "paws": [
+     "Grip wraps",
+     9,
+     "Reload +15%"
+    ],
+    "feet": [
+     "Rooftop boots",
+     11,
+     "Dash distance +20%"
+    ]
+   }
+  },
+  {
+   "id": "bulwark",
+   "name": "Bulwark",
+   "style": "Heavy protection",
+   "color": "#6f8a5c",
+   "mats": [
+    "plate",
+    "sinew",
+    "powder"
+   ],
+   "two": "Shield of 60 after each wave",
+   "four": "Blocked damage is released as a shockwave",
+   "pieces": {
+    "head": [
+     "Riot helmet",
+     28,
+     "No stun"
+    ],
+    "body": [
+     "Plated carrier",
+     62,
+     "Health +40"
+    ],
+    "paws": [
+     "Breaker gauntlets",
+     20,
+     "Melee breaks armour"
+    ],
+    "feet": [
+     "Anchor boots",
+     24,
+     "Cannot be pushed"
+    ]
+   }
+  },
+  {
+   "id": "storm",
+   "name": "Stormweaver",
+   "style": "Spells and reactions",
+   "color": "#4a9ab8",
+   "mats": [
+    "coil",
+    "lens",
+    "rift"
+   ],
+   "two": "Spell cooldown 20% shorter",
+   "four": "Each reaction triggers a second time at half strength",
+   "pieces": {
+    "head": [
+     "Coil headset",
+     14,
+     "Element build-up +20%"
+    ],
+    "body": [
+     "Capacitor coat",
+     30,
+     "Energy +30"
+    ],
+    "paws": [
+     "Conductor gloves",
+     10,
+     "Spell damage +12%"
+    ],
+    "feet": [
+     "Grounded boots",
+     13,
+     "Immune to shock"
+    ]
+   }
+  },
+  {
+   "id": "plague",
+   "name": "Plaguewalker",
+   "style": "Poison and life steal",
+   "color": "#8a9a3c",
+   "mats": [
+    "gland",
+    "vial",
+    "leather"
+   ],
+   "two": "Heal 2% of poison damage",
+   "four": "Rats that die poisoned come back to fight for you",
+   "pieces": {
+    "head": [
+     "Filter mask",
+     16,
+     "Immune to gas and acid"
+    ],
+    "body": [
+     "Rubber coat",
+     34,
+     "Poison lasts 40% longer"
+    ],
+    "paws": [
+     "Tainted claws",
+     11,
+     "Melee poisons"
+    ],
+    "feet": [
+     "Sludge waders",
+     15,
+     "Poison pools speed you up"
+    ]
+   }
+  },
+  {
+   "id": "night",
+   "name": "Nightstalker",
+   "style": "Critical hits and stealth",
+   "color": "#5a5a80",
+   "mats": [
+    "lens",
+    "claw",
+    "leather"
+   ],
+   "two": "Critical chance +12%",
+   "four": "A critical kill hides you for two seconds",
+   "pieces": {
+    "head": [
+     "Night goggles",
+     13,
+     "Shows weak points"
+    ],
+    "body": [
+     "Shadow cloak",
+     24,
+     "Rats notice you later"
+    ],
+    "paws": [
+     "Steady gloves",
+     9,
+     "Critical damage +25%"
+    ],
+    "feet": [
+     "Silent soles",
+     10,
+     "First shot from hiding always crits"
+    ]
+   }
+  }
+ ],
+ "collars": [
+  [
+   "bell",
+   "Cracked bell",
+   "More elites come to you, and they drop more"
+  ],
+  [
+   "ninth",
+   "Ninth tag",
+   "Survive one deadly hit per wave"
+  ],
+  [
+   "magnet",
+   "Magnet collar",
+   "Collects drops from far away"
+  ],
+  [
+   "blood",
+   "Red ribbon",
+   "More damage the less health you have"
+  ],
+  [
+   "twin",
+   "Twin tag",
+   "Your gun fusion also applies to your gadget"
+  ],
+  [
+   "gold",
+   "Gilded collar",
+   "Salvage gives 25% more materials, armour -10%"
+  ]
+ ],
+ "gadgets": [
+  [
+   "turret",
+   "Scrap turret",
+   "Fires your current fusion"
+  ],
+  [
+   "decoy",
+   "Squeaky decoy",
+   "Lures rats for five seconds"
+  ],
+  [
+   "medkit",
+   "Field kit",
+   "Heals the squad in a circle"
+  ],
+  [
+   "mine",
+   "Jump mine",
+   "Throws rats into the air"
+  ],
+  [
+   "drone",
+   "Mule drone",
+   "Carries 4 extra items"
+  ],
+  [
+   "barrier",
+   "Folding wall",
+   "Blocks a street"
+  ]
+ ],
+ "mods": [
+  [
+   "Long barrel",
+   "Range +25%"
+  ],
+  [
+   "Drum magazine",
+   "Magazine +60%, slower reload"
+  ],
+  [
+   "Hair trigger",
+   "Fire rate +15%, more spread"
+  ],
+  [
+   "Splitter",
+   "One more projectile"
+  ],
+  [
+   "Resonator",
+   "Element build-up +30%"
+  ],
+  [
+   "Salvager",
+   "More drops from kills with this gun"
+  ]
+ ],
+ "evolved": [
+  {
+   "name": "Winter's End",
+   "from": "Shotgun + Frost, level 10",
+   "needs": "Colossus Heart",
+   "does": "Every shatter freezes the next group, up to five times."
+  },
+  {
+   "name": "Grid Collapse",
+   "from": "SMG + Storm, level 10",
+   "needs": "Storm Baton",
+   "does": "Chains return to you and charge a free lightning strike."
+  },
+  {
+   "name": "Ground Zero",
+   "from": "Rocket launcher + Gravity, level 10",
+   "needs": "Wrecker's Link",
+   "does": "The black hole follows your aim before it explodes."
+  },
+  {
+   "name": "Patient Zero",
+   "from": "Sprayer + Venom, level 10",
+   "needs": "Royal Gland",
+   "does": "Poison jumps to a new rat whenever its host dies."
+  },
+  {
+   "name": "Last Judgement",
+   "from": "Railgun + Light, level 10",
+   "needs": "Broken Crown",
+   "does": "Shots pierce walls and hit every marked rat on the map."
+  }
+ ],
+ "maps": [
+  [
+   "Crossroads",
+   "Waves 1-5",
+   "Cars explode, streets can be opened"
+  ],
+  [
+   "Rail yard",
+   "Waves 6-10",
+   "Trains cross the arena and hit everyone"
+  ],
+  [
+   "Harbour",
+   "Waves 11-15",
+   "Water carries Storm, cranes drop containers"
+  ],
+  [
+   "Sewers",
+   "Waves 16-20",
+   "Dark tunnels, gas that burns"
+  ],
+  [
+   "Rat citadel",
+   "Waves 21-25",
+   "Traps you can turn against the rats"
+  ]
+ ],
+ "builds": [
+  {
+   "name": "Ice breaker",
+   "hero": "rook",
+   "gun": "shotgun",
+   "el": "frost",
+   "set": "bulwark",
+   "collar": "bell",
+   "how": "Draw a crowd, freeze it, shatter it. The shockwave clears the rest."
+  },
+  {
+   "name": "Power station",
+   "hero": "ash",
+   "gun": "smg",
+   "el": "storm",
+   "set": "storm",
+   "collar": "twin",
+   "how": "Chains apply Shocked everywhere. A teammate's Frost removes all armour."
+  },
+  {
+   "name": "Patient hunter",
+   "hero": "vesper",
+   "gun": "railgun",
+   "el": "light",
+   "set": "night",
+   "collar": "blood",
+   "how": "Mark an elite, vanish after the kill, repeat from another roof."
+  },
+  {
+   "name": "Plague doctor",
+   "hero": "sable",
+   "gun": "sprayer",
+   "el": "venom",
+   "set": "plague",
+   "collar": "ninth",
+   "how": "Poison half the street. The dead rats fight for you, and Purge heals the squad."
+  },
+  {
+   "name": "Demolition crew",
+   "hero": "boulder",
+   "gun": "launcher",
+   "el": "gravity",
+   "set": "bulwark",
+   "collar": "gold",
+   "how": "Pull everything into one point, then fire once."
+  },
+  {
+   "name": "Scavenger",
+   "hero": "flint",
+   "gun": "pistols",
+   "el": "fire",
+   "set": "runner",
+   "collar": "magnet",
+   "how": "Never stop moving. More slots, more loot, and turrets do the work."
+  }
+ ]
+}

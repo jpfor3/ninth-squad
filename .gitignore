@@ -1,0 +1,18 @@
+# Godot itself, downloads and its data
+/tools/
+/dist/
+/playtest/
+/concept/ref/
+/concept/.chrome/
+/concept/project/
+.godot/
+# build output (the web build lives on the gh-pages branch)
+/game/web/
+/game/bake/*.png
+/game/bake/*.log
+/game/bake/*.pid
+/game/bake/fix*.py
+/game/bake/wire*.py
+/game/bake/untype.py
+__pycache__/
+.DS_Store
