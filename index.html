@@ -55,7 +55,7 @@ function show(p,cur,all){p=shown=Math.max(shown,Math.min(1,p));sh.forEach((s,i)=
  rats.forEach(q=>q.classList.toggle('on',p>=+q.dataset.at));$('pct').textContent=Math.floor(p*100)+'%';$('load').setAttribute('aria-valuenow',Math.floor(p*100));
  $('what').textContent=p>=1?'Waking the squad':all?'Loading, '+Math.round(cur/1e6)+' of '+Math.round(all/1e6)+' MB':'Loading'}
 window.NS={show,done(){clearInterval(turn);show(1);load.classList.add('go');setTimeout(()=>load.remove(),800)},bad(m){clearInterval(turn);load.classList.add('bad');$('what').textContent='The game could not start. Check your connection, then reload the page.';$('tip').style.opacity=1;$('tip').textContent=m}};
-show(0)})();</script><script src="index.js"></script><script>const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":13694176,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+show(0)})();</script><script src="index.js"></script><script>const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":14293392,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 (function(){
 const lost=e=>fail(e.reason);
