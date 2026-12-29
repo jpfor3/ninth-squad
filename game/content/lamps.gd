@@ -158,6 +158,7 @@ func on_hurt(_g, dmg: float, _trap: bool) -> float: return dmg * (0.12 if lit ==
 func on_die(g) -> void: jars.clear(); fires.clear(); lanes.clear(); g.puff(position + Vector2(0, -40), 8)
 func on_boom(_g, _p: Vector2, _r: float, _dmg: float) -> void: pass
 func on_pellet(_g, _b: Dictionary) -> bool: return false
+func mark() -> Vector2: return sis.position if lit == 0 and is_instance_valid(sis) else position      # the one without the flame
 func aim_point(_g) -> Vector2: return position + Vector2(0, -34 if state != "dark" else -24)
 func note() -> String: return "Stand in the way of the flame" if state in ["wind_toss", "toss"] else "Both are open" if state == "dark" else ""
 func away(p: Vector2, q: Vector2) -> Vector2: return (p - q).normalized() if p.distance_to(q) > 1 else Vector2.UP

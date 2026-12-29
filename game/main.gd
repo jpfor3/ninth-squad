@@ -280,7 +280,7 @@ func call_help(n: int) -> void:
 	if rats.size() > CAP - n: return
 	var g := gate()
 	for i in n: spawn("runner", g[0] + g[1] * randf_range(-1, 1)); total += 1
-	say(boss.position + Vector2(0, -104), "He calls for help", Color("ffcf7a"))
+	say(boss.position + Vector2(0, -104), "They call for help" if boss is Lamps else "He calls for help", Color("ffcf7a"))
 func end_wave() -> void:
 	for c in cats:
 		c.down = false; c.revive = 0; c.hp = minf(c.max_hp, maxf(c.hp, 0) + c.max_hp * ((0.25 if Rank.on(self, 6) else 0.4) if not Watch.on(self, "medicine") else 0.0 if c.hp > 0 else 0.25))

@@ -363,7 +363,7 @@ func boss_arrow(p: Vector2) -> void:
 	if a.y < 108: a.y = 108
 	for q in [[29.0, 12.0, INK], [26.0, 9.0, RED]]: draw_colored_polygon(PackedVector2Array([a + d * q[0], a + d * 8 + s * q[1], a + d * 8 - s * q[1]]), q[2])
 	draw_circle(a, 17, INK); draw_circle(a, 15, RED); draw_circle(a, 13, Color("1c2629")); var m: Array = FACES.get(g.boss.kind, FACES.foreman); var tx: Array = Art.man[m[0]]
-	draw_texture_rect_region(Art.sheet(tx, Art.sprites), Rect2(a - Vector2(11, 11), Vector2(22, 22)), Rect2(tx[0] + tx[2] * m[1], tx[1] + tx[3] * m[2], tx[2] * m[3], tx[2] * m[3])); label(self, a + Vector2(0, 31), "%d m" % maxi(1, int(g.me.position.distance_to(g.boss.position) / 20)), 13, BONE, 1, true)
+	draw_texture_rect_region(Art.sheet(tx, Art.sprites), Rect2(a - Vector2(11, 11), Vector2(22, 22)), Rect2(tx[0] + tx[2] * m[1], tx[1] + tx[3] * m[2], tx[2] * m[3], tx[2] * m[3])); label(self, a + Vector2(0, 31), "%d m" % maxi(1, int(g.me.position.distance_to(g.boss.mark()) / 20)), 13, BONE, 1, true)
 func goal_arrow(aim: Vector2) -> void:
 	var t := view(); var p: Vector2 = t * aim; var bob := 4 * sin(Time.get_ticks_msec() / 160.0); var safe := Rect2(24, 74, size.x - 48, size.y - 98)
 	if safe.has_point(p) and not (p.x < 215 and p.y < 175):
@@ -375,7 +375,7 @@ func arrows() -> void:
 	if size.x < 50: return
 	# show where the next rats or a fallen friend are when off screen
 	var t := view(); var n := 0; var list: Array = []; var drawn: Array = []
-	if g.boss and not full().grow(-4).has_point(t * (g.boss.position + Vector2(0, -34))): boss_arrow(t * (g.boss.position + Vector2(0, -34)))
+	if g.boss and not full().grow(-4).has_point(t * (g.boss.mark() + Vector2(0, -34))): boss_arrow(t * (g.boss.mark() + Vector2(0, -34)))
 	var aim := Story.aim_for(g) if Story.now else Twist.aim(g)
 	if aim != Vector2.INF and not g.me.down: goal_arrow(aim)
 	if g.cats.size() > 1 and g.cats[1].down: list.append([g.cats[1].position, AMB])

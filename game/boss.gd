@@ -123,6 +123,7 @@ func draw_top(g, c: CanvasItem) -> void:
 			var q := a.lerp(b, i / 11.0) + Vector2(0, sin(i / 11.0 * PI) * (10 if not hot else 0)); c.draw_circle(q, 3.6, Color("0b1113")); c.draw_circle(q, 2.4, Color("ffe07a") if hot and int(g.run_time * 8) % 2 else Color("9aa8aa"))
 		if hot: c.draw_rect(Rect2(b + Vector2(-26, -44), Vector2(52, 6)), Color("0b1113")); c.draw_rect(Rect2(b + Vector2(-25, -43), Vector2(50 * maxf(0, chain_hp / chain_max), 4)), Color("ffe07a"))
 ## point auto aim uses; override for weak points
+func mark() -> Vector2: return position      # where the arrow at the edge of the screen points
 func aim_point(g) -> Vector2: return (hand() + ball) / 2 if chain and state == "stuck" else position + Vector2(0, -34)
 ## called for each explosion; override for weak points
 func on_boom(g, p: Vector2, r: float, dmg: float) -> void:
