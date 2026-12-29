@@ -646,7 +646,7 @@ func fire(c: Actor) -> void:
 	if c == me: shake(2.0 if Arsenal.base(c.gun) == "shotgun" else 3.0)
 	if c.ammo <= 0: start_reload(c)
 func start_reload(c: Actor) -> void:
-	if c.reload <= 0 and c.ammo < c.mag: c.reload = Arsenal.GUNS[c.gun].reload * (1 - minf(0.5, c.st.get("reload", 0.0))); if c == me: play("reload")
+	if c.reload <= 0 and c.ammo < c.mag: c.reload = Arsenal.GUNS[c.gun].reload * (1 - minf(0.5, c.st.get("reload", 0.0))) / Skill.buzz(c); if c == me: play("reload")
 func dash(c: Actor, d: Vector2) -> void:
 	if c.down or c.dash_cd > 0: return
 	if c == me: did.dash = true
