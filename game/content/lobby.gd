@@ -109,7 +109,7 @@ static func draw(h) -> void:
 		Wear.portrait(h, f.hero, Vector2(mid, r.position.y + (tall - 42) / 2), 0.62 + more / 300, Color.WHITE, Purse.worn(f.cards.get(f.hero, {})) if f.has("cards") else Purse.look(f.get("look"))); h.label(h, Vector2(mid, r.end.y - 34), Save.HEROES[f.hero].name, 18, c, 1)
 		h.label(h, Vector2(mid, r.end.y - 16), ("Level %d" % f.level if f.own else "Lent, level 1") + (", you" if f.slot == slot else ", host" if f.slot == 0 else ", " + str(names.get(f.slot, Link.who.get(f.slot, ""))).left(12) if names.has(f.slot) or Link.who.has(f.slot) else ""), 13, Kit.BONE if f.slot == slot else Kit.SOFT, 1, false, h.semi)
 		if f.slot == slot: Kit.frame(h, Rect2(r.position + Vector2(1, 1), r.size - Vector2(2, 6)), Kit.AMB, 2.6, 14)
-	Kit.head(h, o + Vector2(16, y), "Your cat", busy_text() if busy else said if said else "no cat is there twice"); var mine := who(slot); var own: Array = cards().keys(); var free := may(own, slot); var n := 0
+	Kit.head(h, o + Vector2(16, y), "Your cat", busy_text() if busy else said if said else "each cat can be there once"); var mine := who(slot); var own: Array = cards().keys(); var free := may(own, slot); var n := 0
 	for k in Save.HEROES:
 		var r := Rect2(o + Vector2(12 + n * 79, y + 9), Vector2(73, 60)); var on: bool = mine.get("hero") == k; var ok: bool = k in free; n += 1
 		Kit.act(h, r, "cat_" + k, "", pick.bind(k), "on" if on else "steel", 13, ok, 1); Art.part(h, "face_" + k, r.get_center() - Vector2(0, 8), 0.84, Color.WHITE if ok else Color(1, 1, 1, 0.3), true); h.label(h, Vector2(r.get_center().x, r.end.y - 5), Save.HEROES[k].name if ok or taken(k, slot) else "Not yet", 13, Kit.BONE if ok else Kit.DIM, 1, false, h.semi)
@@ -133,5 +133,7 @@ static func over(h) -> void:
 	Kit.stats(h, Rect2(a + Vector2(16, tall - 60), Vector2(372, 44)), [[str(g.wave), "Wave"], [str(g.kills), "Rats beaten"], ["%d:%02d" % [int(g.run_time) / 60, int(g.run_time) % 60], "Time"], [str(g.cleared / 5), "Bosses beaten"]])
 	Station.loot(h, o + Vector2(424, 58), 408, tall, true); Kit.act(h, Rect2(o + Vector2(12, 326 + more), Vector2(150, 46)), "home", "To the station", go_home.bind(g), "steel", 17)
 	if Link.role: Kit.big(h, o + Vector2(576, 323 + more), 256, "again", "To the others", again)
+	elif OS.has_feature("web"): Kit.big(h, o + Vector2(576, 323 + more), 256, "again", "Meet again", meet_again.bind(g))
 	h.draw_set_transform(Vector2.ZERO)
 static func go_home(g) -> void: Team.leave(g); Station.enter(g); Station.tab = "watch"
+static func meet_again(g) -> void: Team.leave(g); Meet.enter(g)

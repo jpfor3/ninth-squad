@@ -16,7 +16,7 @@ const MORE := [1.0, 1.0, 1.0, 1.35, 1.7]       # rats for so many cats
 const TOUGH := [1.0, 1.0, 1.0, 1.08, 1.15]     # and their health
 const HEAVY := [1.0, 1.0, 1.0, 1.4, 1.8]       # health of a boss
 const KEYS := ["dash", "trap", "throw", "ult", "spell", "reload", "buy", "pick", "take", "ready", "street"]
-const LINKS := ["trace", "drive", "players", "until", "god", "hero", "save", "seed", "wave", "boss", "event", "rat", "gun", "trap", "core", "spell"]      # what a test link may say. Such a page never saves and only meets others like it
+const LINKS := ["trace", "drive", "players", "until", "god", "hero", "save", "seed", "wave", "boss", "event", "rat", "gun", "trap", "core", "spell", "key", "patient"]      # what a test link may say. Such a page never saves and only meets others like it
 const HELLO := 1; const PICK := 2; const HAND := 3; const MARK := 4; const BYE := 5
 const FOLK := 20; const REFUSE := 21; const START := 22; const BUNDLE := 23; const WAIT := 24; const DUMP := 25
 static var stage := ""      # "" nobody, "lobby", "fight", "after": the result
@@ -427,7 +427,7 @@ static func quit(gg) -> void:      # the button "End the run"
 static func pause_all(v: bool) -> void: if Link.role != "guest": orders.append({"do": "hold", "on": v})
 # ---------------------------------------------------------------- tests on this computer, see bake/team.sh
 static func arg(a: String) -> void:
-	if a.begins_with("--") and a.get_slice("=", 0) in ["--host", "--join", "--players", "--drive", "--trace", "--dump", "--every", "--hero", "--team", "--wave", "--boss", "--event", "--rat", "--until", "--kill", "--jitter", "--save", "--warm", "--seed", "--bots", "--sleep", "--back", "--spoil", "--god", "--say", "--build", "--key", "--gun", "--speed", "--fps", "--view", "--trap", "--core", "--spell", "--balance"]: args[a.get_slice("=", 0).substr(2)] = a.get_slice("=", 1) if "=" in a else "1"
+	if a.begins_with("--") and a.get_slice("=", 0) in ["--host", "--join", "--players", "--drive", "--trace", "--dump", "--every", "--hero", "--team", "--wave", "--boss", "--event", "--rat", "--until", "--kill", "--jitter", "--save", "--warm", "--seed", "--bots", "--sleep", "--back", "--spoil", "--god", "--say", "--build", "--key", "--gun", "--speed", "--fps", "--view", "--trap", "--core", "--spell", "--balance", "--patient"]: args[a.get_slice("=", 0).substr(2)] = a.get_slice("=", 1) if "=" in a else "1"
 static func booted(gg) -> void:
 	g = gg
 	if OS.has_feature("web"):      # #team-drive=bot&seed=3&until=4&trace: pages in real browsers, see bake/test_lines.mjs

@@ -70,7 +70,7 @@ static func pause(g, dt: float) -> void:
 	elif rng.randf() < 0.6:
 		if rng.randf() < 0.7: Team.push("buy", Breaks.UPS[rng.randi_range(0, 2)])
 		elif Team.drive == "random" or rng.randf() < 0.3: Team.push("take", Breaks.THINGS[rng.randi_range(0, 3)])
-	elif not Breaks.ready[Team.mine]: Team.push("ready")
+	elif not Breaks.ready[Team.mine] and not (Team.args.has("patient") and Lobby.keys.keys().any(func(i): return Team.seats[i].bot)): Team.push("ready")      # patient: waits for one who is away
 # ---------------------------------------------------------------- the fingers
 static func hand(g, mode: String) -> PackedByteArray:
 	step += 1; var c: Actor = g.me; if g.state != "play" or c.down: return Team.idle()
