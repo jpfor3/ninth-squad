@@ -195,6 +195,7 @@ static func value(k: String, v, like, g):
 		"rooms": return Rooms.clean(v)
 		"habit": return by(v, cats, func(x): return [whole(x[0], 0, 2, 1), whole(x[1], 0, 1)] if x is Array and x.size() == 2 else null)
 		"run": return run(v, g)
+		"team": return {} if v.is_empty() else {"open": Purse.clean(v.get("open")), "paid": Purse.clean(v.get("paid"))}
 		"marks": return marks(v)
 		"rank", "at": return whole(v, 1, Rank.LIST.size())
 		"book": return counts(v)

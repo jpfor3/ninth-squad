@@ -48,7 +48,7 @@ static func reset() -> void:
 static func wave(_g) -> void: if Story.now.is_empty(): reset()
 # ---------------------------------------------------------------- giving orders
 static func mates(g) -> Array: return g.cats.filter(func(c): return c != g.me)
-static func heard(g) -> bool: return g.state == "play" and not g.paused and g.me != null and g.cats.size() > 1 and not Drill.on()
+static func heard(g) -> bool: return not Team.on and g.state == "play" and not g.paused and g.me != null and g.cats.size() > 1 and not Drill.on()
 static func set_order(g, o: String) -> void:
 	now = o; goals.clear(); home = {}; spot = g.me.position if o == "hold" else Vector2.INF; wait = 0.5; line = {}
 ## one tap: follow, hold, attack, and round again

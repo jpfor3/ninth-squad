@@ -55,6 +55,7 @@ var loaded: Actor          # whose bunker explodes
 var tag := true            # Ninth tag, once a wave
 var charged := false       # Riftwalker: the next hit fills its element
 var kick := 0.0
+var spell_t := 0.0       # players together: everybody has a spell of their own, see content/team.gd
 var body: Sprite2D
 var arm: Sprite2D
 var shade: Sprite2D

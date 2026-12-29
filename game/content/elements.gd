@@ -163,7 +163,7 @@ static func run(g, j: Dictionary) -> void:
 		"fire+gravity": zones.append({"k": "storm", "p": p, "r": 46.0, "t": 5.0 * long(g), "l": 5.0, "by": src, "tick": 0.0})
 		"fire+light":
 			for a in g.rats:
-				if absf(a.position.x - g.cam.position.x) < 430 and absf(a.position.y - g.cam.position.y) < 210: var e := info(a); e.s.light = maxf(e.s.get("light", 0.0), 3.0)
+				var eye: Vector2 = p if Team.on else g.cam.position; if absf(a.position.x - eye.x) < 430 and absf(a.position.y - eye.y) < 210: var e := info(a); e.s.light = maxf(e.s.get("light", 0.0), 3.0)
 			arcs.append({"a": p, "b": p, "c": COL.light, "t": 0.35, "k": "wave", "r": 240.0})
 		"frost+storm": if r: info(r).bare = 6.0; r.stun = maxf(r.stun, 0.0 if r is Boss else 0.6)
 		"frost+venom":

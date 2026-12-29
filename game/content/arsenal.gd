@@ -55,12 +55,12 @@ static func reset(g) -> void:
 static func remove(g, t: Dictionary) -> void:
 	own.erase(t)
 	if t.node != null and is_instance_valid(t.node):
-		if t.node is Actor: g.decoys.erase(t.node)
+		if t.node is Actor: g.decoys.erase(t.node); Team.bury(t.node); return
 		t.node.queue_free()
 static func roll(g) -> Dictionary:
 	var a := GUN_ORDER.slice(0, clampi(g.wave + 1, 2, GUN_ORDER.size())); var b := TRAP_ORDER.slice(0, clampi(g.wave + 1, 2, TRAP_ORDER.size()))
 	if g.wave >= 3: a.append_array(["shotgun", "launcher"]); b.append("snap")
-	a.erase(base(g.me.gun)); b.erase(g.trap_kind)
+	a.erase(base((g.cats[0] if Team.on else g.me).gun)); b.erase(g.trap_kind)
 	return {"gun": a.pick_random(), "trap": b.pick_random()}
 # ---------------------------------------------------------------- guns
 static func pellet(g, c: Actor, m: Vector2, off: float, v: float, dmg: float) -> Dictionary:

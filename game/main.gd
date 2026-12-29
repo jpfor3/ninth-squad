@@ -124,7 +124,7 @@ func _ready() -> void:
 		if a.begins_with("--boss="): Bosses.want = a.substr(7)
 		if a.begins_with("--event="): Twist.force = a.substr(8)
 		if a.begins_with("--hero="): hero = a.substr(7)
-		Orders.arg(a)
+		Orders.arg(a); Team.arg(a)
 		if a.begins_with("--seed="): seed(int(a.substr(7)))
 	for q in ["pack_arsenal", "pack_elements", "pack_story", "pack_detail", "pack_gear", "pack_crew", "pack_rooms", "pack_street", "pack_guests"]: Art.load_pack(q)
 	ground = Sprite2D.new(); ground.centered = false; ground.scale = Vector2(0.5, 0.5); ground.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR; ground.region_enabled = true; ground.region_rect = Rect2(-500, -400, 4200, 2800); ground.position = Vector2(-250, -200); add_child(ground)
@@ -142,6 +142,7 @@ func _ready() -> void:
 	var cf := ConfigFile.new()
 	Save.d = Save.fresh()
 	if not sim and Backup.read(cf): Save.open(cf); best = cf.get_value("run", "best", 0); sound_on = cf.get_value("run", "sound", true); music_on = cf.get_value("run", "music", sound_on); Feel.shaking = cf.get_value("run", "shake", true); Book.catch_up(best)
+	Purse.claim(self)
 	if OS.has_feature("web"):      # test links: #wave-7, #shop-4, add a cat (-sonjimon), -ready for a full ultimate, -wise for rank 4
 		var h: Array = str(JavaScriptBridge.eval("location.hash.slice(1)", true)).split("-")
 		if "notch" in h: hud.notch = 59.0
@@ -178,6 +179,7 @@ func _ready() -> void:
 	if sim and Jobs.LIST.has(sim_mission.get_slice("-", 0)): start_job(sim_mission.get_slice("-", 0), clampi(int(sim_mission.get_slice("-", 1)), 1, 3) - 1)
 	elif sim and sim_mission: var q := sim_mission.split("-"); Story.pretend(int(q[0]) - 1, int(q[1]) - 1); give(); Story.begin(self, int(q[0]) - 1, int(q[1]) - 1)
 	elif sim: start_run(hero)
+	Team.booted(self)
 func start_job(h: String, i: int) -> void: Save.mute = true; Jobs.pretend(h, i); give(h); Jobs.begin(self, h, i)      # test links and bots
 func give(h: String = Save.pair(false)[0]) -> void:
 	for k in sim_with:
@@ -202,6 +204,7 @@ func load_map(i: int) -> void:
 			if r.grow(9).has_point(c): blocked[k] = 1
 	Street.build(self)
 func save() -> void:
+	if Team.on: Purse.store(self); return
 	if sim or Save.mute: return
 	var cf := ConfigFile.new(); Save.write(cf); cf.set_value("run", "best", best); cf.set_value("run", "sound", sound_on); cf.set_value("run", "music", music_on); cf.set_value("run", "shake", Feel.shaking); Backup.store(cf)
 func play(n: String, db := 0.0, gap := 0.04) -> void:
@@ -209,7 +212,7 @@ func play(n: String, db := 0.0, gap := 0.04) -> void:
 	if sim or not sound_on or now - last_play.get(n, -1.0) < gap: return
 	last_play[n] = now
 	for p in players:
-		if not p.playing: p.stream = sounds[n]; p.volume_db = db - 5.0; p.pitch_scale = 1.0 if n in Sound.TUNED else randf_range(0.94, 1.07); p.play(); return
+		if not p.playing: p.stream = sounds[n]; p.volume_db = db - 5.0; p.pitch_scale = 1.0 if n in Sound.TUNED else Team.looks.randf_range(0.94, 1.07) if Team.on else randf_range(0.94, 1.07); p.play(); return
 # ---------------------------------------------------------------- run
 func start_run(h: String) -> void:
 	hero = h
@@ -275,6 +278,7 @@ func spawn(kind: String, at: Vector2) -> Actor:
 	if Rank.on(self, 5): r.speed *= 1.08
 	if Rank.on(self, 3): r.max_hp *= 1.1; r.hp = r.max_hp
 	if Watch.on(self, "thick"): r.max_hp *= 1.3; r.hp = r.max_hp
+	if Team.on: r.max_hp *= Team.tough(); r.hp = r.max_hp
 	r.position = at; r.t = randf_range(0.2, 1.0); r.aim = Vector2.LEFT; world.add_child(r); rats.append(r); return r
 func call_help(n: int) -> void:
 	if rats.size() > CAP - n: return
@@ -294,10 +298,10 @@ func end_wave() -> void:
 		else: open_break()
 		return
 	cleared += 1; if Watch.gift(self, "xp"): xp_more += 1
-	Rank.climb(self); if mode == "" and wave > best: best = wave; save()
+	if not Team.on: Rank.climb(self); if mode == "" and wave > best: best = wave; save()
 	if sim: print("wave %d ok  t=%.0fs kills=%d trapkills=%d hp=%s pouch=%s" % [wave, run_time, kills, trap_kills, cats.map(func(c): return int(c.hp)), pouch])
 	if mode == "day" and wave == 10 and not sim: full = true; state = "won"; finish(true); state = "over"; play("won", -4)
-	elif wave == 5 and mode == "": won = true; state = "won"; play("won", -4); Watch.keep(self)
+	elif wave == 5 and mode == "" and not Team.on: won = true; state = "won"; play("won", -4); Watch.keep(self)
 	else: open_break()
 func open_break() -> void:
 	state = "break"; picked = ""; crate = Arsenal.roll(self); roll_cores(); if Story.now: story_crate(); play("win", -6)
@@ -309,6 +313,7 @@ func open_break() -> void:
 		if offer.size() < most and offer.all(func(o): return perks[o][0] != perks[k][0]): offer.append(k)
 	for k in pool:
 		if offer.size() < most and k not in offer: offer.append(k)
+	if Team.on: Breaks.open(self)
 	Watch.keep(self)
 func useful(k: String) -> bool:      # never offer a card that cannot do anything
 	if perks[k][0] == "Pack" and cats.size() < 2: return false
@@ -322,6 +327,7 @@ func cost(k: String) -> Dictionary:
 	return {{"gun": "powder", "vest": "plate", "trap": "leather"}[k]: int((5 * l + (l - 1) * 2) * off), "scrap": int(45 * l * off)}
 func can_buy(k: String) -> bool: return cost(k).keys().all(func(m): return pouch[m] >= cost(k)[m])
 func buy(k: String) -> void:
+	if Team.asks("buy", k): return
 	if not can_buy(k): play("click"); return
 	var c := cost(k)
 	for m in c: pouch[m] -= c[m]
@@ -335,6 +341,7 @@ func story_crate() -> void:      # in the story the crate only holds what you ha
 		if a: crate[q[0]] = a.pick_random()
 func finish(win: bool) -> void:     # bring home what was found, once per run
 	if banked: return
+	if Team.on: banked = true; Team.finish(self); return
 	banked = true; Book.close(self); pouch.scrap = int(pouch.scrap * Rank.pay(self))
 	if Story.now and win: Story.finish(self); Rooms.supplies(self, win)
 	var k := 1.0 if win or Story.now.is_empty() else 0.5; var g := {}
@@ -351,6 +358,7 @@ func finish(win: bool) -> void:     # bring home what was found, once per run
 func wave_done() -> int: return wave if state in ["won", "break"] else wave - 1
 func find(it: Dictionary, p: Vector2) -> void:
 	if it.is_empty(): return
+	if Team.on: Purse.find(self, it, p); return
 	if bag.size() >= maxi(2, Save.d.bag):      # a full backpack lets go of its weakest piece
 		var low: Dictionary = bag[0]
 		for q in bag: if Station.ahead(low, q): low = q
@@ -362,6 +370,7 @@ func roll_cores() -> void:
 	if wave >= 2 and wave != 3: crate.spell = el.filter(func(e): return e != spell and e != core).pick_random()
 	if wave >= 4: crate.core = el.filter(func(e): return e != core and e != crate.get("spell")).pick_random()
 func take(k: String) -> void:
+	if Team.asks("take", k): return
 	if k == "gun":
 		arm(me, crate.gun)
 	elif k == "core": core = crate.core
@@ -372,7 +381,7 @@ func arm(c: Actor, gun: String) -> void:
 	gun = Arsenal.fit(c.kind, gun); c.gun = gun; c.mag = Save.mag(c); c.ammo = c.mag; c.reload = 0
 	var n: String = Arsenal.GUNS[gun].get("art", ""); if n: Art.put(c.arm, n)
 func lose() -> void:
-	state = "over"; if Story.now.is_empty() and mode == "": best = maxi(best, wave - 1)
+	state = "over"; if Story.now.is_empty() and mode == "" and not Team.on: best = maxi(best, wave - 1)
 	if sim and Story.now: print("LOST mission %s after %.0fs, kills %d, share %.2f" % [Story.now.id, run_time, kills, Story.share(self)])
 	finish(false); play("lost", -4)
 	if sim: print("LOST in wave %d after %.0fs, kills %d, boss hp %s" % [wave, run_time, kills, int(boss.hp) if boss else "-"]); get_tree().quit()
@@ -447,6 +456,7 @@ func rats_in(p: Vector2, r: float) -> int:
 	return n
 func shake(v: float) -> void: if Feel.shaking: trauma = maxf(trauma, v)
 func say(p: Vector2, t: String, c := Color.WHITE, z := 15) -> void:
+	if Team.on: p.x += Team.looks.randf_range(-5, 5); words.append({"p": p, "t": 0.0, "s": t, "c": c, "z": z}); return
 	if words.size() < 40: words.append({"p": p + Vector2(randf_range(-5, 5), 0), "t": 0.0, "s": t, "c": c, "z": z})
 ## damage numbers: quick hits on one target add up, new numbers stack upwards, small ones stay hidden until they add up to 20
 func tally(id: String, p: Vector2, dmg: float, c := Color.WHITE) -> void:
@@ -457,6 +467,7 @@ func tally(id: String, p: Vector2, dmg: float, c := Color.WHITE) -> void:
 	var w := {"id": id, "n": dmg, "p": p, "t": 0.0, "s": "", "c": c, "z": 13}; size_up(w); words.append(w)
 func size_up(w: Dictionary) -> void: w.s = str(int(w.n)) if w.n >= 20 else ""; w.z = 20 if w.n >= 1000 else 17 if w.n >= 200 else 13
 func puff(p: Vector2, n: int, tex := "smoke", v := 60.0, k := 1.0) -> void:
+	if Team.on: Team.puff(self, p, n, tex, v, k); return
 	for i in n:
 		if parts.size() < 140: parts.append({"p": p, "v": Vector2.from_angle(randf() * TAU) * randf_range(0.2, 1) * v, "t": 0.0, "l": randf_range(0.25, 0.55), "n": tex, "k": randf_range(0.5, 1.1) * k})
 func power(c: Actor) -> float: return (1 + 0.2 * up.gun) * (1 + mist) * (1 + c.st.get("dmg", 0.0)) * (1 + Gear.ribbon(c)) * Watch.power(self) * (1.15 if Gear.pal(self, c) else 1.0) * Skill.power(self, c) * Gear.oath(self, c)
@@ -547,6 +558,7 @@ func landing(c: Actor, to: Vector2) -> Vector2:
 	for i in 12: var p := to.lerp(c.position, i / 12.0); if not in_wall(p): return p
 	return c.position
 func set_trap(c: Actor, to: Vector2, thrown: bool, free := false) -> bool:
+	if Team.asks("throw" if thrown else "trap", to): return false
 	if c.down or (c.traps < 1 and not free): play("click"); return false
 	if trap_kind == "turret" and not thrown and not free and not in_wall(to + c.aim * Vector2(34, 24)): to += c.aim * Vector2(34, 24)      # in front of you, not on top of you
 	if thrown: to = landing(c, to)
@@ -640,14 +652,17 @@ func fire(c: Actor) -> void:
 		for i in 8: bullets.append({"p": m, "v": c.aim.rotated((i - 3.5) * 0.068 + randf_range(-0.03, 0.03)) * randf_range(560, 640), "l": 165.0, "d": 14.0 * k, "by": c, "k": "pellet", "o": c.position})
 		if core == "fire": for i in 2: pools.append({"p": c.position + c.aim * (60 + i * 50), "r": 24.0, "t": 1.6, "src": c})
 	else:
-		var crit := Arsenal.crit(c); c.cool = 1.05 / haste; play("launch"); c.push -= c.aim * 40; var tg: Vector2 = lock(c) if c.bot or hud.auto else hud.world_mouse(); var far := clampf(tg.distance_to(m), 60, 340) if tg != Vector2.ZERO else 260.0
+		var crit := Arsenal.crit(c); c.cool = 1.05 / haste; play("launch"); c.push -= c.aim * 40; var tg: Vector2 = Team.mark(self, c, m) if Team.on else lock(c) if c.bot or hud.auto else hud.world_mouse(); var far := clampf(tg.distance_to(m), 60, 340) if tg != Vector2.ZERO else 260.0
 		bullets.append({"p": m, "v": c.aim * 400, "l": far, "d": 105.0 * k * crit, "by": c, "k": "rocket", "o": c.position, "crit": crit})
+	if Team.on and was > -Team.TICK and c.gun != "night_shift": c.cool += was      # the rest of a tick is not lost
 	Signature.fired(self, c, m, last, was)
 	if c == me: shake(2.0 if Arsenal.base(c.gun) == "shotgun" else 3.0)
 	if c.ammo <= 0: start_reload(c)
 func start_reload(c: Actor) -> void:
+	if Team.asks("reload"): return
 	if c.reload <= 0 and c.ammo < c.mag: c.reload = Arsenal.GUNS[c.gun].reload * (1 - minf(0.5, c.st.get("reload", 0.0))); if c == me: play("reload")
 func dash(c: Actor, d: Vector2) -> void:
+	if Team.asks("dash", d): return
 	if c.down or c.dash_cd > 0: return
 	if c == me: did.dash = true
 	if Skill.on(c, "slide"): c.ammo = c.mag; c.reload = 0
@@ -657,6 +672,7 @@ func dash(c: Actor, d: Vector2) -> void:
 		var b := Actor.new().setup(c.kind, 70, 0, 9); b.position = c.position; b.t = 2.5; b.modulate = Color(0.6, 1, 0.95, 0.55); world.add_child(b); decoys.append(b)
 	if "Exit Plan" in owned: set_trap(c, c.position, false, true)
 func ultimate(c: Actor) -> void:
+	if Team.asks("ult"): return
 	if c.down or c.ult < 1.0: return
 	c.ult = 0; Gear.share(self, c); play("horn"); shake(5); if c == me: did.ult = true
 	if c.kind == "rook":
@@ -688,12 +704,13 @@ func calm(r: Actor) -> float:      # rats near Sonjimon walk slower
 	for c in cats: if c.kind == "sonjimon" and not c.down and dist(c.position, r.position) < (240 if Skill.on(c, "wide") else 150): return 0.6 if Skill.on(c, "lazy") else 0.75
 	return 1.0
 func cast(c: Actor) -> void:
-	if spell == "" or spell_cd > 0 or c.down: return
+	if Team.asks("spell"): return
+	if spell == "" or (c.spell_t if Team.on else spell_cd) > 0 or c.down: return
 	if c == me: did.spell = true
-	spell_cd = 8.0 * (0.8 if "storm" in c.st.get("two", []) else 1.0); if "storm" in c.st.get("four", []): c.ammo = c.mag; c.reload = 0; c.dash_cd = 0
+	spell_cd = 8.0 * (0.8 if "storm" in c.st.get("two", []) else 1.0); c.spell_t = spell_cd; if "storm" in c.st.get("four", []): c.ammo = c.mag; c.reload = 0; c.dash_cd = 0
 	play("horn", -6); Elements.cast(self, c, spell); if Gear.has(c, "echo"): Gear.echoes.append({"by": c, "el": spell, "t": 1.0})
 func tick_cat(c: Actor, dt: float) -> void:
-	c.cool -= dt; c.dash_cd -= dt; c.safe -= dt; c.t += dt; c.over -= dt
+	c.spell_t -= dt; c.cool -= dt; c.dash_cd -= dt; c.safe -= dt; c.t += dt; c.over -= dt
 	Skill.tick(self, c, dt)
 	if c.kind == "boulder" and c.vel.length() < 14 and not c.down: c.shield = maxf(c.shield, minf(65.0 if Skill.on(c, "thick") else 40.0, c.shield + dt * 9))
 	if c.kind == "sable" and not c.down: Skill.heal(self, c, dt)
@@ -711,6 +728,7 @@ func tick_cat(c: Actor, dt: float) -> void:
 	if "Warm Blood" in owned: c.hp = minf(c.max_hp, c.hp + dt * 1.2)
 	var want := Vector2.ZERO
 	if c.bot: want = think(c)
+	elif Team.on: want = Team.hand(self, c)
 	else:
 		want = hud.move_vec(); var l := lock(c)
 		if not hud.auto: c.aim = hud.aim_vec()
@@ -727,7 +745,7 @@ func tick_cat(c: Actor, dt: float) -> void:
 	if c.bot and not c.down:      # a bot steps aside instead of standing on another cat
 		for o in cats:
 			var gap: float = dist(o.position, c.position)
-			if o != c and not o.down and gap < 40: c.position += (Vector2(1 if c.get_index() % 2 else -1, 0.4) if gap < 2 else (c.position - o.position).normalized()) * (40 - gap) * 5 * dt
+			if o != c and not o.down and gap < 40: c.position += (Vector2(1 if (cats.find(c) if Team.on else c.get_index()) % 2 else -1, 0.4) if gap < 2 else (c.position - o.position).normalized()) * (40 - gap) * 5 * dt
 	c.position += (c.vel * Vector2(1, 0.86) + c.push) * dt; c.push *= exp(-9 * dt); collide(c, true); c.animate(dt)
 func think(c: Actor) -> Vector2:      # the bot: stay with the squad, keep distance, revive, step out of warnings
 	var lead := cats[0] if c != cats[0] else null; var l := lock(c); var go := Vector2.ZERO; var fallen: Actor = null
@@ -758,7 +776,7 @@ func think(c: Actor) -> Vector2:      # the bot: stay with the squad, keep dista
 	var crowd := rats_in(c.position, 70)
 	if (crowd >= Orders.crowd(self, c) or Recruits.held.has(c)) and c.dash_cd <= 0: dash(c, go if go != Vector2.ZERO else -c.aim)
 	if c.traps > 1 and rats_in(c.position, 130) >= 3 and randf() < 0.012 * Orders.traps(self, c): set_trap(c, c.position, false)
-	if lead == null and spell and spell_cd <= 0 and rats_in(c.position, 140) > 3: cast(c)
+	if lead == null and spell and (c.spell_t if Team.on else spell_cd) <= 0 and rats_in(c.position, 140) > 3: cast(c)
 	if c.ult >= 1 and rats_in(c.position, 200) > 9 and Orders.may(self, c): ultimate(c)
 	return go.limit_length(1)
 func hunt(c: Actor, to: Vector2) -> Vector2:     # walk around cover towards a rat
@@ -859,6 +877,7 @@ func tick_bullets(dt: float) -> void:
 # ---------------------------------------------------------------- frame
 func _process(dt: float) -> void:
 	Sound.step(self, dt); More.step(dt)
+	if Team.frame(self, dt): look(dt); return
 	dt = minf(dt, 0.05) * Feel.pace(dt)
 	if freeze > 0: freeze -= dt; return
 	if state == "play" and not paused: step(dt)
@@ -871,7 +890,9 @@ func _process(dt: float) -> void:
 		for i in 6: for k in ["gun", "vest", "trap"]: if can_buy(k): buy(k)
 		if Story.now.is_empty() and wave % 5 == 0: street = Watch.cards(self)[randi() % 2]
 		next_wave()
-	if state in ["title", "home", "talk", "after", "street"]: cam.position = Vector2(500 + sin(Time.get_ticks_msec() / 6000.0) * 60, 370)
+	look(dt)
+func look(dt: float) -> void:
+	if state in ["title", "home", "talk", "after", "street", "team"]: cam.position = Vector2(500 + sin(Time.get_ticks_msec() / 6000.0) * 60, 370)
 	elif me:
 		var v := get_viewport_rect().size / 2; var to: Vector2 = me.position + me.aim * 34 + Vector2(0, -8)
 		if boss: var far := boss.position - me.position; to += Vector2(clampf(far.x * 0.6, -190, 190), clampf(far.y * 0.6, -60, 60)); to = to.clamp(me.position - v + Vector2(235, 125), me.position + v - Vector2(215, 125))      # you stay clear of the panels
@@ -890,7 +911,7 @@ func step(dt: float) -> void:
 		mate_field = fill(mate_field, [goal])
 	if not hud.wait_for_lesson(): spawn_t -= dt
 	if spawn_t <= 0 and queue and rats.size() < CAP:
-		var g := gate(); spawn_t = maxf(0.8, 1.9 - wave * 0.1)
+		var g := gate(); spawn_t = maxf(0.8, 1.9 - wave * 0.1) / Team.more()
 		for i in mini(5 + wave / 2, queue.size()): if rats.size() < CAP: spawn(queue.pop_front(), g[0] + g[1] * randf_range(-1, 1))
 	for c in cats: tick_cat(c, dt)
 	for r in rats.duplicate():
@@ -899,7 +920,7 @@ func step(dt: float) -> void:
 		else: tick_rat(r, dt * (0.35 if still_t > 0 else 1.0))
 		if state != "play": return
 	for d in decoys.duplicate():
-		d.t -= dt; d.animate(dt); if d.t <= 0 or d.hp <= 0: puff(d.position, 8); decoys.erase(d); d.queue_free(); if is_instance_valid(d.loaded): boom(d.position, 120, 160 * power(d.loaded), d.loaded)
+		d.t -= dt; d.animate(dt); if d.t <= 0 or d.hp <= 0: puff(d.position, 8); decoys.erase(d); Team.bury(d); if is_instance_valid(d.loaded): boom(d.position, 120, 160 * power(d.loaded), d.loaded)
 	Story.step(self, dt); Drill.step(self, dt); Orders.step(self, dt)
 	if state != "play": return
 	RatPack.step(self, dt); Arsenal.step(self, dt); Gear.step(self, dt); Twist.step(self, dt); Street.step(self, dt); Elements.step(self, dt); Feel.step(self, dt); spread(); tick_bullets(dt); tick_traps(dt); tick_drops(dt)
@@ -942,6 +963,7 @@ func draw_decals() -> void:
 	for a in cats:
 		if a.down:
 			oval(c, a.position, 34, Color(1, 1, 1, 0.12)); oval(c, a.position, 34, Color("a8ec84"), 3.5, -PI / 2, -PI / 2 + TAU * a.revive)
+		elif Team.on: TeamHud.ring(self, c, a)
 		elif a == me: oval(c, a.position, 14, Color(0.04, 0.07, 0.08, 0.7), 5.0); oval(c, a.position, 14, rift, 2.8)
 		else: oval(c, a.position, 13, Color(1, 1, 1, 0.35), 1.8)
 		if hold_t > 0 and not a.down: oval(c, a.position, 26, Color(1, 0.8, 0.4, 0.22)); oval(c, a.position, 26, Color("ffcf7a"), 2)
@@ -970,4 +992,4 @@ func draw_top() -> void:
 	for w in words: if w.s: hud.label(c, w.p, w.s, w.z, Color(w.c, minf(1, (0.8 - w.t) * 4)), 1, true)
 	if me and state == "play" and not me.down and rats_in(me.position, 60) >= 4:      # find yourself in the crowd
 		var q := me.position + Vector2(0, -60 + 2 * sin(run_time * 7)); c.draw_colored_polygon(PackedVector2Array([q + Vector2(-12, -15), q + Vector2(12, -15), q + Vector2(0, 4)]), Color("0b1113")); c.draw_colored_polygon(PackedVector2Array([q + Vector2(-8, -12.5), q + Vector2(8, -12.5), q + Vector2(0, 0)]), Color("7ff5e6"))
-	for a in cats: if a != me and not a.down: hud.label(c, a.position + Vector2(0, -58), a.kind.capitalize(), 10, Color(1, 1, 1, 0.6), 1, true)
+	for a in cats: if a != me and not a.down: hud.label(c, a.position + Vector2(0, -58), a.kind.capitalize(), 10, TeamHud.tint(self, a) if Team.on else Color(1, 1, 1, 0.6), 1, true)

@@ -57,7 +57,7 @@ static func is_boss(g, n: int) -> bool: return n % 5 == 0 or weekly(g, "bosses")
 static func boss(g) -> Boss:
 	var i: int = g.wave / 5 - 1; var k := 1.0 + 1.1 * mini(i, 2) + 0.7 * maxi(0, i - 2)      # later ones grow more slowly
 	if weekly(g, "bosses"): k = 0.55 + 0.22 * (g.wave - 1)
-	var b := boss_type(g); return Bosses.create(b).start(k * (0.85 if b == 3 else 1.0) * (1.25 if Rank.on(g, 9) else 1.0))
+	var b := boss_type(g); return Bosses.create(b).start(k * Team.heavy() * (0.85 if b == 3 else 1.0) * (1.25 if Rank.on(g, 9) else 1.0))
 static func fill(g) -> void:
 	var n: int = g.wave; var r := dice(g.run_seed, n); var q: Array[String] = g.queue; var small := is_boss(g, n)
 	var runners := mini(14 + n * 6, 60) if n > 4 else 14 + n * 4; var troopers: int = {1: 0, 2: 5, 3: 6, 4: 8}.get(n, mini(3 + n * 2, 18)); var shields: int = {1: 0, 2: 0, 3: 3, 4: 4}.get(n, mini(n + 1, 16)); g.shape = ""; g.one_gate = -1
@@ -86,7 +86,7 @@ static func fill(g) -> void:
 	if weekly(g, "elites"): var c := maxi(4, q.size() / 3); q.clear(); for i in c: q.append("elite")
 	if weekly(g, "borrowed") and n > 1: g.arm(g.me, mix(r, Arsenal.common().filter(func(k): return k != Arsenal.base(g.me.gun)))[0])
 	if Rank.on(g, 2) and n >= 3 and not small: q.insert(r.randi_range(0, q.size()), "elite")
-	Twist.begin(g); g.total = q.size() + (1 if small else 0)
+	Team.swell(g, r); Twist.begin(g); g.total = q.size() + (1 if small else 0)
 	if small: g.put_boss(boss(g))
 ## one line when a wave starts
 static func line(g) -> String:
@@ -106,13 +106,15 @@ static func cards(g) -> Array:
 	if Story.is_done(4, 5) and (i == 5 or i > 5 and r.randf() < 0.35): b = 4
 	b = Bosses.card(g, i, b)
 	return Rooms.third(g, [{"map": m[0], "rule": ru[0], "gift": gi[0], "boss": a}, {"map": m[1], "rule": ru[1], "gift": gi[1], "boss": b}], m, ru, gi)
-static func take(g, c: Dictionary) -> void: g.street = c; g.next_wave()
+static func take(g, c: Dictionary) -> void:
+	if Team.asks("street", c): return
+	g.street = c; g.next_wave()
 static func go_on(g) -> void:
 	if Story.now or g.wave % 5: g.next_wave(); return
 	g.state = "street"; keep(g)
 # ---------------------------------------------------------------- the saved run
 static func keep(g) -> void:
-	if Story.now or g.sim: return
+	if Team.on or Story.now or g.sim: return      # players together keep their run in content/breaks.gd
 	var c := []
 	for a in g.cats: c.append({"kind": a.kind, "gun": a.gun, "hp": a.hp, "max": a.max_hp, "ult": a.ult})
 	var r := {"cats": c, "at": g.state, "day": lent}

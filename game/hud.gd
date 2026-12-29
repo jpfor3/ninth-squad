@@ -134,8 +134,9 @@ func tap(p: Vector2) -> bool:
 func _notification(w: int) -> void:
 	if (w == NOTIFICATION_APPLICATION_FOCUS_OUT or w == NOTIFICATION_APPLICATION_PAUSED) and g and g.state == "play" and not g.sim: g.paused = true; fingers.clear(); mouse_fire = false
 # ---------------------------------------------------------------- actions
-func pick(i: int) -> void: if i < g.offer.size(): g.picked = g.offer[i]; Watch.keep(g)
+func pick(i: int) -> void: if not Team.asks("pick", i) and i < g.offer.size(): g.picked = g.offer[i]; Watch.keep(g)
 func next() -> void:
+	if Team.asks("ready"): return
 	if g.picked == "" and g.offer: return      # after 27 waves there are no new cards left
 	if g.picked: g.owned[g.picked] = 1
 	fingers.clear(); Watch.go_on(g)
@@ -216,7 +217,11 @@ func _draw() -> void:
 		"home": Station.draw(self)
 		"talk": Station.talk(self)
 		"after": Station.after(self)
-		"play": battle(); if g.paused: Menus.pause(self)
+		"team": Lobby.draw(self)
+		"over" when Team.stage != "": Lobby.over(self)
+		"play": battle(); if g.paused: Menus.pause(self); TeamHud.pause(self)
+		"break" when Team.on: TeamHud.shop(self)
+		"street" when Team.on: TeamHud.street(self)
 		"break": Menus.shop(self)
 		"street": Watch.choose(self)
 		"won" when Story.now: Station.result(self, true)
@@ -242,6 +247,7 @@ func go(t: String) -> void: Station.enter(g); Station.tab = t
 func sure() -> void:
 	if ask <= 0: ask = 4.0; return
 	ask = 0; g.paused = false
+	if Team.on: Team.quit(g); return
 	if Story.now: leave()
 	else: g.left = true; g.lose()
 func leave() -> void:
@@ -257,7 +263,7 @@ func battle() -> void:
 	label(self, Vector2(66, 25), m.kind.capitalize(), 14); label(self, Vector2(188, 25), "%d / %d" % [ceil(m.hp), m.max_hp], tz(12) + (1 if alarm else 0), Kit.DOWN if alarm else SOFT, 2)
 	bar(Vector2(62, 30), 122, 8, m.hp / m.max_hp, RED, 8, lag); if m.shield > 0: bar(Vector2(62, 26.5), 122 * minf(1, m.shield / 60.0), 2.4, 1.0, RIFT)
 	bar(Vector2(62, 43), 86, 4.6, clampf(1 - m.reload / Arsenal.GUNS[m.gun].reload, 0, 1) if m.reload > 0 else float(m.ammo) / m.mag, AMB, m.mag); Art.part(self, "face_" + m.kind, Vector2(36, 31), 1, Color.WHITE, true)
-	var o: Actor = g.cats[1] if g.cats.size() > 1 else null
+	var o: Actor = g.cats[1] if g.cats.size() > 1 and not Team.on else null
 	if o: panel("p_squad", Vector2(28, 62)); label(self, Vector2(50, 75), o.kind.capitalize(), 13); label(self, Vector2(136, 75), "Down" if o.down else "Bot", 13, RED if o.down else SOFT, 2, false, semi); bar(Vector2(49, 79), 84, 4.4, o.hp / o.max_hp, AMB if o.hp < o.max_hp * 0.4 else RED); Art.part(self, "face_" + o.kind, Vector2(26, 75), 0.62, Color.WHITE, true)
 	# wave
 	var x := w / 2; var boss_name: bool = g.boss == null and Story.now and Story.now.kind == "boss"; draw_line(Vector2(x - 70, 0), Vector2(x - 70, 9), Color("8e9b99"), 3); draw_line(Vector2(x + 70, 0), Vector2(x + 70, 9), Color("8e9b99"), 3)
@@ -316,7 +322,8 @@ func battle() -> void:
 		var a := clampf(ban.t, 0, 1); var y := 88 + (43 if Story.goal_mode() and Story.now.kind == "escort" else 24 if Story.goal_mode() or b and b.note() or b is Colossus else 0); var bw := maxf(Kit.wide(self, ban.a, 28, stencil), Kit.wide(self, ban.b, 15, semi)) + 32
 		draw_rect(Rect2(x - bw / 2, y - 25, bw, 54), Color(INK, 0.74 * a)); label(self, Vector2(x, y), ban.a, 28, Color(Color("ff9a5a"), a), 1, false, stencil); label(self, Vector2(x, y + 20), ban.b, 15, Color(BONE, a), 1, false, semi)
 	elif Twist.ev and Twist.note(g): strip(Vector2(x, 72), Twist.note(g), tz(14), VIO)
-	if m.down:
+	if Team.on: TeamHud.battle(self)
+	elif m.down:
 		draw_rect(Rect2(x - 150, 92, 300, 72), Color(INK, 0.78)); label(self, Vector2(x, 122), "You are down", 30, BONE, 1, false, stencil); label(self, Vector2(x, 141), ("%s is helping you" if m.revive > 0 else "%s is coming to get you") % o.kind.capitalize() if o and not o.down else "Nobody can help", 14, SOFT, 1, false, semi); bar(Vector2(x - 80, 149), 156, 7, m.revive, Color("a8ec84"))
 	elif o and o.down: strip(Vector2(x, 105), "%s is down. Stand close to help." % o.kind.capitalize(), 17, AMB)
 	arrows()
@@ -324,7 +331,7 @@ func battle() -> void:
 	Orders.draw(self)
 # ---------------------------------------------------------------- lessons, one at a time, each until it has been done once
 func lesson() -> String:
-	if g.state != "play" or g.me == null or g.sim or g.me.down: return ""
+	if g.state != "play" or g.me == null or g.sim or g.me.down or Team.drive: return ""
 	if Drill.on(): return Drill.key()
 	for k in ["move", "gun", "dash", "trap"]: if k not in Save.d.taught: return k
 	if g.me.ult >= 1 and "ult" not in Save.d.taught: return "ult"
@@ -385,7 +392,8 @@ func arrows() -> void:
 	var aim := Story.aim_for(g) if Story.now else Twist.aim(g)
 	var to: Vector2 = t * aim if aim != Vector2.INF else Vector2.ZERO; var hid := not ban.is_empty() and to.y < 175 and absf(to.x - size.x / 2) < maxf(230, absf(to.y - size.y / 2) * 1.1)      # never across an explanation
 	if aim != Vector2.INF and not g.me.down and not hid: goal_arrow(aim)
-	if g.cats.size() > 1 and g.cats[1].down: list.append([g.cats[1].position, AMB])
+	if Team.on: list.append_array(TeamHud.arrows(g))
+	elif g.cats.size() > 1 and g.cats[1].down: list.append([g.cats[1].position, AMB])
 	elif g.cats.size() > 1 and Orders.now != "follow": list.append([g.cats[1].position, RIFT])
 	if g.rats.size() < 7: for r in g.rats: if not r is Boss: list.append([r.position, RED])
 	for q in list:

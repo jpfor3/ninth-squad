@@ -40,7 +40,7 @@ static func fired(g, c: Actor, m: Vector2, final: bool, was: float) -> void:
 		"number_nine":
 			if q.n % NINE == 0: g.bullets[-1]["sig"] = "nine"; g.parts.append({"p": m + c.aim * 15, "v": Vector2.ZERO, "t": 0.0, "l": 0.12, "n": "muzzle", "k": 2.0}); g.play("number_nine", -5)
 		"night_shift":      # the pace of the normal gun in whole frames, then faster by the heat; the rest of a frame is not lost
-			var dt: float = q.get("dt", 0.016); c.cool = ceilf(c.cool / dt - 0.001) * dt / (1 + HEAT * q.heat) + (clampf(was, -dt, 0) if q.heat > 0 else 0.0)
+			var dt: float = q.get("dt", 0.016); c.cool = (c.cool if Team.on else ceilf(c.cool / dt - 0.001) * dt) / (1 + HEAT * q.heat) + (clampf(was, -dt, 0) if q.heat > 0 else 0.0)
 		"cold_case":      # after a kill the next round is up a little sooner
 			if final: q.done = true
 			if q.get("quick", false): c.cool *= 0.85; q.quick = false

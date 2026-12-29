@@ -48,7 +48,7 @@ static func share(g, c: Actor) -> void:
 	if "handler" in c.st.get("four", []): for a in g.cats: if a != c: a.ult = minf(1.0, a.ult + 0.5); g.say(a.position + Vector2(0, -58), "Your turn", Color("ffcf7a"), 15)
 # ---------------------------------------------------------------- Riftwalker
 static func swap(g, c: Actor) -> void:
-	if c != g.me or not "rift" in c.st.get("two", []) or g.core == "" or g.spell == "" or g.core == g.spell: return
+	if (c.bot if Team.on else c != g.me) or not "rift" in c.st.get("two", []) or g.core == "" or g.spell == "" or g.core == g.spell: return
 	var o: String = g.core; g.core = g.spell; g.spell = o; c.charged = "rift" in c.st.get("four", [])
 	g.play("pick", -2); g.say(c.position + Vector2(0, -58), g.core.capitalize() + " core", Arsenal.TINT[g.core], 15)
 # ---------------------------------------------------------------- harpoon
@@ -90,7 +90,7 @@ static func fly(g, h: Dictionary, dt: float) -> void:
 	h.r = got
 	if Skill.on(c, "two") and not h.has("pair"): pair(g, c, h, got)
 	if not heavy(got): h.do = "reel"; h.n = 200.0; got.stun = maxf(got.stun, 0.6)
-	elif c == g.me and not c.bot and g.hud.move_vec().dot(dir) > 0.3 and g.dist(c.position, got.position) > 80: h.do = "zip"; h.n = 160.0; g.play("dash")      # walk towards it to be pulled over
+	elif Team.going(g, c).dot(dir) > 0.3 and g.dist(c.position, got.position) > 80: h.do = "zip"; h.n = 160.0; g.play("dash")      # walk towards it to be pulled over
 	else: h.do = "home"
 ## Two on the Line: the nearest other small rat is hooked as well
 static func pair(g, c: Actor, h: Dictionary, got: Actor) -> void:
