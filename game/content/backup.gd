@@ -215,7 +215,7 @@ static func worn(v):
 	var o := {}
 	for s in v:
 		var it = piece(v[s])
-		if it == null or it.slot != s: lost += 1
+		if it == null or not s is String or it.slot != s: lost += 1
 		else: o[s] = it
 	return o
 static func stock(v: Dictionary) -> Dictionary:
