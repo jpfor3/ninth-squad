@@ -11,7 +11,7 @@ static var LIST: Array[Dictionary] = [
 	{"name": "Rail yard", "image": "res://art/map_railyard.png", "start": Vector2(760, 525), "centre": Vector2(800, 525),
 	"gates": [[Vector2(-14, 525), Vector2(0, 60)], [Vector2(1614, 525), Vector2(0, 60)], [Vector2(800, -14), Vector2(70, 0)], [Vector2(800, 1014), Vector2(80, 0)]],
 	"rects": [Rect2(-200, -200, 650, 434), Rect2(450, -200, 220, 428), Rect2(930, -200, 300, 436), Rect2(1230, -200, 570, 430), Rect2(-200, 848, 840, 352), Rect2(960, 848, 840, 352)],
-	"props": [["wagon_rust", 250, 478], ["wagon_green", 1060, 478], ["wagon_flat", 440, 738], ["wagon_rust", 1090, 738], ["buffer", 30, 736], ["buffer", 1540, 346], ["barrels", 560, 252], ["sandbags", 580, 420], ["sandbags", 940, 640], ["crates", 1250, 262], ["crate", 620, 610], ["barrel", 1300, 610], ["barrel", 180, 262], ["crate", 250, 846]]},
+	"props": [["wagon_rust", 250, 478], ["wagon_green", 1060, 478], ["wagon_flat", 440, 738], ["wagon_rust", 1090, 738], ["buffer", 30, 736], ["buffer", 1540, 346], ["barrels", 560, 252], ["sandbags", 580, 420], ["sandbags", 940, 640], ["crates", 1250, 262], ["crate", 620, 654], ["barrel", 1300, 664], ["barrel", 180, 262], ["crate", 250, 846]]},
 	{"name": "Harbour", "image": "res://art/map_harbour.png", "start": Vector2(760, 515), "centre": Vector2(800, 515),
 	"gates": [[Vector2(-14, 515), Vector2(0, 70)], [Vector2(1614, 515), Vector2(0, 70)], [Vector2(800, -14), Vector2(70, 0)], [Vector2(800, 1014), Vector2(60, 0)]],
 	"rects": [Rect2(-200, -200, 540, 426), Rect2(340, -200, 330, 420), Rect2(930, -200, 380, 418), Rect2(1310, -200, 490, 432), Rect2(-200, 800, 900, 400), Rect2(900, 800, 900, 400), Rect2(300, 660, 220, 140)],

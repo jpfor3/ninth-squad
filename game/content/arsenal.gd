@@ -86,7 +86,7 @@ static func night(c, k: float) -> void: if k > 1 and is_instance_valid(c) and "n
 static func rail(g, c: Actor, m: Vector2, k: float) -> bool:      # did it kill
 	var got := false; var n := 0.0; var q := m
 	while n < 390 and not g.in_wall(q + Vector2(0, 14)): n += 8; q = m + c.aim * n
-	beams.append({"a": m, "b": q, "t": 0.22}); g.puff(q, 3, "smoke", 40, 0.6)
+	beams.append({"a": m, "b": q, "t": 0.22}); g.puff(q, 3, "smoke", 40, 0.6); Street.beam(g, c, m + Vector2(0, 14), q + Vector2(0, 14), 60)
 	for r in g.rats.duplicate():
 		var big: bool = r is Boss; var at: Vector2 = r.position + Vector2(0, -40 if big else -12); var s: Vector2 = Geometry2D.get_closest_point_to_segment(at, m, q)
 		if s.distance_to(at) > (32.0 if big else r.radius + 7.0): continue
@@ -95,7 +95,7 @@ static func rail(g, c: Actor, m: Vector2, k: float) -> bool:      # did it kill
 	charge(g, m + Vector2(0, 14), q + Vector2(0, 14)); return got
 ## a wave of sound: everything in the cone, no matter what it hides behind
 static func howl(g, c: Actor, m: Vector2, k: float) -> void:
-	howls.append({"p": m, "a": c.aim.angle(), "t": 0.0})
+	howls.append({"p": m, "a": c.aim.angle(), "t": 0.0}); Street.beam(g, c, m + Vector2(0, 14), m + c.aim * 130 + Vector2(0, 14), 34)
 	for r in g.rats.duplicate():
 		var d: Vector2 = r.position + Vector2(0, -12) - m; var w: float = 26.0 if r is Boss else r.radius
 		if d.length() - w > 150 or (d.length() > w + 10 and absf(c.aim.angle_to(d)) > 0.55 + w / d.length()): continue
@@ -105,7 +105,7 @@ static func howl(g, c: Actor, m: Vector2, k: float) -> void:
 	g.bullets = g.bullets.filter(func(b): return b.k != "rat" or b.p.distance_to(m) > 150 or absf(c.aim.angle_to(b.p - m)) > 0.6)
 	charge(g, m + Vector2(0, 14), m + c.aim * 130 + Vector2(0, 14))
 static func acid(g, c: Actor, m: Vector2, k: float) -> int:      # how many it hit
-	var hits := 0
+	var hits := 0; Street.beam(g, c, m + Vector2(0, 14), m + c.aim * 100 + Vector2(0, 14), 9)
 	for i in 2: if spray.size() < 70: spray.append({"p": m, "v": c.aim.rotated(randf_range(-0.36, 0.36)) * randf_range(250, 340), "t": randf_range(0.26, 0.38)})
 	for r in g.rats.duplicate():
 		var d: Vector2 = r.position + Vector2(0, -12) - m; var w: float = 26.0 if r is Boss else r.radius

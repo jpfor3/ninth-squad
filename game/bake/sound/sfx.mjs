@@ -25,6 +25,14 @@ const S = {
   crit: () => sum([sweep(.1, 520, 130, 55, { n: .3, cut: .6, dec: 34, dr: 2 }), .9], [ring(.16, [1870, 2790], 30), .35]),
   warn: () => sum(...[0, .1].map(t => [voice(740, .055, { w: 'square', det: [0, 702], a: .003, d: .03, s: .8, r: .05, cut: 2600 }), .5, t])),
   boss_down: () => sum([sweep(1.3, 120, 28, 5, { dec: 2.6, dr: 2.2 }), 1], [hiss(1.4, 2.8, .1, { lp: .35 }), .6], [crash(), .3, .05], ...[0, .16, .3, .52].map((t, i) => [clank(.45 + .12 * i), .32, .12 + t])),
+  // streets: fuel barrel, levers, crossing bell, freight train, current, gate, floor spikes
+  fuse: () => { const d = 1.1; return sum([hiss(d, .3, .55, { a: .05 }), .5], [voice(620, d - .1, { w: 'saw', a: .3, s: .9, r: .1, cut: 900, env: 2600, ed: .9, slide: 0 }), .05], ...Array.from({ length: 13 }, (_, i) => [hiss(.03, 120, .5), .5, .04 + i * .08 + (i % 3) * .013])) },
+  lever: () => sum([clank(.5), .5], [sweep(.12, 300, 90, 50, { n: .3, cut: .4, dec: 26 }), .7], [ring(.12, [820, 1310], 34), .35, .11], [thud(), .5, .12]),
+  crossing: () => sum(...Array.from({ length: 6 }, (_, i) => [bell(hz(i % 2 ? 84 : 88), .5), .5, i * .36]), ...Array.from({ length: 6 }, (_, i) => [ring(.05, [2900, 4100], 80), .2, i * .36])),
+  freight: () => { const d = 2.6, w = [0, 5, 9].map(m => voice(hz(50 + m), 1.2, { w: 'square', det: [-7, 0, 6], a: .05, s: .9, r: .4, cut: 900, env: 500, drive: .3 })); return sum(...w.map(x => [x, .2]), [hiss(d, .5, .03, { lp: .1, a: .5 }), 1.9], [sweep(d, 60, 44, 2, { n: .5, cut: .1, dec: .9, a: .2 }), .5], ...Array.from({ length: 14 }, (_, i) => [clank(.3), .16, .35 + (i >> 1) * .3 + (i % 2) * .08])) },
+  current: () => sum([voice(98, 1.0, { w: 'square', det: [0, 9, 1200], a: .01, s: .8, r: .25, cut: 2600, env: 1800, noise: .25, drive: .5 }), .45], ...[0, .13, .3, .52, .8].map(t => [hiss(.07, 55, .5), .6, t]), [sweep(.16, 1400, 160, 40, { dec: 18, dr: 1.4 }), .6]),
+  gate: () => sum(...Array.from({ length: 7 }, (_, i) => [ring(.07, [620 + i * 45, 1410 + i * 60], 60, .4), .4, i * .055]), [clank(.34), .7, .4], [thud(), .9, .4]),
+  spikes: () => sum([ring(.3, [2350, 3420, 5100], 20, .25), .4, .02], [hiss(.09, 40, .4), .6], [sweep(.09, 240, 90, 50, { dec: 34 }), .6]),
   // moments
   train: () => { const d = 2.3, w = voice(311, 1.1, { w: 'square', det: [0, 386, 702], a: .06, s: .9, r: .5, cut: 1500, env: 400 }); return sum([w, .3], [w, .16, .28], [hiss(d, .5, .04, { lp: .16, a: 1.2 }), 1.5], ...Array.from({ length: 11 }, (_, i) => [clank(.42), .12 + .025 * i, .5 + i * .15 + (i % 2) * .04])) },
   strike: () => sum([hiss(.05, 90, .4), .9], [sweep(.22, 900, 95, 45, { dec: 14, dr: 1.4 }), .8], [ring(.3, [1650, 2480], 18), .16]),
