@@ -16,6 +16,9 @@
 - `bake/test_watch.gd` checks the endless mode: streets, rules, saved runs, Night Order and weekly rules, run it like `test_save.gd`.
 - `bake/test_twist.gd` checks elite traits, street events and the Trapper and Handler sets, run it like `test_save.gd`. Test links: `#wave-8-shells` (or `tip`, `pay`, `hoard`, `supply`, `elites`); bots take `--event=shells`, and `--event=none` switches both off to compare.
 - `./bake/watch.sh 8 "1 2 3"` lets bots play the endless mode up to wave 8 with three seeds; `ARGS="--mode=week --shift=7"` plays next week's rule, `--mode=day` the Night Order.
+- `./bake/tests.sh` runs all test scripts side by side, `./bake/tests.sh book crew` only two. `bake/test_book.gd` checks ranks, the field book and the second-visit moves of the bosses, `bake/test_crew.gd` checks Sonjimon.
+- Endless test links also take a cat (`#wave-7-sonjimon`), `-ready` for a full ultimate and `-wise` for bosses with their second-visit moves; `#station-3-4-full` shows a filled field book. Bots take `--rank=4`.
+- `bake/pack_crew.py` makes the face and portrait of cats added later (`art/pack_crew.png`); the drawings are in `concept/art/chars.py`.
 - `bake/test_save.gd` checks saving, wearing armour and that every gun, trap and cat can be unlocked. Copy it next to `project.godot` and run it with `./gd.sh --headless --script`.
 
 | File | What it holds |
@@ -30,6 +33,8 @@
 | `content/gear.gd` | collars, harpoon, scrap turret, the element swap of the Riftwalker set |
 | `content/twist.gd` | traits of elite rats and the event of each street |
 | `content/watch.gd` | the endless mode: waves, streets, saved run, Night Order, weekly rules and prizes |
+| `content/rank.gd` | the ten ranks of the endless mode |
+| `content/book.gd` | the field book: pages, counts and rewards |
 | `content/stall.gd` | Tick's stall: stock, prices, buying, selling and swapping |
 | `content/station.gd` | story map, squad, stash, dialogue and mission results |
 | `content/` | also rats, bosses, guns, traps, elements, Instincts and maps |

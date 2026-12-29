@@ -75,7 +75,9 @@ func sweep(g, dt: float) -> void:
 		var q := Geometry2D.get_closest_point_to_segment(c.position, position, position + dir * beam_len)
 		if g.dist(q, c.position) < 17: beam_hit[c] = g.run_time + 0.5; g.hurt_cat(c, 20, dir)
 	if int(t * 20) % 2 == 0: g.puff(position + dir * beam_len, 1, "flame", 50, 0.6)
-	if phase_t <= 0: rest(1.5 * quick())
+	if phase_t > 0: return
+	if wise and not twice: twice = true; state = "wind_beam"; phase_t = 0.8; beam_dir = -beam_dir; g.play("horn", -8)      # the way back
+	else: twice = false; rest(1.5 * quick())
 # ---- armour
 func hit_plate(g, i: int, dmg: float) -> void:
 	if i < 0 or plate_hp[i] <= 0 or dead: return

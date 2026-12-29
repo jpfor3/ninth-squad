@@ -32,6 +32,10 @@ func plan() -> void:
 				jobs.append(func(): Station.set_who("rook"); Station.list = ""; Station.toggle(l)); jobs.append(func(): Station.set_page(1)); jobs.append(func(): Station.set_page(0))
 			for k in Gear.COLLARS: jobs.append(func(): if k in Save.d.collars: Station.set_who(Save.d.heroes.pick_random()); Station.list = "collar"; Station.equip(m, k))
 		for i in 6: jobs.append(watch_one.bind(i))
+		for full in [false, true]:
+			jobs.append(func(): Station.set_tab("book"); if full: fill_book())
+			for sd in Book.SIDES: for i in Book.pages(sd).size(): jobs.append(func(): Book.set_side(sd); Book.choose(i)); jobs.append(func(): Book.claim(m))
+			for i in Rank.LIST.size(): jobs.append(func(): Station.set_tab("watch"); Watch.set_side(""); Rank.choose(m, i + 1))
 	for q in [[2, 0], [3, 5]]:
 		jobs.append(func(): Story.pretend(q[0], q[1]); Station.enter(m); Station.set_tab("stall"))
 		for i in 3: jobs.append(func(): Stall.set_side("buy"); Stall.choose(i)); jobs.append(func(): Save.d.bank = {"scrap": 9999, "leather": 99, "powder": 99, "plate": 99}; Stall.at = i; Stall.buy(m))
@@ -67,3 +71,7 @@ func watch_one(i: int) -> void:
 	Station.set_tab("watch")
 	if Save.allowed(true).size() > 2: Station.change(m, i % 2)
 	else: Station.turn(m)
+
+func fill_book() -> void:
+	Save.d.rank = 10; for sd in ["rats", "elites", "bosses"]: for p in Book.pages(sd): Save.d.book[p[0]] = 999; Save.d.book[p[0] + "+"] = 1
+	for k in Save.SETS: Save.d.found[k] = Save.SLOTS.keys()

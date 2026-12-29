@@ -133,7 +133,8 @@ def bolt(*q,c='#c3cbc8'):
     for x,y in q: e(x,y,1.1,f=c)
 # ---------- cats
 FUR={'rook':('#7d7f80','#45494b','#a3a5a3','#e0dacd','#ffb52e'),'ash':('#e2ddd2','#a29d94','#fffaf0','#fffaf0','#6fd0ff'),'boulder':('#b8622f','#6b3018','#da8a4c','#f0d7b8','#ffd35a'),
-'vesper':('#3f424c','#1d1f26','#646875','#7b7e8a','#9be36a'),'sable':('#ddc9a6','#a08868','#f3e6cb','#6b4a38','#6fc4ff'),'flint':('#c8743a','#7a3d1e','#e59a5c','#efe4d2','#ffcf4a')}
+'vesper':('#3f424c','#1d1f26','#646875','#7b7e8a','#9be36a'),'sable':('#ddc9a6','#a08868','#f3e6cb','#6b4a38','#6fc4ff'),'flint':('#c8743a','#7a3d1e','#e59a5c','#efe4d2','#ffcf4a'),
+'sonjimon':('#b3a7b4','#74677a','#d6ccd6','#f4ebe8','#6fdcc0')}
 SKULL='M-29 -4Q-29 -17 -18 -23Q-6 -28 8 -27Q23 -25 27 -12L29 0L28 10Q23 21 10 23Q-8 24 -19 19L-32 16L-28 10L-35 4L-29 0Z'
 EAR_N='M-29 -5L-31 -37Q-14 -34 -3 -24Z'; EAR_T='M-29 -5L-32 -22L-26 -25L-30 -37Q-21 -36 -16 -32L-17 -26L-10 -29L-3 -24Z'; EAR_F='M8 -25Q15 -34 27 -37L28 -8Z'
 def ears(F,near=EAR_N,c=None,inner='#9c5a50'):
@@ -309,6 +310,42 @@ def flint():
         def m(): p('M-28 -4Q-28 -16 -17 -22L-5 -25L2 -12L-4 -4L-12 -4L-18 8L-27 6L-33 4L-28 0Z',B); p('M14 -25Q22 -23 26 -13L27 -5L20 -8Z',B); p('M4 -10L11 -10L14 4L4 6L-4 12L-12 9L0 4Z',F[3])
         face(F,m); b('M-30 -9Q-2 -22 28 -13L28 -20Q-2 -29 -30 -17Z','#6b4a2c',0,2.2)
         for x,y in((-3,-20.500),(18,-21)): be(x,y,9.5,9.5,'#b08a45',4,lw=2.4); e(x,y,6.3,6.3,'#1f3a34'); s(f'M{x+1} {y-4}Q{x+4} {y-3} {x+4} {y}','#8de0b0',1.8)
+HAIR=('#ecc463','#a87428','#ffe9a6')
+def lock(d,t=4): b(d,HAIR[0],t,dk=HAIR[1],lt=HAIR[2])
+def harpoon():
+    b('M-24 -3L-6 -5V6L-22 9Z',WOOD,3,2.4); b('M-3 4L5 5L2 15L-6 13Z',GUNM,2,2.2); b('M-8 -8H22V6H-8Z',GUNM,3.5,2.6); be(5,8,7.5,7,'#d9a441',3,lw=2.2,lt='#ffe08a'); e(5,8,4,st='#7a5410',w=1.2)
+    b('M22 -5H46V1H22Z',STEEL,2,2.2); b('M18 -14L24 -14L27 9L21 9Z','#c8432a',2,2.2,lt='#f08a6a'); s('M46 -2H56',K,4); s('M46 -2H56','#c5cfcd',2); b('M55 -8L67 -2L55 4L58 -2Z','#e6ecea',1.5,2)
+def calm(F):
+    """A relaxed face: heavy eyelids, long lashes, a small smile and a stalk of grass."""
+    f,dk,lt,mz,eye=F
+    p('M-2 11Q3 4 13 3Q23 4 26.500 9Q25 19 12 21.500Q1 20 -2 11Z',mz); p('M-2 11Q-1 20 12 21.500Q17 21 20 19Q8 19 2 9Z',mix(mz,dk,.45))
+    p('M10 3.800Q14 2.800 18 3.800L15 7.800Z','#a8505a'); s('M15 7V10.500M5.500 13Q9 16.500 15 10.500Q19.500 15 23.500 11.500',K,1.6); e(5,10.5,.7,f=dk); e(3.5,13.5,.7,f=dk); e(23.5,8.5,.6,f=dk)
+    for x,w in((-6.5,1),(21.8,.62)):
+        with T(x,-1.5):
+            p(f'M{-10*w} -2Q{-1*w} -9 {9.5*w} -1Q{7*w} 7.500 {-1*w} 8Q{-8*w} 6.500 {-10*w} -2Z',eye); e(1.2*w,2.6,3.1*w,4.6); e(2.6*w,2.2,1.1*w,f='#fff')
+            p(f'M{-10.5*w} -2.500Q{-1*w} -10 {10*w} -1.500L{9.5*w} 1.200Q{-1*w} -2 {-9.6*w} 1.200Z',mix(f,dk,.45)); s(f'M{-10.8*w} 1.200Q{-1*w} -2 {10*w} 1.400',K,2.4)
+            s('M-10 1L-14.500 -1.500M-9 1.500L-13 3' if w==1 else 'M6 .8L9.500 -1.800M5.500 1.500L8.500 2.500',K,1.6)
+    s('M-3 12L-17 10M-3 15L-16 18M26 9.500L36 7M25.500 13L36 15',lite(mz,.6),.9)
+    s('M20 14Q30 14 38 6',K,3.4); s('M20 14Q30 14 38 6','#9fd05a',1.8); p('M36 8Q36 0 43 -2Q43 6 36 8Z','#c6e27a')
+def sonjimon():
+    F=FUR['sonjimon']; H='#4a6fa5'; D='#3b3f4c'
+    tail([(56,110,10),(34,124,11),(12,128,11),(6,106,10),(20,92,4)],F[0],(.62,.78),F[1])
+    lock('M54 30Q36 44 38 66Q38 84 26 98Q36 100 42 95Q38 108 30 114Q46 114 54 102L56 112Q74 100 76 72L84 40Z',6)
+    s('M52 48Q46 68 46 82Q44 96 38 108M62 56Q58 78 52 98',HAIR[1],1.8); s('M46 56Q44 70 42 80',HAIR[2],1.8)
+    leg([(93,104,18),(103,121,14),(106,134,12)],D,106,'#7a5a44'); leg([(71,105,20),(62,122,15),(58,134,13)],D,58,'#7a5a44')
+    limb([(97,75,14),(112,88,13),(119,88,11)],H,4,cap=True)
+    b('M60 68Q80 60 99 67L101 84L98 98L102 112Q80 118 58 112L62 96L56 84Z','#f0e6d6',5); s('M66 84H98M64 92H97',mix('#f0e6d6','#4a6fa5',.55),2.2)
+    b('M60 68Q70 63 80 65L80 84L75 116L55 115L60 96L53 80Z',H,5,lt='#8fb2dc'); b('M95 66L101 69L104 88L105 114L97 114L98 92Z',H,3,lt='#8fb2dc'); s('M76 70L77 86L72 112',dark(H),1.6); s('M60 104L70 105',dark(H),1.5)
+    s('M74 100Q86 106 100 101',K,5.5); s('M74 100Q86 106 100 101','#c98a4a',3); be(88,103.500,3.6,3.6,'#d9b45a',1.5,lw=1.8)
+    with T(92,97,rot=-10): harpoon()
+    paw(117,91,F,.92,-15); arm([(61,76,16),(50,96,15),(82,101,11)],H,F,'#e8dcc8',r=.95,rot=0)
+    b('M58 62Q80 72 100 61L102 67Q80 79 57 71Z','#e58a6a',3,lt='#ffc0a0')
+    with T(79,43,rot=-3):
+        lock('M-18 -24Q-36 -12 -32 12Q-32 28 -40 38Q-24 38 -18 22Z',4)
+        ears(F,inner='#d89aa0'); b(SKULL,F[0],5,dk=F[1],lt=F[2]); calm(F)
+        lock('M20 -24Q6 -34 -10 -28Q-32 -20 -31 4Q-32 20 -40 32Q-46 44 -34 56Q-34 48 -26 42Q-14 30 -19 12Q-20 0 -8 -8Q6 -13 13 -21Q17 -13 28 -8Q29 -18 20 -24Z',5)
+        s('M8 -26Q-14 -22 -22 -4Q-26 10 -26 22Q-28 34 -34 42M14 -23Q0 -20 -12 -12',HAIR[1],1.6); s('M-4 -27Q-22 -20 -27 -2',HAIR[2],2.2)
+        b('M-30 -8L-31 -37Q-14 -34 -4 -26Q-22 -22 -30 -8Z',F[0],3,dk=F[1],lt=F[2]); p('M-27 -17L-27.500 -31Q-18 -30 -11 -26Q-22 -23 -27 -17Z','#d89aa0')
 # ---------- rats
 RF=('#6a5f58','#3c3633','#978a7f'); SKIN='#a3746a'
 def rhead(F=RF,eye='#ff5a2a',opn=False,ear=True,big=True):
@@ -481,5 +518,5 @@ def king():
 # ---------- write
 def frag(f): OUT.clear(); f(); return ('<g fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">'+''.join(OUT)+'</g>').replace('"',"'")
 if __name__=='__main__':
-    for n,L in(('heroes',(rook,ash,boulder,vesper,sable,flint,rook_base)),('bosses',(foreman,brood,colossus,conductor,king))):
+    for n,L in(('heroes',(rook,ash,boulder,vesper,sable,flint,sonjimon,rook_base)),('bosses',(foreman,brood,colossus,conductor,king))):
         d={f.__name__:frag(f) for f in L}; json.dump(d,open(n+'.json','w'),separators=(',',':')); print(n,os.path.getsize(n+'.json'),{k:len(v) for k,v in d.items()})

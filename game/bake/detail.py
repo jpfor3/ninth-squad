@@ -65,14 +65,14 @@ def poses(n, make, *box):
     PH[0] = None
 
 # ---------------------------------------------------------------- cats: no gun and no hands, those turn with the aim
-G = {k: getattr(C, k) for k in ("shotgun", "smg", "launcher", "railgun", "sprayer", "pistol")}; real_paw, real_arm = C.paw, C.arm
+G = {k: getattr(C, k) for k in ("shotgun", "smg", "launcher", "railgun", "sprayer", "pistol", "harpoon")}; real_paw, real_arm = C.paw, C.arm
 for k in G: setattr(C, k, lambda *a, **q: None)
 C.paw = lambda *a, **q: None
 def upper(P, c, F, *a, **q):      # the near arm down to the elbow
     if P[0][0] < 80: x, y, w = P[1]; limb([P[0], (x + (P[0][0]-x)*.15 + 2, y - 2, w)], lite(c, .06), 4.5, cap=True)
 C.arm = upper
 _wrench = C.wrench
-for k in ("rook", "boulder", "ash", "vesper", "sable", "flint"): poses(k, lambda k=k: draw(getattr(C, k)), 70, 72, 36, 64, .4, 80, 148)
+for k in ("rook", "boulder", "ash", "vesper", "sable", "flint", "sonjimon"): poses(k, lambda k=k: draw(getattr(C, k)), 70, 72, 36, 64, .4, 80, 148)
 
 GL, CU = "#6a5843", "#4a3a2a"
 def hold(x, y, r=1.0, rot=0): real_paw(x, y, FUR["rook"], r, rot, GL)

@@ -26,7 +26,11 @@ func tick(g, dt: float) -> void:
 	if tg == null: return
 	if state == "leap":
 		var q := 1 - maxf(0, phase_t) / 0.55; position = from.lerp(to, q); lift = sin(q * PI) * 85
-		if phase_t <= 0: lift = 0; g.slam(to, 84, 34, self); rest(1.9)
+		if phase_t <= 0:
+			lift = 0
+			g.slam(to, 84, 34, self); rest(1.9)
+			if wise and not twice: twice = true; state = "wind_leap"; phase_t = 0.8; from = position; to = landing(g, tg.position - position)
+			else: twice = false
 		return
 	if stun > 0:
 		if state != "walk": rest(0.9)

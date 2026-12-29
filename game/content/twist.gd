@@ -31,7 +31,7 @@ static func reset() -> void: ev = ""; spot = Vector2.INF; part = 0; inside = fal
 # ---------------------------------------------------------------- traits
 static func grow(g, r: Actor) -> void:
 	if force == "none" or g.wave < (8 if Story.now else 6): return
-	var a := TRAITS.keys(); a.shuffle(); r.traits = a.slice(0, 2 if g.wave >= 20 and Story.now.is_empty() else 1)
+	var a := TRAITS.keys(); a.shuffle(); r.traits = a.slice(0, 2 if (g.wave >= 20 or Rank.on(g, 7)) and Story.now.is_empty() else 1)
 	if "plate" in r.traits: r.plate = r.max_hp * 0.35
 	if g.sim or g.hud.ban: return
 	for k in r.traits: if "trait_" + k not in Save.d.taught: Save.d.taught.append("trait_" + k); g.hud.banner(TRAITS[k][0], TRAITS[k][1]); return      # explained once
@@ -149,10 +149,10 @@ static func draw_top(g, c: CanvasItem) -> void:
 		if r.plate > 0: c.draw_rect(Rect2(r.position + Vector2(-16, -57), Vector2(32, 4)), Color("0b1113")); c.draw_rect(Rect2(r.position + Vector2(-15, -56), Vector2(30 * r.plate / (r.max_hp * 0.35), 2)), TRAITS.plate[2])
 		for i in r.traits.size(): badge(c, r.position + Vector2((i - (r.traits.size() - 1) / 2.0) * 21, -70), r.traits[i])
 ## a sign with its own shape for every trait, so it does not depend on colour
-static func badge(c: CanvasItem, p: Vector2, k: String) -> void:
-	var col: Color = TRAITS[k][2]; c.draw_circle(p, 10.5, Color("0b1113")); c.draw_arc(p, 9.2, 0, TAU, 24, col, 1.5, true)
+static func badge(c: CanvasItem, p: Vector2, k: String, z := 1.0) -> void:
+	var col: Color = TRAITS[k][2]; c.draw_circle(p, 10.5 * z, Color("0b1113")); c.draw_arc(p, 9.2 * z, 0, TAU, 24, col, 1.5 * z, true)
 	match k:
-		"plate": c.draw_colored_polygon(PackedVector2Array([p + Vector2(-5, -5), p + Vector2(5, -5), p + Vector2(5, 1), p + Vector2(0, 6), p + Vector2(-5, 1)]), col)
-		"split": for a in 3: c.draw_circle(p + Vector2.from_angle(TAU * a / 3.0 - PI / 2) * 3.8, 2.5, col)
-		"chief": for y in [-4.0, 0.5]: c.draw_polyline(PackedVector2Array([p + Vector2(-5, y + 3.5), p + Vector2(0, y - 0.5), p + Vector2(5, y + 3.5)]), col, 2.4, true)
-		"rage": c.draw_colored_polygon(PackedVector2Array([p + Vector2(2, -7), p + Vector2(-5, 1), p + Vector2(-0.5, 1), p + Vector2(-2, 7), p + Vector2(5, -1.5), p + Vector2(0.5, -1.5)]), col)
+		"plate": c.draw_colored_polygon(PackedVector2Array([p + Vector2(-5, -5) * z, p + Vector2(5, -5) * z, p + Vector2(5, 1) * z, p + Vector2(0, 6) * z, p + Vector2(-5, 1) * z]), col)
+		"split": for a in 3: c.draw_circle(p + Vector2.from_angle(TAU * a / 3.0 - PI / 2) * 3.8 * z, 2.5 * z, col)
+		"chief": for y in [-4.0, 0.5]: c.draw_polyline(PackedVector2Array([p + Vector2(-5, y + 3.5) * z, p + Vector2(0, y - 0.5) * z, p + Vector2(5, y + 3.5) * z]), col, 2.4 * z, true)
+		"rage": c.draw_colored_polygon(PackedVector2Array([p + Vector2(2, -7) * z, p + Vector2(-5, 1) * z, p + Vector2(-0.5, 1) * z, p + Vector2(-2, 7) * z, p + Vector2(5, -1.5) * z, p + Vector2(0.5, -1.5) * z]), col)

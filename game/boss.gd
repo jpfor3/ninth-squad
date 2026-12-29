@@ -15,11 +15,25 @@ var summon := 9.0
 var trap_hits: Array[float] = []
 var title := "The Foreman"
 var hint := "When his ball gets stuck, shoot the chain."
+var wise := false         # second visit: one more move, see learn()
+var twice := false        # the extra move is under way
+var waves: Array[Dictionary] = []      # rings that run over the ground
 var tall := 40.0          # height of the hit area centre
 func start(k: float) -> Boss:
 	setup("foreman", 2300.0 * k, 46.0, 25.0); art_face = -1.0; state = "walk"
 	chain_hp *= k; chain_max = chain_hp
 	ball_spr = Art.sprite("ball"); return self
+const NEWS := {"foreman": "He has learned: his stuck ball sends out a ring. Dash through it.", "colossus": "It has learned: the beam comes back.", "brood": "She has learned: she leaps twice.", "king": "He has learned: the rings come in pairs."}
+func learn() -> void: wise = true; hint = NEWS[kind]
+func pulse(g, p: Vector2) -> void: waves.append({"p": p, "r": 18.0, "hit": []})
+func tick_waves(g, dt: float) -> void:
+	for w in waves.duplicate():
+		w.r += 150 * dt
+		for c in g.cats: if not c.down and c not in w.hit and absf(g.dist(c.position, w.p) - w.r) < 12: w.hit.append(c); g.hurt_cat(c, 14, (c.position - w.p).normalized())
+		if w.r > 230: waves.erase(w)
+		if g.state != "play": return
+func draw_waves(g, c: CanvasItem) -> void:
+	for w in waves: var k := clampf((230 - w.r) / 60, 0, 1); g.oval(c, w.p, w.r, Color(1, 0.23, 0.12, 0.35 * k), 16); g.oval(c, w.p, w.r, Color(Color("ffe3d6"), k), 3)
 func hand() -> Vector2: return position + Vector2(33 * face, -28)
 func tick(g, dt: float) -> void:
 	t += dt; phase_t -= dt; stun = maxf(0, stun - dt)
@@ -74,6 +88,7 @@ func tick(g, dt: float) -> void:
 			if g.solid(position + vel.normalized() * 34, 6): stun = 2.2; g.shake(7); g.play("boom"); g.say(position + Vector2(0, -96), "Stunned", Color("cdf3ff")); rest(0.4)
 			elif phase_t <= 0: rest(1.0)
 func stick(g) -> void:
+	if wise: pulse(g, ball)
 	state = "stuck"; phase_t = 3.4; g.shake(8); g.play("boom"); g.puff(ball, 8); g.say(ball + Vector2(0, -26), "Stuck: hit the chain", Color("ffe07a"))
 func rest(s: float) -> void: state = "walk"; phase_t = s
 func hurt_chain(g, dmg: float) -> void:

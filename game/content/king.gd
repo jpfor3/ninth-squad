@@ -2,11 +2,13 @@ class_name King extends Boss
 ## The Rat King: rings that grow from the crown, pillars of Rift light under every cat, and calls for help. Below half health he does two things at once.
 var rings: Array[Dictionary] = []
 var pillars: Array[Dictionary] = []
+var again := 0.0
 func start(k: float) -> Boss:
 	setup("king", 3100.0 * k, 20.0, 34.0); art_face = -1.0; state = "walk"; chain = false; ball_spr = null; tall = 56.0
 	title = "The Rat King"; hint = "Dash through the rings. Leave the light before it strikes."; phase_t = 2.4; summon = 8.0; return self
 func tick(g, dt: float) -> void:
 	t += dt; phase_t -= dt; summon -= dt; stun = maxf(0, stun - dt); vel = Vector2.ZERO
+	if again > 0: again -= dt; if again <= 0: rings.append({"p": position, "r": 30.0, "hit": []}); g.shake(4); g.play("boom", -8)
 	for r in rings.duplicate():
 		r.r += 175 * dt
 		for c in g.cats: if not c.down and c not in r.hit and absf(g.dist(c.position, r.p) - r.r) < 13: r.hit.append(c); g.hurt_cat(c, 17, (c.position - r.p).normalized())
@@ -26,7 +28,7 @@ func tick(g, dt: float) -> void:
 			if phase_t <= 0: pattern += 1; state = "wind_ring" if pattern % 2 else "wind_light"; phase_t = 0.8; g.play("swing", -4)
 		"wind_ring":
 			if phase_t <= 0:
-				rings.append({"p": position, "r": 30.0, "hit": []}); g.shake(6); g.play("boom", -4)
+				rings.append({"p": position, "r": 30.0, "hit": []}); g.shake(6); g.play("boom", -4); if wise: again = 0.7
 				if angry: light(g)
 				rest(1.9 if angry else 2.4)
 		"wind_light":

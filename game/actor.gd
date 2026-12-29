@@ -14,6 +14,7 @@ var walk := 0.0
 var flash := 0.0
 var stun := 0.0
 var slow := 0.0
+var nap := 0.0            # asleep, see main.gd nap()
 var burn := 0.0
 var burn_by: Actor
 var dead := false
@@ -70,6 +71,7 @@ func animate(dt: float) -> void:
 	body.scale = Vector2(s * face * art_face, s)
 	body.position.y = -absf(sin(walk * PI * 0.5)) * 2.0
 	if down: body.rotation = lerpf(body.rotation, -1.45 * face, 0.2)
+	elif nap > 0: body.rotation = lerpf(body.rotation, 0.5 * face * art_face + sin(t * 3) * 0.04, 0.15)
 	elif stun > 0: body.rotation = sin(t * 40 + position.x) * 0.06
 	else: body.rotation = lerpf(body.rotation, 0.0, 0.3)
 	var c := Color.WHITE

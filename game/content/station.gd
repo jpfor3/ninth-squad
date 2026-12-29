@@ -46,18 +46,20 @@ static func draw(h) -> void:
 	Kit.band(h, o.y); var b := Rect2(o + Vector2(12, 6), Vector2(44, 34)); Kit.act(h, b, "back", "", func(): g.state = "title", "steel", 14, true, 6)
 	h.draw_polyline(PackedVector2Array([b.get_center() + Vector2(4, -9), b.get_center() + Vector2(-5, 0), b.get_center() + Vector2(4, 9)]), BONE, 3, true)
 	h.label(h, o + Vector2(68, 31), "Station Nine", 21, BONE, 0, false, h.stencil); var x := 212.0
-	for q in [["story", "Story"], ["squad", "Squad"]] + ([["stall", "Stall"]] if Stall.is_open() else []) + [["watch", "Watch"]]:
-		var r := Rect2(o + Vector2(x, 6), Vector2(82, 34)); var on: bool = tab == q[0]; Kit.act(h, r, "tab" + q[0], q[1], set_tab.bind(q[0]), "on" if on else "steel", 16)
-		if on: h.draw_rect(Rect2(r.position + Vector2(16, 37.5), Vector2(50, 3)), AMB)
-		if q[0] == "squad" and not on and Save.d.stash.any(func(it): return it.get("new", false)): Kit.dot(h, Vector2(r.end.x - 8, r.position.y + 8))
+	for q in [["story", "Story"], ["squad", "Squad"]] + ([["stall", "Stall"]] if Stall.is_open() else []) + [["watch", "Watch"], ["book", "Book"]]:
+		var r := Rect2(o + Vector2(x, 6), Vector2(66, 34)); var on: bool = tab == q[0]; Kit.act(h, r, "tab" + q[0], q[1], set_tab.bind(q[0]), "on" if on else "steel", 16)
+		if on: h.draw_rect(Rect2(r.position + Vector2(12, 37.5), Vector2(42, 3)), AMB)
+		if q[0] == "squad" and not on and (Save.d.stash.any(func(it): return it.get("new", false)) or Save.d.heroes.any(fresh_cat)): Kit.dot(h, Vector2(r.end.x - 8, r.position.y + 8))
 		if q[0] == "stall" and not on and Save.d.stock.get("new", true): Kit.dot(h, Vector2(r.end.x - 8, r.position.y + 8))
-		x += 88
+		if q[0] == "book" and not on and Book.any_due(): Kit.dot(h, Vector2(r.end.x - 8, r.position.y + 8))
+		x += 70
 	Kit.purse(h, o + Vector2(566, 6), Save.d.bank); Kit.slide(h, "home" + tab)
 	match tab:
 		"story": story(h, o, tall)
 		"squad": squad(h, o, tall)
 		"watch": Watch.draw(h, o, tall)
 		"stall": Stall.draw(h, o, tall)
+		"book": Book.draw(h, o, tall)
 	if note: h.label(h, o + Vector2(422, tall + 62), note, 14, AMB, 1, true)
 	h.draw_set_transform(Vector2.ZERO)
 # ---------------------------------------------------------------- story map
@@ -123,14 +125,15 @@ static func advance(h, m: Dictionary) -> void:
 	else: h.fingers.clear(); h.feeds.clear(); h.lag = 1; Story.begin(h.g, ch, mi, hard and Save.d.hard)
 # ---------------------------------------------------------------- squad
 static func squad(h, o: Vector2, tall: float) -> void:
-	var g = h.g; var d := Save.d; var keys := Save.HEROES.keys(); var pair := Save.pair(false); var st := (tall + 6) / 6; var more := tall - 324
+	var g = h.g; var d := Save.d; var keys := Save.HEROES.keys(); var pair := Save.pair(false); var st := (tall + 6) / keys.size(); var more := tall - 324
 	if who not in d.heroes: who = "rook"
-	for i in 6:
+	for i in keys.size():
 		var k: String = keys[i]; var r := Rect2(o + Vector2(12, 55 + i * st), Vector2(140, st - 6)); var have: bool = k in d.heroes; var y := r.get_center().y
 		if have: Kit.act(h, r, "hero" + k, "", set_who.bind(k), "on" if k == who else "steel", 15, true, 2)
 		else: Kit.well(h, r)
-		Art.part(h, "face_" + k, Vector2(r.position.x + 26, y - 1), 0.74, Color.WHITE if have else Color(0.2, 0.24, 0.26), true); h.label(h, Vector2(r.position.x + 52, y - 4), Save.HEROES[k].name, 16, BONE if have else Kit.DIM)
+		Art.part(h, "face_" + k, Vector2(r.position.x + 25, y - 1), 0.64, Color.WHITE if have else Color(0.2, 0.24, 0.26), true); h.label(h, Vector2(r.position.x + 52, y - 4), Save.HEROES[k].name, 16, BONE if have else Kit.DIM)
 		if have:
+			if fresh_cat(k): Kit.dot(h, Vector2(r.end.x - 9, r.position.y + 9))
 			h.label(h, Vector2(r.position.x + 52, y + 11), "Level %d" % Save.level(k), 13, SOFT, 0, false, h.semi); if k in pair: h.label(h, Vector2(r.end.x - 7, y + 11), "Leads" if pair[0] == k else "Partner", 13, AMB if pair[0] == k else RIFT, 2)
 			h.bar(Vector2(r.position.x + 52, y + 16), 76, 3, Save.level_part(k), RIFT)
 		else: Kit.lock(h, Vector2(r.position.x + 57, y + 5), 0.8); h.label(h, Vector2(r.position.x + 69, y + 11), "After " + where("hero", k), 13, Kit.DIM, 0, false, h.semi)
@@ -185,7 +188,11 @@ static func go_on(g, win: bool) -> void:
 	else: Story.begin(g, ch, mi, Story.hard)
 static func set_tab(t: String) -> void: tab = t; note = ""; list = ""; sure = false; pick = {}; only = ""; page = 0; Stall.enter()
 static func set_mission(i: int) -> void: mi = i; note = ""
-static func set_who(k: String) -> void: who = k; pick = {}; note = ""; list = ""; sure = false
+## a cat who has joined, but whose page was never opened
+static func fresh_cat(k: String) -> bool: return k != "rook" and k != who and not Save.d.xp.has(k) and "cat_" + k not in Save.d.taught
+static func set_who(k: String) -> void:
+	if "cat_" + k not in Save.d.taught: Save.d.taught.append("cat_" + k)
+	who = k; pick = {}; note = ""; list = ""; sure = false
 static func set_only(k: String) -> void: only = k; page = 0; pick = {}; list = ""; sure = false; note = ""
 static func set_pick(it: Dictionary) -> void:
 	var same: bool = pick and is_same(pick, it); pick = {} if same else it; note = ""; list = ""; sure = false; it.erase("new"); page = 0
