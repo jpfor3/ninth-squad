@@ -12,7 +12,7 @@ ls -la "$OUT/index.more.pck" "$OUT/index.pck" "$OUT/index.wasm" | awk '{print $5
 
 python3 - "$OUT" <<'PY'
 import sys; f = sys.argv[1] + "/index.html"; s = open(f).read()
-m = '<meta name="claude:search" content="Ninth Squad, a 2.5D top-down action game in landscape: armed cats against waves of rats. Play a story of 30 missions in five chapters or an endless mode, unlock seven cats, collect armour sets, guns, traps and element spells, and fight eight bosses. Wave shooter, horde survival, roguelite, cats vs rats.">'
+m = '<meta name="claude:search" content="Ninth Squad, a 2.5D top-down action game in landscape: armed cats against waves of rats. Play a story of 36 missions in six chapters or an endless mode, unlock seven cats, collect armour sets, guns, traps and element spells, and fight eight bosses. Wave shooter, horde survival, roguelite, cats vs rats.">'
 if "claude:search" not in s: open(f, "w").write(s.replace("</title>", "</title>\n\t\t" + m, 1))
 PY
 python3 page/finish.py "$OUT"

@@ -21,13 +21,13 @@ func _process(_d) -> bool:
 	if n < 4: return false
 	m.set_process(false); Save.mute = true; Twist.force = "none"
 	# story
-	t("five chapters", Story.CH.size() == 5); Story.pretend(4, 0); t("next is 5-1", Story.next_up() == [4, 0] and Story.is_open(4, 0) and not Story.is_open(4, 1)); Story.pretend(3, 5); t("closed before 4-6", not Story.is_open(4, 0))
+	Story.pretend(4, 0); t("next is 5-1", Story.next_up() == [4, 0] and Story.is_open(4, 0) and not Story.is_open(4, 1)); Story.pretend(3, 5); t("closed before 4-6", not Story.is_open(4, 0))
 	for k in 6:
 		Story.pretend(4, k); Story.begin(m, 4, k); t("starts 5-%d on the new map" % (k + 1), m.here == 4 and m.state == "play" and not Story.now.is_empty())
 		for q in Story.now.talk + Story.now.get("last", []): t("speaker " + q[0], Save.HEROES.has(q[0]) or (Story.WHO.has(q[0]) and Art.uim.has(Story.WHO[q[0]][1])))
 		for o in Story.now.opens: t("icon %s" % str(o), Art.uim.has(Story.opens_text(o)[0]))
 		for s in Story.spots: t("spot reachable", m.dist(s.p, Story.now.pts[Story.spots.find(s)]) < 60)
-	t("boss is there", m.boss is Conductor); m.finish(true); t("done, all in", Story.is_done(4, 5) and Save.d.bag == 14 and "siren" in Save.d.guns and "oath" in Save.d.collars)
+	t("boss is there", m.boss is Conductor); m.finish(true); t("done, all in", Story.is_done(4, 5) and Story.is_open(5, 0) and Save.d.bag == 14 and "siren" in Save.d.guns and "oath" in Save.d.collars)
 	# endless: street and boss only once they are open
 	for q in [[3, 5, false, false], [4, 1, true, false]]:
 		Story.pretend(q[0], q[1]); go(); var maps := {}; var bs := {}

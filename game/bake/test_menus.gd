@@ -23,7 +23,7 @@ func lines(s: String, z: int, w: float) -> int: return roundi(m.hud.semi.get_mul
 ## the side jobs in every state: hidden, closed, open, partly done, finished, hard, with talk, mission, results and the way back
 func side_jobs() -> void:
 	jobs.append(func(): Story.pretend(0, 4); Station.enter(m); Station.set_tab("story"); want("switch too early", not JobPage.shown()))
-	for q in [[0, 5], [1, 1], [1, 5], [2, 4], [4, 5]]:
+	for q in [[0, 5], [1, 1], [1, 5], [2, 4], [4, 5], [5, 5]]:
 		jobs.append(func(): Story.pretend(q[0], q[1]); Station.enter(m); Station.set_tab("story"); want("switch missing", JobPage.shown()); want("chapters first", not JobPage.on); Save.d.hard = q[0] == 4)
 		jobs.append(func(): JobPage.show(m, true))
 		for k in Jobs.LIST: for n in 4:
@@ -58,7 +58,7 @@ func texts(k: String, i: int) -> void:
 	want("plot too long " + k, lines(j.plot, 14, 342) <= 5 and lines(j.after, 14, 342) <= 5 and lines(j.after, 15, 660) <= 2); want("gun text too long " + k, lines(u.text, 13, 166) <= 2 and Kit.wide(h, "%s's own. %s" % [Save.HEROES[k].name, u.text], 13, h.semi) < 294)
 	for l in q.talk + q.get("last", []): want("line too long " + id + ": " + l[1], lines(l[1], 20, 424) <= 3)
 func plan() -> void:
-	for q in [[0, 0], [1, 3], [4, 5]]:
+	for q in [[0, 0], [1, 3], [4, 5], [5, 5]]:
 		jobs.append(func(): Story.pretend(q[0], q[1]); Station.enter(m); Save.d.hard = q[0] == 3)
 		for t in ["story", "squad", "watch"] + (["stall"] if q[0] > 1 else []): jobs.append(func(): Station.set_tab(t))
 		for c in 5: jobs.append(func(): Station.set_tab("story"); Station.choose(c))
@@ -117,7 +117,7 @@ func plan() -> void:
 
 ## the station page: every room at every level, poor and rich, and the kitchen before a mission
 func rooms() -> void:
-	for q in [[0, 0], [1, 3], [2, 4], [4, 5]]: for lv in 4:
+	for q in [[0, 0], [1, 3], [2, 4], [4, 5], [5, 5]]: for lv in 4:
 		jobs.append(func(): Story.pretend(q[0], q[1]); Rooms.pretend(lv); Station.enter(m); Station.set_tab("rooms"); Rooms.at = "shop"; if lv % 2: Save.d.bank = {"scrap": 0, "leather": 0, "powder": 0, "plate": 0})
 		for k in Rooms.LIST: jobs.append(func(): Rooms.choose(k); want("rooms tab", Station.tab == "rooms")); jobs.append(func(): want("picture missing " + k, Art.uim.has("room_%s_%d" % [k, lv])); overlap()); jobs.append(func(): Rooms.build(m, k))
 		jobs.append(func(): Rooms.choose("kitchen"); Rooms.toggle())
