@@ -6,6 +6,7 @@ const RIFT := Kit.RIFT
 const AMB := Kit.AMB
 const INK := Kit.INK
 static func title(h) -> void:
+	if Backup.on: Backup.draw(h); return
 	var g = h.g; Kit.backdrop(h, 0.5); var x: float = h.size.x / 2; var o := Kit.origin(h); var t := o.y + Kit.room(h) * 0.4; var n := Story.next_up(); var all := Story.is_done(Story.CH.size() - 1, 5)
 	h.label(h, Vector2(x, t + 62), "Ninth Squad", 56, BONE, 1, true, h.stencil); h.label(h, Vector2(x, t + 85), "Armed cats, a drowned city, and something below it.", 16, SOFT, 1, true, h.semi); Kit.slide(h, "title")
 	# story, the larger card
@@ -20,7 +21,7 @@ static func title(h) -> void:
 	h.label(h, b + Vector2(18, 144), "The Long Watch", 21, BONE, 0, false, h.stencil); h.para(b + Vector2(18, 163), "Endless waves with a boss every five." + (" Your run is saved." if Save.d.run else " Best run: %d waves." % g.best if g.best else ""), 14, 206, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2); Kit.act(h, Rect2(b + Vector2(18, 197), Vector2(204, 44)), "watch", "Stand watch", h.go.bind("watch"), "steel", 18)
 	h.draw_set_transform(Vector2.ZERO); var tip := "Left thumb moves. Hold the gun to fire, drag it to aim. Tap the trap to set it, drag to throw." if h.touch else "WASD to move, mouse to shoot, Space to dash, E sets a trap, right mouse button throws it, F spell, Q ultimate."
 	h.draw_rect(Rect2(h.full().position.x, h.size.y - 24, h.full().size.x, 24), Color(INK, 0.92)); h.label(h, Vector2(x, h.size.y - 7), tip, 13, SOFT, 1, true, h.semi)
-	Kit.act(h, Rect2(12, 12, 86, 34), "sound", "Sound on" if g.sound_on else "Sound off", h.toggle_sound, "steel", 14, true, 6); Kit.act(h, Rect2(104, 12, 86, 34), "music", "Music on" if g.music_on else "Music off", h.toggle_music, "steel", 14, true, 6); Kit.act(h, Rect2(12, 52, 86, 34), "shake", "Shake on" if Feel.shaking else "Shake off", h.toggle_shake, "steel", 14, true, 6); Kit.act(h, Rect2(h.size.x - 98, 12, 86, 34), "drill", "Practice", Drill.begin.bind(g), "steel", 14, true, 6)
+	Kit.act(h, Rect2(12, 12, 86, 34), "sound", "Sound on" if g.sound_on else "Sound off", h.toggle_sound, "steel", 14, true, 6); Kit.act(h, Rect2(104, 12, 86, 34), "music", "Music on" if g.music_on else "Music off", h.toggle_music, "steel", 14, true, 6); Kit.act(h, Rect2(12, 52, 86, 34), "shake", "Shake on" if Feel.shaking else "Shake off", h.toggle_shake, "steel", 14, true, 6); Kit.act(h, Rect2(h.size.x - 98, 12, 86, 34), "drill", "Practice", Drill.begin.bind(g), "steel", 14, true, 6); Backup.button(h)
 # ---------------------------------------------------------------- pause
 static func pause(h) -> void:
 	var g = h.g; h.hits.clear(); Kit.backdrop(h, 0.62); var x: float = h.size.x / 2; var y: float = h.size.y / 2; var a := Vector2(x - 300, y - 158); Kit.plate(h, Rect2(a, Vector2(600, 316))); h.label(h, a + Vector2(24, 44), "Paused", 30, BONE, 0, false, h.stencil)

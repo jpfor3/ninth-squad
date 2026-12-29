@@ -2,7 +2,7 @@
 
 - `web/` is the finished browser game. Start it with `python3 -m http.server 8123` inside `web/`, then open http://localhost:8123.
 - `./build.sh` exports the project to `web/`. `./check.sh` prints script errors.
-- The loading screen is drawn by `bake/loader.py`, which writes `shell.html` (web) and `bake/still.html`; a screenshot of that is `splash.png`, the launch picture of the iPhone app.
+- The loading screen is drawn by `bake/loader.py`, which writes `shell.html` (web; its scripts are taken over from the old file) and `bake/still.html`; a screenshot of that is `splash.png`, the launch picture of the iPhone app.
 - `bake/detail.sh` draws all cats, guns, rats, bosses, traps and street objects from `bake/detail.py` into `art/pack_detail.png`. The earlier, simpler pictures are in `bake/old/`.
 - `./gd.sh` runs Godot 4.8 from `../tools` and keeps all its data inside this project. `./gd.sh -e` opens the editor.
 - Two bots can play by themselves: `./gd.sh --headless --fixed-fps 60 -- --sim --hero=rook --seed=1 --until=5`.
@@ -21,6 +21,7 @@
 - `./bake/tests.sh` runs all test scripts side by side, `./bake/tests.sh book crew` only two. `bake/test_book.gd` checks ranks, the field book and the second-visit moves of the bosses, `bake/test_line.gd` checks chapter five and the Conductor, `bake/test_crew.gd` checks Sonjimon, `bake/test_skill.gd` all 42 personal upgrades. Bots take `--skills=0` or `1` (everyone on level 9 with the left or right upgrades, `2` without).
 - Endless test links also take a cat (`#wave-7-sonjimon`), `-ready` for a full ultimate and `-wise` for bosses with their second-visit moves; `#station-3-4-full` shows a filled field book. Bots take `--rank=4`.
 - `bake/pack_crew.py` makes the face and portrait of cats added later (`art/pack_crew.png`); the drawings are in `concept/art/chars.py`.
+- `./bake/tests.sh backup` checks the backup code with thousands of damaged and forged ones, the spare save and old saves. `node bake/test_offline.mjs` checks offline play in Chrome after `./build.sh`: server gone, half a download, an update, a slow page. Put all of `web/` on the server, with `sw.js` and `build.txt`; the big files may be cached for long, their address carries a hash; `index.html`, `sw.js` and `build.txt` may not.
 - `bake/test_save.gd` checks saving, wearing armour and that every gun, trap and cat can be unlocked. Copy it next to `project.godot` and run it with `./gd.sh --headless --script`.
 
 | File | What it holds |
@@ -41,6 +42,8 @@
 | `content/skill.gd` | personal upgrades: two to choose from at levels 3, 6 and 9 for every cat |
 | `content/drill.gd` | the practice round before the first mission |
 | `content/more.gd` | web only: picks up the second file with most of the music, see `shell.html` and the preset "More" |
+| `content/backup.gd` | the spare of the save file, the backup code and its page. New keys of `Save.fresh()` need a line in `value()` if ids or indexes are in them |
+| `page/` | web only: `offline.js` (stores the game for offline play), `sw.js` (service worker), `backup.js` (clipboard and text field), `finish.py` (last step of `build.sh`: puts them and the content hashes into `index.html`, writes `build.txt`) |
 | `content/feel.gd` | hit effects, slow motion, vibration and the danger sign; never changes a rule |
 | `content/rank.gd` | the ten ranks of the endless mode |
 | `content/book.gd` | the field book: pages, counts and rewards |
