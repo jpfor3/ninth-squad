@@ -19,6 +19,8 @@
 - `./bake/watch.sh 8 "1 2 3"` lets bots play the endless mode up to wave 8 with three seeds; `ARGS="--mode=week --shift=7"` plays next week's rule, `--mode=day` the Night Order.
 - `./bake/bench.sh common` compares the nine normal guns, `./bake/bench.sh own` each special gun with its normal one: few rats, a crowd, one brute, and a last stand until the squad falls. `ONLY=`, `KINDS=`, `SEED=` and `ADD=1` run or add parts; last stands are noisy, use 60 runs or more.
 - `./bake/tests.sh` runs all test scripts side by side, `./bake/tests.sh book crew` only two. `bake/test_book.gd` checks ranks, the field book and the second-visit moves of the bosses, `bake/test_line.gd` checks chapter five and the Conductor, `bake/test_crew.gd` checks Sonjimon, `bake/test_skill.gd` all 42 personal upgrades. Bots take `--skills=0` or `1` (everyone on level 9 with the left or right upgrades, `2` without).
+- `bake/test_rooms.gd` checks the station's rooms: prices, when they open, what every level does, and that nothing counts in Endless fights or the Night Order. `#station-4-1-rooms2` shows every room at level 2 (0 to 3), `#shop-10-full-street` the choice between three streets. Bots take `--rooms=3` and `--meal=soup,stew`: `ROOMS=3 MEAL=soup,stew ./bake/missions.sh`, `ARGS="--mode=week --rooms=3" ./bake/watch.sh`.
+- `bake/pack_rooms.py` draws the cut through the station, its rooms at every level, the roof and the dishes (`art/pack_rooms.*`).
 - Endless test links also take a cat (`#wave-7-sonjimon`), `-ready` for a full ultimate and `-wise` for bosses with their second-visit moves; `#station-3-4-full` shows a filled field book. Bots take `--rank=4`.
 - `bake/pack_crew.py` makes the face and portrait of cats added later (`art/pack_crew.png`); the drawings are in `concept/art/chars.py`.
 - `./bake/tests.sh backup` checks the backup code with thousands of damaged and forged ones, the spare save and old saves. `node bake/test_offline.mjs` checks offline play in Chrome after `./build.sh`: server gone, half a download, an update, a slow page. Put all of `web/` on the server, with `sw.js` and `build.txt`; the big files may be cached for long, their address carries a hash; `index.html`, `sw.js` and `build.txt` may not.
@@ -34,6 +36,7 @@
 | `content/jobs.gd`, `content/jobpage.gd` | side jobs of the cats, and their page |
 | `content/signature.gd` | the seven guns only one cat can use |
 | `content/save.gd` | heroes, armour sets, levels, stash, the save file |
+| `content/rooms.gd` | the station that can be built up: rooms, prices, bonuses, dishes, and the page |
 | `content/kit.gd` | drawing kit for all menus: background, plates, sunk sections, buttons, armour cells |
 | `content/menus.gd` | title, pause, workshop break and the end of an endless run |
 | `content/gear.gd` | collars, harpoon, scrap turret, the element swap of the Riftwalker set |

@@ -192,6 +192,7 @@ static func value(k: String, v, like, g):
 		"pair": var p := ids(v, cats).slice(0, 2); return p if p else like
 		"taught": return v.filter(word).slice(0, 300)
 		"stock": return stock(v)
+		"rooms": return Rooms.clean(v)
 		"run": return run(v, g)
 		"marks": return marks(v)
 		"rank", "at": return whole(v, 1, Rank.LIST.size())
@@ -244,6 +245,7 @@ static func run(v: Dictionary, g) -> Dictionary:
 		var x = v[k]
 		match k:
 			"mode", "wave": o[k] = x
+			"asked": o[k] = whole(x, 0, 300) / 5 * 5
 			"run_key": o[k] = whole(x, 0, 9999999)
 			"run_seed": o[k] = x
 			"street": o[k] = {"map": whole(s.get("map"), 0, Maps.LIST.size() - 1), "rule": pick(s.get("rule"), Watch.RULES.keys(), ""), "gift": pick(s.get("gift"), Watch.GIFTS.keys(), ""), "boss": whole(s.get("boss"), 0, Watch.NAMES.size() - 1)}

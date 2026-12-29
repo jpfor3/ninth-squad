@@ -43,7 +43,7 @@ static func start(h, mode: String) -> void: h.g.mode = mode; Story.leave(); sure
 static func prepare(g) -> void:
 	if Story.now: g.mode = ""
 	g.run_key = day() if g.mode == "day" else week() if g.mode == "week" else 0; g.run_seed = hash([g.mode, g.run_key]) if g.mode else randi()
-	g.street = {} if Story.now else {"map": 0, "rule": "", "gift": "", "boss": 0}; g.shape = ""; g.one_gate = -1; g.xp_more = 0; g.full = false; g.rank = maxi(1, g.sim_rank) if g.sim else Rank.now() if g.mode == "" and Story.now.is_empty() else 1; g.met = {}; g.prize = ""; lent = g.mode == "day"
+	g.street = {} if Story.now else {"map": 0, "rule": "", "gift": "", "boss": 0}; g.shape = ""; g.one_gate = -1; g.xp_more = 0; g.full = false; g.rank = maxi(1, g.sim_rank) if g.sim else Rank.now() if g.mode == "" and Story.now.is_empty() else 1; g.met = {}; g.asked = 0; g.prize = ""; lent = g.mode == "day"
 	if lent: var o := order(g.run_key); g.street.map = o.map; g.core = o.core; g.spell = o.spell; g.trap_kind = o.trap
 static func team(g, t: Array) -> Array:
 	if force: return force.duplicate()
@@ -99,11 +99,11 @@ static func boss_name(g, w: int) -> String:      # of a wave in this street
 	return NAMES[(w - 1) % 3] if weekly(g, "bosses") else NAMES[g.street.boss]
 # ---------------------------------------------------------------- choosing a street
 static func cards(g) -> Array:
-	var i: int = g.wave / 5; var r := dice(g.run_seed, 1000 + i); var m := mix(r, range(Maps.LIST.size()).filter(func(k): return k != int(g.street.map) and (k != 4 or Story.is_done(4, 0)))); var ru := mix(r, RULES.keys().filter(func(k): return k != g.street.rule)); var gi := mix(r, GIFTS.keys())
+	var i: int = g.wave / 5; var r := dice(g.run_seed, 1000 + i + Rooms.salt(g)); var m := mix(r, range(Maps.LIST.size()).filter(func(k): return k != int(g.street.map) and (k != 4 or Story.is_done(4, 0)))); var ru := mix(r, RULES.keys().filter(func(k): return k != g.street.rule)); var gi := mix(r, GIFTS.keys())
 	var a := i % 3; var b := (a + r.randi_range(1, 2)) % 3
 	if i == 4 or i > 4 and r.randf() < 0.35: b = 3
 	if Story.is_done(4, 5) and (i == 5 or i > 5 and r.randf() < 0.35): b = 4
-	return [{"map": m[0], "rule": ru[0], "gift": gi[0], "boss": a}, {"map": m[1], "rule": ru[1], "gift": gi[1], "boss": b}]
+	return Rooms.third(g, [{"map": m[0], "rule": ru[0], "gift": gi[0], "boss": a}, {"map": m[1], "rule": ru[1], "gift": gi[1], "boss": b}], m, ru, gi)
 static func take(g, c: Dictionary) -> void: g.street = c; g.next_wave()
 static func go_on(g) -> void:
 	if Story.now or g.wave % 5: g.next_wave(); return
@@ -116,7 +116,7 @@ static func keep(g) -> void:
 	var r := {"cats": c, "at": g.state, "day": lent}
 	for k in KEEP: r[k] = g.get(k).duplicate(true) if g.get(k) is Array or g.get(k) is Dictionary else g.get(k)
 	Save.d.run = r; g.save()
-const KEEP := ["mode", "run_key", "run_seed", "street", "wave", "pouch", "up", "owned", "core", "spell", "trap_kind", "bag", "kills", "trap_kills", "run_time", "cleared", "best_was", "crate", "offer", "picked", "won", "xp_more", "rank", "seen", "met", "prize"]
+const KEEP := ["mode", "run_key", "run_seed", "street", "wave", "pouch", "up", "owned", "core", "spell", "trap_kind", "bag", "kills", "trap_kills", "run_time", "cleared", "best_was", "crate", "offer", "picked", "won", "xp_more", "rank", "seen", "met", "prize", "asked"]
 static func resume(g) -> void:
 	var r: Dictionary = Save.d.run.duplicate(true); Story.leave(); g.mode = r.mode; force = r.cats.map(func(c): return c.kind); var key: int = r.run_key
 	g.start_run(force[0]); force = []; g.queue.clear(); if g.boss: drop_boss(g)
@@ -157,6 +157,7 @@ static func pic(n: int) -> Texture2D:
 	return pics[n]
 static func choose(h) -> void:
 	var g = h.g; Kit.backdrop(h, 0.72); var o := Kit.origin(h); var more := Kit.room(h); Kit.band(h, o.y); h.label(h, o + Vector2(16, 31), "Choose your next street", 23, BONE, 0, false, h.stencil); h.label(h, o + Vector2(828, 30), "Waves %d to %d" % [g.wave + 1, g.wave + 5], 15, SOFT, 2, false, h.semi); Kit.slide(h, "street%d" % g.wave); var a := cards(g)
+	if a.size() > 2: Rooms.streets(h, o, a); h.draw_set_transform(Vector2.ZERO); return
 	for i in 2:
 		var c: Dictionary = a[i]; var p := o + Vector2(12 + i * 414, 58); var ph := 82 + more; Kit.plate(h, Rect2(p, Vector2(406, 320 + more))); var v := Rect2(p + Vector2(14, 14), Vector2(378, ph)); var t := pic(c.map); var ts := t.get_size(); h.draw_texture_rect_region(t, v, Rect2(ts.x * 0.1, ts.y * 0.38, ts.x * 0.8, ts.x * 0.8 * ph / 378), Color(0.72, 0.76, 0.78)); h.draw_rect(v, Color("070b0c"), false, 2)
 		h.label(h, v.position + Vector2(12, ph - 14), Maps.LIST[c.map].name, 24, BONE, 0, true, h.stencil); var y := 106 + more
