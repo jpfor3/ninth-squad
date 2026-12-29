@@ -33,7 +33,7 @@ static func mix(r: RandomNumberGenerator, a: Array) -> Array:
 	return a
 static func order(key: int) -> Dictionary:
 	var r := dice(key, 9); var c := mix(r, Save.HEROES.keys()); var e := mix(r, Arsenal.TINT.keys())
-	return {"cats": [c[0], c[1]], "gun": mix(r, Arsenal.GUNS.keys())[0], "trap": mix(r, Arsenal.TRAPS.keys())[0], "core": e[0], "spell": e[1], "map": r.randi_range(0, Maps.LIST.size() - 1)}
+	return {"cats": [c[0], c[1]], "gun": mix(r, Arsenal.common())[0], "trap": mix(r, Arsenal.TRAPS.keys())[0], "core": e[0], "spell": e[1], "map": r.randi_range(0, Maps.LIST.size() - 1)}
 # ---------------------------------------------------------------- a run
 static func on(g, r: String) -> bool: return g.street.get("rule", "") == r
 static func gift(g, r: String) -> bool: return g.street.get("gift", "") == r
@@ -83,7 +83,7 @@ static func fill(g) -> void:
 	elif n > 5 and not small: for i in n / 4: q.insert(r.randi_range(0, q.size()), "elite")
 	if on(g, "officers"): for i in 3: q.insert(r.randi_range(0, q.size()), "elite")
 	if weekly(g, "elites"): var c := maxi(4, q.size() / 3); q.clear(); for i in c: q.append("elite")
-	if weekly(g, "borrowed") and n > 1: g.arm(g.me, mix(r, Arsenal.GUNS.keys().filter(func(k): return k != g.me.gun))[0])
+	if weekly(g, "borrowed") and n > 1: g.arm(g.me, mix(r, Arsenal.common().filter(func(k): return k != Arsenal.base(g.me.gun)))[0])
 	if Rank.on(g, 2) and n >= 3 and not small: q.insert(r.randi_range(0, q.size()), "elite")
 	Twist.begin(g); g.total = q.size() + (1 if small else 0)
 	if small: g.put_boss(boss(g))
@@ -121,6 +121,8 @@ static func resume(g) -> void:
 	var r: Dictionary = Save.d.run.duplicate(true); Story.leave(); g.mode = r.mode; force = r.cats.map(func(c): return c.kind); var key: int = r.run_key
 	g.start_run(force[0]); force = []; g.queue.clear(); if g.boss: drop_boss(g)
 	for k in KEEP: if r.has(k): g.set(k, r[k])      # older runs know less
+	if g.owned.erase("Night Shift"): g.owned["Warm Blood"] = 1      # its old name
+	if "Night Shift" in g.offer: g.offer[g.offer.find("Night Shift")] = "Warm Blood"
 	g.run_key = key; g.load_map(g.street.map)
 	for i in g.cats.size(): var c: Actor = g.cats[i]; var q: Dictionary = r.cats[i]; g.arm(c, q.gun); c.max_hp = maxf(c.max_hp, q.max); c.hp = clampf(q.hp, 1, c.max_hp); c.ult = q.ult; c.position = g.start_at + Vector2(44 * i, 0)
 	g.cam.position = g.start_at; g.state = r.at
@@ -128,7 +130,7 @@ static func resume(g) -> void:
 static func drop_boss(g) -> void:
 	g.rats.erase(g.boss); if g.boss.ball_spr: g.boss.ball_spr.queue_free()
 	g.boss.queue_free(); g.boss = null
-static func stop(g) -> void: keep(g); var m: String = g.mode; Station.enter(g); Station.tab = "watch"; side = m
+static func stop(g) -> void: keep(g); lent = false; var m: String = g.mode; Station.enter(g); Station.tab = "watch"; side = m
 static func give_up(g) -> void:
 	if not sure: sure = true; return
 	sure = false; resume(g); g.wave += 1; g.left = true; g.lose()

@@ -34,7 +34,7 @@ var hint_box := Rect2()
 var ask := 0.0             # time left to confirm leaving
 const FACES := {"foreman": ["foreman_1", 0.0, 0.0, 0.6], "colossus": ["colossus_1", 0.0, 0.0, 0.7], "brood": ["brood_1", 0.0, 0.0, 0.6], "king": ["king_1", 0.2, 0.0, 0.6], "conductor": ["conductor_1", 0.18, 0.02, 0.56]}      # sprite and the square around the face
 const VIO := Color("d9a0ff")
-const PICS := {"Pounce": "gear_night_feet", "Red Mist": "k_collar_blood", "Cornered": "gun_smg", "Slam the Door": "gear_bulwark_paws", "Weak Knees": "k_trap_wire", "Empty Chamber": "gun_pistols", "Long Night Eyes": "gear_night_head", "Thick Fur": "gear_night_body", "Landing Feet": "gear_runner_feet", "Night Shift": "k_mat_vial",
+const PICS := {"Pounce": "gear_night_feet", "Red Mist": "k_collar_blood", "Cornered": "gun_smg", "Slam the Door": "gear_bulwark_paws", "Weak Knees": "k_trap_wire", "Empty Chamber": "gun_pistols", "Long Night Eyes": "gear_night_head", "Thick Fur": "gear_night_body", "Landing Feet": "gear_runner_feet", "Warm Blood": "k_mat_vial",
 	"Spare Springs": "k_trap_jump", "Minefield": "k_gadget_mine", "Bad Step": "trap_nails", "Exit Plan": "trap_snap", "Domino": "k_trap_plate", "Sharp Turn": "k_mat_rotor", "Finish It": "mat_claw", "Second Look": "mat_lens", "Lick Wounds": "gadget_medkit", "Scar Tissue": "k_mat_sinew", "Long Throw": "gear_runner_paws",
 	"Short Recipe": "k_mat_coil", "Aftertaste": "k_mat_gland", "Loose Current": "k_mat_rift", "Shared Prey": "k_collar_twin", "Rear Guard": "gadget_barrier", "Many Paws": "k_collar_gold"}
 func _ready() -> void:
@@ -261,13 +261,13 @@ func battle() -> void:
 	elif b: label(self, Vector2(x, 27), b.title, 19, BONE, 1, false, stencil); bar(Vector2(x - 90, 34), 172, 9, b.hp / b.max_hp, RED, 4)
 	elif boss_name: label(self, Vector2(x, 34), Story.now.name, 20, BONE, 1, false, stencil)
 	elif Story.goal_mode():
-		var tag: String = {"escort": "Cart", "hunt": "Target"}.get(Story.now.kind, ""); var tw := 46 if tag else 0
+		var tag: String = {"escort": "Cart", "hunt": "Target", "guard": Story.now.get("what", "").capitalize()}.get(Story.now.kind, ""); var tw := maxi(46, int(Kit.wide(self, tag, 13, semi)) + 8) if tag else 0
 		label(self, Vector2(x, 27), Story.now.name, 17, BONE, 1, false, stencil); var kind: String = Story.now.kind
 		if kind in ["points", "carry"] and Story.spots:
 			var c: int = Story.spots.size(); var pw := (176.0 - c * 5) / c
 			for i in c: var s: Dictionary = Story.spots[i]; bar(Vector2(x - 90 + i * (pw + 5), 36), pw, 7, 1.0 if s.ok else float(s.v) if kind == "points" else 0.5 if s.got else 0.0, RIFT if s.ok else VIO)
-		else: var hot: bool = kind == "escort" and g.run_time < Story.cart_hit and fmod(g.run_time, 0.3) < 0.15; bar(Vector2(x - 90 + tw, 36), 172 - tw, 6, Story.share(g), Color("ffd9cf") if hot else RED if tag else RIFT)
-		strip(Vector2(x, 68), Story.note(g), tz(14), Kit.DOWN if kind == "escort" and g.run_time < Story.cart_hit else VIO)
+		else: var hot: bool = kind in ["escort", "guard"] and g.run_time < Story.cart_hit and fmod(g.run_time, 0.3) < 0.15; bar(Vector2(x - 90 + tw, 36), 172 - tw, 6, Story.health() if kind == "guard" else Story.share(g), Color("ffd9cf") if hot else RED if tag else RIFT)
+		strip(Vector2(x, 68), Story.note(g), tz(14), Kit.DOWN if kind in ["escort", "guard"] and g.run_time < Story.cart_hit else VIO)
 		if kind == "escort" and is_instance_valid(Story.cart):      # how far along the route
 			var k: float = 1 - clampf(Story.cart.position.distance_to(Story.home) / maxf(1, Story.cart_from.distance_to(Story.home)), 0, 1); var l := Vector2(x - 80, 95); draw_line(l, l + Vector2(160, 0), INK, 7, true); draw_line(l, l + Vector2(160, 0), Color("5d696c"), 3, true); draw_line(l, l + Vector2(160 * k, 0), VIO, 3, true)
 			draw_circle(l + Vector2(160, 0), 5, INK); draw_circle(l + Vector2(160, 0), 3.4, VIO); Art.blit(self, "cart_1", l + Vector2(160 * k, 7), 0.36)

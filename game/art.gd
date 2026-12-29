@@ -10,6 +10,7 @@ static func setup() -> void:
 	sprites = load("res://art/sprites.png"); ui = load("res://art/ui.png")
 	man = JSON.parse_string(FileAccess.get_file_as_string("res://art/sprites.json"))
 	uim = JSON.parse_string(FileAccess.get_file_as_string("res://art/ui.json"))
+	load_pack("pack_jobs")      # the seven guns only one cat can use, bake/pack_jobs.py
 ## extra atlases: art/<name>.png + art/<name>.json, same format as sprites.json ([x,y,w,h,anchor x,anchor y], pixels at 3x)
 static func load_pack(n: String) -> void:
 	if not ResourceLoader.exists("res://art/%s.png" % n): return

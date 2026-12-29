@@ -33,7 +33,7 @@ static var d := {}
 static var mute := false      # simulations never write
 static func fresh() -> Dictionary:
 	return {"done": {}, "heroes": ["rook"], "guns": ["shotgun"], "traps": ["snap"], "els": [], "slots": [], "spells": false, "bag": 0, "hard": false, "xp": {}, "eq": {}, "gun": {}, "trap": "snap", "core": "", "spell": "",
-		"stash": [], "bank": {"scrap": 0, "leather": 0, "powder": 0, "plate": 0}, "pair": ["rook", "boulder"], "taught": [], "stock": {}, "collars": [], "collar": {}, "run": {}, "marks": {}, "rank": 1, "at": 1, "book": {}, "found": {}, "paid": [], "skill": {}}
+		"stash": [], "bank": {"scrap": 0, "leather": 0, "powder": 0, "plate": 0}, "pair": ["rook", "boulder"], "taught": [], "stock": {}, "collars": [], "collar": {}, "run": {}, "marks": {}, "rank": 1, "at": 1, "book": {}, "found": {}, "paid": [], "skill": {}, "own": []}
 static func open(cf: ConfigFile) -> void:
 	d = fresh(); var s: Dictionary = cf.get_value("story", "data", {})
 	for k in s: if d.has(k) and typeof(s[k]) == typeof(d[k]): d[k] = s[k]
@@ -43,7 +43,7 @@ static func level(h: String) -> int: return mini(10, int(sqrt(d.xp.get(h, 0) / 6
 static func level_part(h: String) -> float:
 	var l := level(h); return 1.0 if l >= 10 else (d.xp.get(h, 0) / 60.0 - (l - 1) * (l - 1)) / float(l * l - (l - 1) * (l - 1))
 static func worn(h: String) -> Dictionary: return d.eq.get(h, {})
-static func gun(h: String) -> String: return d.gun.get(h, HEROES[h].gun)
+static func gun(h: String) -> String: return Arsenal.fit(h, d.gun.get(h, HEROES[h].gun))
 static func armour(it: Dictionary) -> int: return int(SETS[it.set][it.slot][1] * (1 + 0.25 * it.rar) * (1 + 0.15 * it.lvl))
 static func sets(h: String) -> Dictionary:
 	var n := {}

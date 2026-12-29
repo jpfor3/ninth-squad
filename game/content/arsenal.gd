@@ -7,7 +7,24 @@ const GUNS := {"shotgun": {"name": "Shotgun", "dps": 113.0, "mag": 8, "reload": 
 	"sprayer": {"name": "Sprayer", "dps": 91.0, "mag": 45, "reload": 1.4, "reach": 115.0, "keep": 62.0, "icon": "gun_sprayer", "text": "Short acid cone that keeps burning.", "art": "hand_sprayer"},
 	"railgun": {"name": "Railgun", "dps": 84.0, "mag": 5, "reload": 1.5, "reach": 380.0, "keep": 135.0, "icon": "gun_railgun", "text": "One beam through everything in its line.", "art": "hand_railgun"},
 	"harpoon": {"name": "Harpoon", "dps": 82.0, "mag": 3, "reload": 1.4, "reach": 250.0, "keep": 100.0, "icon": "gun_harpoon", "text": "Pulls small rats to you, big ones pull you.", "art": "hand_harpoon"},
-	"siren": {"name": "Siren", "dps": 70.0, "mag": 9, "reload": 1.3, "reach": 150.0, "keep": 80.0, "icon": "gun_siren", "text": "Hits all in front, stops bullets and shields.", "art": "hand_siren"}}
+	"siren": {"name": "Siren", "dps": 70.0, "mag": 9, "reload": 1.3, "reach": 150.0, "keep": 80.0, "icon": "gun_siren", "text": "Hits all in front, stops bullets and shields.", "art": "hand_siren"},
+	"last_word": {"name": "Last Word", "dps": 113.0, "mag": 8, "reload": 1.25, "reach": 175.0, "keep": 78.0, "icon": "gun_last_word", "text": "The last shell hits twice as wide.", "art": "hand_last_word", "own": "rook", "base": "shotgun"},
+	"eleven_days": {"name": "Eleven Days", "dps": 81.0, "mag": 4, "reload": 1.7, "reach": 340.0, "keep": 125.0, "icon": "gun_eleven_days", "text": "Every third rocket splits into three.", "art": "hand_eleven_days", "own": "boulder", "base": "launcher"},
+	"slow_sunday": {"name": "Slow Sunday", "dps": 82.0, "mag": 3, "reload": 1.4, "reach": 250.0, "keep": 100.0, "icon": "gun_slow_sunday", "text": "Hooked rats and those beside them fall asleep.", "art": "hand_slow_sunday", "own": "sonjimon", "base": "harpoon"},
+	"night_shift": {"name": "Night Shift", "dps": 103.0, "mag": 36, "reload": 1.3, "reach": 205.0, "keep": 90.0, "icon": "gun_night_shift", "text": "Fires faster the longer you hold.", "art": "hand_night_shift", "own": "ash", "base": "smg"},
+	"house_call": {"name": "House Call", "dps": 91.0, "mag": 45, "reload": 1.4, "reach": 115.0, "keep": 62.0, "icon": "gun_house_call", "text": "Hits heal her partner.", "art": "hand_house_call", "own": "sable", "base": "sprayer"},
+	"number_nine": {"name": "Number Nine", "dps": 99.0, "mag": 16, "reload": 0.9, "reach": 230.0, "keep": 95.0, "icon": "gun_number_nine", "text": "Every ninth shot explodes.", "art": "hand_number_nine", "own": "flint", "base": "pistols"},
+	"cold_case": {"name": "Cold Case", "dps": 84.0, "mag": 5, "reload": 1.5, "reach": 380.0, "keep": 135.0, "icon": "gun_cold_case", "text": "A kill gives the round back.", "art": "hand_cold_case", "own": "vesper", "base": "railgun"}}
+## what a gun is underneath: "last_word" is a "shotgun"
+static func base(k: String) -> String: return GUNS[k].get("base", k)
+## the gun a cat may really hold: an own gun only for its owner, once earned, and never in the Night Order
+static func fit(h: String, k: String) -> String:
+	if GUNS.has(k) and (not GUNS[k].has("own") or (GUNS[k].own == h and h in Save.d.own and not Watch.lent)): return k
+	return Save.HEROES[h].gun if Save.HEROES.has(h) else "shotgun"
+static func common() -> Array: return GUNS.keys().filter(func(k): return not GUNS[k].has("own"))
+static func own_gun(h: String) -> String:
+	for k in GUNS: if GUNS[k].get("own", "") == h: return k
+	return ""
 const TRAPS := {"snap": {"name": "Mousetrap mine", "charges": 6, "icon": "trap_snap", "text": "Holds a rat, then explodes."},
 	"glue": {"name": "Glue board", "charges": 4, "icon": "trap_glue", "text": "Stops small rats and slows big ones."},
 	"nails": {"name": "Nail strip", "charges": 4, "icon": "trap_nails", "text": "Rats that cross it bleed."},
@@ -32,7 +49,7 @@ static var wave := 0
 static var pulse := 0.0
 static func reset(g) -> void:
 	for t in own.duplicate(): remove(g, t)
-	own.clear(); dots.clear(); beams.clear(); howls.clear(); spray.clear(); links.clear(); wave = g.wave; Gear.reset()
+	own.clear(); dots.clear(); beams.clear(); howls.clear(); spray.clear(); links.clear(); wave = g.wave; Gear.reset(); Signature.reset()
 static func remove(g, t: Dictionary) -> void:
 	own.erase(t)
 	if t.node != null and is_instance_valid(t.node):
@@ -41,7 +58,7 @@ static func remove(g, t: Dictionary) -> void:
 static func roll(g) -> Dictionary:
 	var a := GUN_ORDER.slice(0, clampi(g.wave + 1, 2, GUN_ORDER.size())); var b := TRAP_ORDER.slice(0, clampi(g.wave + 1, 2, TRAP_ORDER.size()))
 	if g.wave >= 3: a.append_array(["shotgun", "launcher"]); b.append("snap")
-	a.erase(g.me.gun); b.erase(g.trap_kind)
+	a.erase(base(g.me.gun)); b.erase(g.trap_kind)
 	return {"gun": a.pick_random(), "trap": b.pick_random()}
 # ---------------------------------------------------------------- guns
 static func pellet(g, c: Actor, m: Vector2, off: float, v: float, dmg: float) -> Dictionary:
@@ -49,14 +66,14 @@ static func pellet(g, c: Actor, m: Vector2, off: float, v: float, dmg: float) ->
 	g.bullets.append(b); return b
 ## return true if this gun fired here (set c.cool, play a sound, add g.bullets); false = main.gd handles it
 static func fire(g, c: Actor, m: Vector2, k: float, haste: float) -> bool:
-	match c.gun:
+	match base(c.gun):
 		"pistols":
 			c.cool = 0.14 / haste; g.play("shoot", -3); c.kick = 3; var side := c.aim.orthogonal() * (3.0 if c.ammo % 2 else -3.0)
 			pellet(g, c, m + side, 0.03, 700, 15.5 * k * (2.0 if randf() < 0.25 else 1.0))
 		"smg": c.cool = 0.075 / haste; g.play("shoot", -6, 0.07); c.kick = 2; pellet(g, c, m, 0.09, 660, 11.5 * k)
 		"nailer": c.cool = 0.19 / haste; g.play("set", -5); c.kick = 3; pellet(g, c, m, 0.02, 600, 24.5 * k)["pin"] = true
-		"railgun": rail(g, c, m, k); c.cool = 0.8 / haste; g.play("launch", -1); c.push -= c.aim * 45
-		"sprayer": acid(g, c, m, k); c.cool = 0.07 / haste; g.play("swing", -12, 0.16); c.kick = 1
+		"railgun": Signature.back(g, c, rail(g, c, m, k)); c.cool = 0.8 / haste; g.play("launch", -1); c.push -= c.aim * 45
+		"sprayer": Signature.care(g, c, acid(g, c, m, k)); c.cool = 0.07 / haste; g.play("swing", -12, 0.16); c.kick = 1
 		"harpoon": Gear.shoot(g, c, m, k); c.cool = 0.9 / haste; g.play("launch", -5, 0.05); c.push -= c.aim * 20
 		"siren": howl(g, c, m, k); c.cool = 0.55 / haste; g.play("horn", -13, 0.2); c.push -= c.aim * 22
 		_: return false
@@ -64,16 +81,16 @@ static func fire(g, c: Actor, m: Vector2, k: float, haste: float) -> bool:
 ## 1, or the factor of a critical hit; guns without bullets roll it here
 static func crit(c: Actor) -> float: return 2.0 + c.st.get("critd", 0.0) if randf() < c.st.get("crit", 0.08) else 1.0
 static func night(c, k: float) -> void: if k > 1 and is_instance_valid(c) and "night" in c.st.get("four", []): c.safe = maxf(c.safe, 1.0)
-static func rail(g, c: Actor, m: Vector2, k: float) -> void:
-	var n := 0.0; var q := m
+static func rail(g, c: Actor, m: Vector2, k: float) -> bool:      # did it kill
+	var got := false; var n := 0.0; var q := m
 	while n < 390 and not g.in_wall(q + Vector2(0, 14)): n += 8; q = m + c.aim * n
 	beams.append({"a": m, "b": q, "t": 0.22}); g.puff(q, 3, "smoke", 40, 0.6)
 	for r in g.rats.duplicate():
 		var big: bool = r is Boss; var at: Vector2 = r.position + Vector2(0, -40 if big else -12); var s: Vector2 = Geometry2D.get_closest_point_to_segment(at, m, q)
 		if s.distance_to(at) > (32.0 if big else r.radius + 7.0): continue
 		if g.core: Elements.apply(g, r, g.core, c, 1.0)
-		var cr := crit(c); g.hurt_rat(r, 92.0 * k * cr, c, c.aim, 130); if r.dead: night(c, cr)
-	charge(g, m + Vector2(0, 14), q + Vector2(0, 14))
+		var cr := crit(c); g.hurt_rat(r, 92.0 * k * cr, c, c.aim, 130); if r.dead: got = true; night(c, cr)
+	charge(g, m + Vector2(0, 14), q + Vector2(0, 14)); return got
 ## a wave of sound: everything in the cone, no matter what it hides behind
 static func howl(g, c: Actor, m: Vector2, k: float) -> void:
 	howls.append({"p": m, "a": c.aim.angle(), "t": 0.0})
@@ -85,7 +102,8 @@ static func howl(g, c: Actor, m: Vector2, k: float) -> void:
 		var cr := crit(c); g.hurt_rat(r, 38.0 * k * cr * (1.0 if d.length() < 90 else 0.75), c, d.normalized(), 230); if r.dead: night(c, cr)
 	g.bullets = g.bullets.filter(func(b): return b.k != "rat" or b.p.distance_to(m) > 150 or absf(c.aim.angle_to(b.p - m)) > 0.6)
 	charge(g, m + Vector2(0, 14), m + c.aim * 130 + Vector2(0, 14))
-static func acid(g, c: Actor, m: Vector2, k: float) -> void:
+static func acid(g, c: Actor, m: Vector2, k: float) -> int:      # how many it hit
+	var hits := 0
 	for i in 2: if spray.size() < 70: spray.append({"p": m, "v": c.aim.rotated(randf_range(-0.36, 0.36)) * randf_range(250, 340), "t": randf_range(0.26, 0.38)})
 	for r in g.rats.duplicate():
 		var d: Vector2 = r.position + Vector2(0, -12) - m; var w: float = 26.0 if r is Boss else r.radius
@@ -93,8 +111,8 @@ static func acid(g, c: Actor, m: Vector2, k: float) -> void:
 		if g.in_wall(m + d * 0.5 + Vector2(0, 14)): continue
 		var front: bool = r.kind == "shield" and r.stun <= 0 and -c.aim.dot(r.aim) > 0.3
 		if g.core and randf() < 0.3: Elements.apply(g, r, g.core, c, 0.34 * (1 + c.st.get("build", 0.0)))
-		wound(r, 2.5, (9.0 if front else 22.0) * k, c, false); var cr := crit(c); g.hurt_rat(r, (3.0 if front else 7.0) * k * cr, c, c.aim, 5); if r.dead: night(c, cr)
-	charge(g, m + Vector2(0, 14), m + c.aim * 100 + Vector2(0, 14))
+		hits += 1; wound(r, 2.5, (9.0 if front else 22.0) * k, c, false); var cr := crit(c); g.hurt_rat(r, (3.0 if front else 7.0) * k * cr, c, c.aim, 5); if r.dead: night(c, cr)
+	charge(g, m + Vector2(0, 14), m + c.aim * 100 + Vector2(0, 14)); return hits
 ## damage over time; a new wound renews the old one
 static func wound(r: Actor, t: float, dps: float, by: Actor, trap: bool) -> void:
 	var i := r.get_instance_id(); var o: Dictionary = dots.get(i, {})
@@ -133,6 +151,7 @@ static func place(g, c: Actor, to: Vector2, thrown: bool) -> void:
 	own.append(t)
 static func step(g, dt: float) -> void:
 	if wave != g.wave: reset(g)
+	Signature.step(g, dt); if g.state != "play": return
 	for b in beams: b.t -= dt
 	for w in howls: w.t += dt
 	howls = howls.filter(func(w): return w.t < 0.4)
@@ -237,6 +256,7 @@ static func shock(g) -> void:
 			if g.state != "play": return
 # ---------------------------------------------------------------- drawing
 static func draw_ground(g, c: CanvasItem) -> void:
+	Signature.draw_ground(g, c)
 	for t in own:
 		var col: Color = TINT.get(t.el, RIFT); var a := 0.95 if t.arm <= 0 else 0.35
 		if t.fly > 0: g.oval(c, t.p, 16, Color(RIFT, 0.5), 1.5); continue
@@ -252,6 +272,7 @@ static func draw_ground(g, c: CanvasItem) -> void:
 			"turret": g.oval(c, t.p, 19, Color(col, 0.18)); g.oval(c, t.p, 19, Color(col, 0.3), 2.0); g.oval(c, t.p, 19, Color(col, a), 2.4, -PI / 2, -PI / 2 + TAU * t.t / 10.0); g.oval(c, t.p, Gear.RANGE, Color(col, 0.16), 1.2)
 			"cage": g.oval(c, t.p, 23, Color(col, 0.18)); g.oval(c, t.p, 23, Color(col, a), 1.8)
 static func draw_top(g, c: CanvasItem) -> void:
+	Signature.draw_top(g, c)
 	for l in links:
 		if l.a == l.b: g.oval(c, l.a, 34, Color(RIFT, 0.25 + 0.2 * randf()), 1.5); continue
 		var col: Color = TINT.get(l.t.el, RIFT); var up := Vector2(0, -34); var last: Vector2 = l.a + up; var n: Vector2 = (l.b - l.a).orthogonal().normalized()

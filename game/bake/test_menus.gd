@@ -14,6 +14,49 @@ func check() -> void:
 	var h = m.hud; if h.size.x < 500: return
 	var f: Rect2 = h.full().grow(8)
 	for q in h.hits: seen[q[1]] = true; if not f.encloses(q[0]) and q[1] not in ["line"]: bad.append([m.state, q[1], q[0]])
+	if m.state != "home" or Station.tab not in ["story", "squad"] or not (JobPage.on or Station.list == "gun"): return
+	for i in h.hits.size(): for j in i:      # two buttons must never share the same place
+		var a: Rect2 = h.hits[i][0].grow(-4); var b: Rect2 = h.hits[j][0].grow(-4); if a.intersects(b): bad.append([h.hits[i][1], "over", h.hits[j][1]])
+func want(what: String, ok: bool) -> void: if not ok: bad.append(what)
+## lines a text needs at this size and width
+func lines(s: String, z: int, w: float) -> int: return roundi(m.hud.semi.get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, w, z).y / m.hud.semi.get_height(z))
+## the side jobs in every state: hidden, closed, open, partly done, finished, hard, with talk, mission, results and the way back
+func side_jobs() -> void:
+	jobs.append(func(): Story.pretend(0, 4); Station.enter(m); Station.set_tab("story"); want("switch too early", not JobPage.shown()))
+	for q in [[0, 5], [1, 1], [1, 5], [2, 4], [4, 5]]:
+		jobs.append(func(): Story.pretend(q[0], q[1]); Station.enter(m); Station.set_tab("story"); want("switch missing", JobPage.shown()); want("chapters first", not JobPage.on); Save.d.hard = q[0] == 4)
+		jobs.append(func(): JobPage.show(m, true))
+		for k in Jobs.LIST: for n in 4:
+			jobs.append(func(): Save.d.own.erase(k); for i in 3: Save.d.done.erase(Jobs.id(k, i)); if i < n and Jobs.met(k): Save.d.done[Jobs.id(k, i)] = 1)
+			jobs.append(func(): if n == 3 and Jobs.met(k): Save.d.own.append(k))
+			jobs.append(func(): JobPage.on = true; JobPage.choose(m, k); want("still new " + k, not JobPage.fresh(k)))
+			for i in 3: jobs.append(func(): JobPage.set_mission(i); Station.set_hard(i == 1))
+			jobs.append(func(): if not Jobs.met(k): JobPage.to_needed(k); want("way to " + k, not JobPage.on and Story.id(Station.ch, Station.mi) == Jobs.LIST[k].needs))
+			jobs.append(func(): if k in Save.d.heroes: Station.set_tab("squad"); Station.set_who(k); Station.list = "gun"; Station.page = 0)
+			for g in 2: jobs.append(func(): Station.page = g)
+			jobs.append(func(): want("own gun of " + k, (Arsenal.own_gun(k) in guns_of(k)) == (k in Save.d.own)); Station.set_tab("story"))
+	for k in Jobs.LIST: for i in 3:
+		var hard: bool = i == 1
+		jobs.append(texts.bind(k, i))
+		jobs.append(func(): Story.pretend(4, 5); Save.d.hard = true; for z in i: Save.d.done[Jobs.id(k, z)] = 1)
+		jobs.append(func(): Station.enter(m); Station.set_tab("story"); JobPage.show(m, true); JobPage.choose(m, k); want("next mission of " + k, JobPage.mi == i); Station.set_hard(hard); Station.to_talk(m))
+		for z in 9: jobs.append(func(): if m.state == "talk": Station.advance(m.hud, JobPage.mission()))
+		jobs.append(func(): want("starts %s %d, %s" % [k, i, str(Story.now.get("id", ""))], m.state == "play" and Story.now.id == Jobs.id(k, i) and m.cats[0].kind == k and Story.hard == hard); m.paused = true)
+		jobs.append(func(): m.paused = false; m.finish(false); m.state = "over")
+		jobs.append(func(): Station.go_on(m, false); want("again", m.state == "play" and Story.now.id == Jobs.id(k, i)))
+		jobs.append(func(): m.finish(true); m.state = "after" if Station.epilogue() else "won")
+		for z in 9: jobs.append(func(): if m.state == "after": Station.after_next(m, Story.now))
+		jobs.append(func(): m.state = "won"; m.hud.queue_redraw())
+		jobs.append(func(): Station.go_on(m, true))
+		jobs.append(func(): want("back to " + k, m.state == "home" and Station.tab == "story" and JobPage.on and JobPage.who == k and JobPage.mi == mini(2, i + 1)); if i == 2: want("earned " + k, k in Save.d.own and Jobs.count(k) == 3))
+	jobs.append(func(): Save.d.own = ["rook"]; Save.d.guns = ["shotgun"]; Station.set_tab("squad"); Station.set_who("rook"))
+	jobs.append(func(): want("gun chip closed", "chipgun" in m.hud.hits.map(func(q): return q[1])); Station.enter(m); want("chapters after leaving", not JobPage.on))
+func guns_of(k: String) -> Array: return m.hud.hits.filter(func(q): return q[1].begins_with("take")).map(func(q): return q[1].trim_prefix("take")) + (Save.d.own.filter(func(o): return o == k and Station.page > 0).map(Arsenal.own_gun))
+func texts(k: String, i: int) -> void:
+	var j: Dictionary = Jobs.LIST[k]; var q: Dictionary = j.missions[i]; var u: Dictionary = Arsenal.GUNS[Arsenal.own_gun(k)]; var id := Jobs.id(k, i); var h = m.hud
+	want("name too long " + id, Kit.wide(h, q.name, 17, h.stencil) < 226); want("goal too long " + id, lines(q.goal, 15, 224) <= 2 and lines(q.goal, 13, 306) <= 1)
+	want("plot too long " + k, lines(j.plot, 14, 342) <= 5 and lines(j.after, 14, 342) <= 5 and lines(j.after, 15, 660) <= 2); want("gun text too long " + k, lines(u.text, 13, 166) <= 2 and Kit.wide(h, "%s's own. %s" % [Save.HEROES[k].name, u.text], 13, h.semi) < 294)
+	for l in q.talk + q.get("last", []): want("line too long " + id + ": " + l[1], lines(l[1], 20, 424) <= 3)
 func plan() -> void:
 	for q in [[0, 0], [1, 3], [4, 5]]:
 		jobs.append(func(): Story.pretend(q[0], q[1]); Station.enter(m); Save.d.hard = q[0] == 3)
@@ -69,6 +112,7 @@ func plan() -> void:
 		jobs.append(func(): m.state = "won"; for i in 9: m.find(Save.loot(9, i % 4), Vector2.ZERO))
 	for c in [0, 1, 6, 7, 27]: jobs.append(func(): m.state = "play"; m.paused = true; m.owned = {}; for k in m.perks.keys().slice(0, c): m.owned[k] = 1)
 	jobs.append(func(): m.offer = []; m.crate = {}; m.state = "break")
+	side_jobs()
 
 func watch_one(i: int) -> void:
 	Station.set_tab("watch")

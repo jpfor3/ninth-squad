@@ -7,6 +7,7 @@
 - `./gd.sh` runs Godot 4.8 from `../tools` and keeps all its data inside this project. `./gd.sh -e` opens the editor.
 - Two bots can play by themselves: `./gd.sh --headless --fixed-fps 60 -- --sim --hero=rook --seed=1 --until=5`.
 - Test links: `#wave-7` starts at wave 7, `#shop-4` opens the workshop, add `-boulder` for the other cat. `#mission-2-3` starts a mission, `#station-3-1` opens the station with everything before it finished, `#result-2-3` shows a result. `#wave-20-full` starts a long run with a full backpack. These links never save.
+- `#job-rook-1` starts a side job, `#result-rook-3` shows its result, bots take `--job=rook-1`. `N=3 ./bake/missions.sh 1 jobs` plays all 21 side jobs, `bake/test_jobs.gd` checks them (`./bake/tests.sh jobs`).
 - `./bake/missions.sh` lets bots play all 30 missions, `./bake/missions.sh 5 2-4 3-1` plays two of them with seed 5.
 - `bake/test_menus.gd` walks through every menu and presses the buttons, run it like `test_save.gd`.
 - `bake/test_gear.gd` checks every collar, the harpoon, the turret, Riftwalker and what drops, run it like `test_save.gd`.
@@ -28,6 +29,8 @@
 | `boss.gd` | The Foreman and the base for all bosses |
 | `content/story.gd` | chapters, missions, dialogue, goals, unlocks |
 | `content/conductor.gd` | the Conductor, boss of chapter five |
+| `content/jobs.gd`, `content/jobpage.gd` | side jobs of the cats, and their page |
+| `content/signature.gd` | the seven guns only one cat can use |
 | `content/save.gd` | heroes, armour sets, levels, stash, the save file |
 | `content/kit.gd` | drawing kit for all menus: background, plates, sunk sections, buttons, armour cells |
 | `content/menus.gd` | title, pause, workshop break and the end of an endless run |

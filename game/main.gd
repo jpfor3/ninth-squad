@@ -10,7 +10,7 @@ const INSTINCTS := {
 	"Pounce": ["Claw", "A dash into a rat deals heavy damage."], "Red Mist": ["Claw", "Each close kill adds 2% damage until the wave ends."],
 	"Cornered": ["Claw", "With five rats close to you, fire 25% faster."], "Slam the Door": ["Claw", "Rats pushed into walls are stunned."],
 	"Weak Knees": ["Eye", "The first hit on a rat slows it."], "Empty Chamber": ["Eye", "The last shot in a magazine deals triple damage."], "Long Night Eyes": ["Eye", "Shots deal more damage the further they fly."],
-	"Thick Fur": ["Hide", "The first hit in each wave does nothing."], "Landing Feet": ["Hide", "You cannot be hit for half a second after a dash."], "Night Shift": ["Hide", "You heal slowly while you fight."],
+	"Thick Fur": ["Hide", "The first hit in each wave does nothing."], "Landing Feet": ["Hide", "You cannot be hit for half a second after a dash."], "Warm Blood": ["Hide", "You heal slowly while you fight."],
 	"Spare Springs": ["Snare", "A trap that kills returns its charge."], "Minefield": ["Snare", "Traps grow 5% stronger for each trap on the ground."], "Bad Step": ["Snare", "Rats that survive a trap take 30% more damage."],
 	"Exit Plan": ["Snare", "Your dash drops a small mousetrap behind you."], "Domino": ["Snare", "One in four traps sets off its neighbour."]}
 var gates: Array = []
@@ -111,6 +111,7 @@ func _ready() -> void:
 		if a.begins_with("--until="): sim_end = int(a.substr(8))
 		if a.begins_with("--from="): sim_from = int(a.substr(7))
 		if a.begins_with("--mission="): sim_mission = a.substr(10)
+		if a.begins_with("--job="): sim_mission = a.substr(6)      # rook-1
 		if a.begins_with("--with="): sim_with = a.substr(7).split(",")      # gear for the bot that leads: --with=harpoon,turret,twin
 		if a.begins_with("--mode="): mode = a.substr(7)
 		if a.begins_with("--shift="): Watch.shift = int(a.substr(8))
@@ -150,6 +151,9 @@ func _ready() -> void:
 				for q in Book.RATS + Book.ELITES + Book.BOSSES: Save.d.book[q[0]] = [400, 40, 2, 9][i % 4]; i += 1
 				for k in Save.HEROES: Save.d.xp[k] = 60 * 30; Save.d.skill[k] = [0, 1, -1]
 			if h[0] == "result": pouch = {"scrap": 240, "leather": 14, "powder": 9, "plate": 3}; find(Save.loot(8, 2), Vector2.ZERO); finish(true); state = "after" if Station.epilogue() else "won"
+		elif h.size() > 2 and h[0] in ["job", "result"] and Jobs.LIST.has(h[1]) and h[2].is_valid_int():      # #job-rook-1, #result-rook-3, never saved
+			sim_with = PackedStringArray(h.slice(3)); start_job(h[1], clampi(int(h[2]), 1, 3) - 1)
+			if h[0] == "result": pouch = {"scrap": 240, "leather": 14, "powder": 9, "plate": 3}; find(Save.loot(8, 2), Vector2.ZERO); finish(true); state = "after" if Station.epilogue() else "won"
 		elif h.size() > 1 and h[0] in ["wave", "shop"] and h[1].is_valid_int():
 			Save.mute = true; sim_from = clampi(int(h[1]), 1, 60); var lead: Array = Save.HEROES.keys().filter(func(k): return k in h)
 			if lead and lead[0] not in ["rook", "boulder"]: Story.pretend(3, 5); Save.d.pair = [lead[0], "rook"]
@@ -162,12 +166,16 @@ func _ready() -> void:
 				pouch = {"scrap": 240, "leather": 14, "powder": 9, "plate": 3}; for a in rats: a.queue_free()
 				rats.clear(); queue.clear(); boss = null; open_break()
 	if sim_skill >= 0: for k in Save.HEROES: Save.d.xp[k] = 60 * 64; if sim_skill < 2: Save.d.skill[k] = [sim_skill, sim_skill, sim_skill]
-	if sim and sim_mission: var q := sim_mission.split("-"); Story.pretend(int(q[0]) - 1, int(q[1]) - 1); give(); Story.begin(self, int(q[0]) - 1, int(q[1]) - 1)
+	if sim and Jobs.LIST.has(sim_mission.get_slice("-", 0)): start_job(sim_mission.get_slice("-", 0), clampi(int(sim_mission.get_slice("-", 1)), 1, 3) - 1)
+	elif sim and sim_mission: var q := sim_mission.split("-"); Story.pretend(int(q[0]) - 1, int(q[1]) - 1); give(); Story.begin(self, int(q[0]) - 1, int(q[1]) - 1)
 	elif sim: start_run(hero)
-func give() -> void:
-	var h: String = Save.pair(false)[0]
+func start_job(h: String, i: int) -> void: Save.mute = true; Jobs.pretend(h, i); give(h); Jobs.begin(self, h, i)      # test links and bots
+func give(h: String = Save.pair(false)[0]) -> void:
 	for k in sim_with:
-		if Arsenal.GUNS.has(k): Save.d.gun[h] = k
+		if Arsenal.GUNS.has(k):
+			var o: String = Arsenal.GUNS[k].get("own", "")      # an own gun brings its cat along as the leader
+			if o: Save.d.own.append(o); Save.d.pair = [o, h if h != o else Save.pair(false)[1]]; h = o
+			Save.d.gun[h] = k
 		elif Arsenal.TRAPS.has(k): Save.d.trap = k
 		elif Gear.COLLARS.has(k): Save.d.collar.erase(h); Gear.wear(h, k)
 		elif Save.SETS.has(k): for s in Save.d.slots: Save.d.eq[h][s].set = k
@@ -207,6 +215,7 @@ func start_run(h: String) -> void:
 	var team: Array = Save.pair(not story); if h not in team: team = [h, team[0]]
 	team.erase(h); team.push_front(h)
 	if story and Story.now.get("friend", "") in team: team.erase(Story.now.friend)
+	if story and Story.now.has("alone"): team = [h]
 	if not story: team = Watch.team(self, team)
 	for k in team:
 		var c := Save.build(k); c.position = start_at + Vector2(44 * cats.size(), 0); c.bot = cats.size() > 0 or sim
@@ -309,7 +318,7 @@ func buy(k: String) -> void:
 	Watch.keep(self)
 func story_crate() -> void:      # in the story the crate only holds what you have unlocked
 	crate = {}; var d := Save.d
-	for q in [["gun", d.guns, me.gun], ["trap", d.traps, trap_kind], ["core", d.els, core], ["spell", d.els if d.spells else [], spell]]:
+	for q in [["gun", d.guns.filter(func(e): return e != Arsenal.base(me.gun)), me.gun], ["trap", d.traps, trap_kind], ["core", d.els, core], ["spell", d.els if d.spells else [], spell]]:
 		var a: Array = q[1].filter(func(e): return e != q[2])
 		if a: crate[q[0]] = a.pick_random()
 func finish(win: bool) -> void:     # bring home what was found, once per run
@@ -348,7 +357,7 @@ func take(k: String) -> void:
 	else: trap_kind = crate.trap; for c in cats: c.traps = max_traps(c)
 	crate.erase(k); play("reload"); Watch.keep(self)
 func arm(c: Actor, gun: String) -> void:
-	c.gun = gun; c.mag = Save.mag(c); c.ammo = c.mag; c.reload = 0
+	gun = Arsenal.fit(c.kind, gun); c.gun = gun; c.mag = Save.mag(c); c.ammo = c.mag; c.reload = 0
 	var n: String = Arsenal.GUNS[gun].get("art", ""); if n: Art.put(c.arm, n)
 func lose() -> void:
 	state = "over"; if Story.now.is_empty() and mode == "": best = maxi(best, wave - 1)
@@ -599,7 +608,7 @@ func lock(c: Actor) -> Vector2:          # where auto aim points, or zero
 	var r: Actor = null; var seen: Array = []; var far := reach(c) + 20
 	for a in rats:
 		var d := dist(a.position, c.position)
-		if d < far and a.position.x > 4 and a.position.x < MAP.x - 4 and a.position.y > 4: seen.append([d, a])
+		if d < far and a.position.x > 4 and a.position.x < MAP.x - 4 and a.position.y > 4: seen.append([d + Signature.later(c, a), a])
 	seen.sort_custom(func(a, b): return a[0] < b[0])
 	for i in mini(5, seen.size()):
 		if clear_shot(c.position, seen[i][1].position): r = seen[i][1]; break
@@ -607,18 +616,19 @@ func lock(c: Actor) -> Vector2:          # where auto aim points, or zero
 func fire(c: Actor) -> void:
 	if c.down or c.cool > 0 or c.reload > 0: return
 	if c.ammo <= 0: start_reload(c); return
-	var last := c.ammo == 1; if c.over <= 0: c.ammo -= 1
+	var was := c.cool; var last := c.ammo == 1 and Signature.last(self, c); if c.over <= 0: c.ammo -= 1
 	var k := power(c) * (3.0 if last and "Empty Chamber" in owned else 1.0); var haste := (1.1 if c.kind == "ash" else 1.0) * (1.5 if c.over > 0 else 1.0) * 1.25 if "Cornered" in owned and rats_in(c.position, 90) >= 5 else (1.1 if c.kind == "ash" else 1.0) * (1.5 if c.over > 0 else 1.0); var m := muzzle(c)
 	parts.append({"p": m + c.aim * 15, "v": Vector2.ZERO, "t": 0.0, "l": 0.06, "n": "muzzle", "k": 1.0}); c.kick = 5
 	if Arsenal.fire(self, c, m, k, haste): pass
-	elif c.gun == "shotgun":
+	elif Arsenal.base(c.gun) == "shotgun":
 		c.cool = 0.62 / haste; play("shotgun", -1); c.push -= c.aim * 26
 		for i in 8: bullets.append({"p": m, "v": c.aim.rotated((i - 3.5) * 0.068 + randf_range(-0.03, 0.03)) * randf_range(560, 640), "l": 165.0, "d": 11.0 * k, "by": c, "k": "pellet", "o": c.position})
 		if core == "fire": for i in 2: pools.append({"p": c.position + c.aim * (60 + i * 50), "r": 24.0, "t": 1.6, "src": c})
 	else:
 		var crit := Arsenal.crit(c); c.cool = 1.05 / haste; play("launch"); c.push -= c.aim * 40; var tg: Vector2 = lock(c) if c.bot or hud.auto else hud.world_mouse(); var far := clampf(tg.distance_to(m), 60, 340) if tg != Vector2.ZERO else 260.0
 		bullets.append({"p": m, "v": c.aim * 400, "l": far, "d": 120.0 * k * crit, "by": c, "k": "rocket", "o": c.position, "crit": crit})
-	if c == me: shake(2.0 if c.gun == "shotgun" else 3.0)
+	Signature.fired(self, c, m, last, was)
+	if c == me: shake(2.0 if Arsenal.base(c.gun) == "shotgun" else 3.0)
 	if c.ammo <= 0: start_reload(c)
 func start_reload(c: Actor) -> void:
 	if c.reload <= 0 and c.ammo < c.mag: c.reload = Arsenal.GUNS[c.gun].reload * (1 - minf(0.5, c.st.get("reload", 0.0))); if c == me: play("reload")
@@ -683,7 +693,7 @@ func tick_cat(c: Actor, dt: float) -> void:
 		c.revive = clampf(c.revive + dt * (0.9 if Gear.hand(self, c) or (near and cats.any(func(a): return not a.down and Skill.on(a, "hands"))) else 0.45 if near else -0.2), 0, 1)
 		if c.revive >= 1: c.down = false; c.hp = c.max_hp * 0.5; c.safe = 1.5; play("win", -6); say(c.position + Vector2(0, -56), "Back up", Color("a8ec84"), 17)
 		c.animate(dt); return
-	if "Night Shift" in owned: c.hp = minf(c.max_hp, c.hp + dt * 1.2)
+	if "Warm Blood" in owned: c.hp = minf(c.max_hp, c.hp + dt * 1.2)
 	var want := Vector2.ZERO
 	if c.bot: want = think(c)
 	else:
@@ -810,6 +820,7 @@ func tick_bullets(dt: float) -> void:
 				if absf(b.p.x - r.position.x) > w or absf(b.p.y - r.position.y + h) > (44.0 if big else 15.0): continue
 				gone = true
 				if b.k == "rocket": break
+				if b.has("sig"): Signature.touch(b, r)
 				var dir: Vector2 = b.v.normalized()
 				if r.kind == "shield" and r.stun <= 0 and -dir.dot(r.aim) > 0.3: play("clang", -6, 0.08); puff(b.p, 1, "muzzle", 30, 0.4); r.push += dir * 9; hurt_rat(r, b.d * 0.15, b.by); break
 				var dmg: float = b.d * (1 + (dist(b.o, r.position) / 260.0 if "Long Night Eyes" in owned else 0.0)) 
@@ -821,6 +832,7 @@ func tick_bullets(dt: float) -> void:
 			if not gone and boss and b.k != "rocket" and boss.on_pellet(self, b): puff(b.p, 1, "muzzle", 30, 0.5); play("clang", -4, 0.06); gone = true
 		if gone:
 			bullets.remove_at(i)
+			if b.has("sig"): Signature.land(self, b)
 			if b.k == "rocket": var k0 := kills; boom(b.p + Vector2(0, 12), 60, b.d, b.by, false, core == "fire"); if kills > k0: Arsenal.night(b.by, b.crit)
 			if b.k == "rocket" and core: for a in rats: if dist(a.position, b.p) < 60: Elements.apply(self, a, core, b.by, 1.0)
 # ---------------------------------------------------------------- frame

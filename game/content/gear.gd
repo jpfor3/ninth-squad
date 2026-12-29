@@ -53,7 +53,7 @@ static func swap(g, c: Actor) -> void:
 	g.play("pick", -2); g.say(c.position + Vector2(0, -58), g.core.capitalize() + " core", Arsenal.TINT[g.core], 15)
 # ---------------------------------------------------------------- harpoon
 static func shoot(g, c: Actor, m: Vector2, k: float) -> void:
-	if hooks.size() < 8: hooks.append({"p": m, "v": c.aim * 860, "l": 262.0, "by": c, "d": 80.0 * k, "r": null, "n": 0.0, "do": "fly"})
+	if hooks.size() < 8: hooks.append({"p": m, "v": c.aim * 860, "l": 262.0, "by": c, "d": 80.0 * k, "r": null, "n": 0.0, "do": "fly", "over": Signature.over(g, c)})
 static func heavy(r: Actor) -> bool: return r is Boss or r.elite or r.kind == "brute"
 static func step(g, dt: float) -> void:
 	for q in echoes.duplicate():
@@ -73,6 +73,7 @@ static func step(g, dt: float) -> void:
 static func fly(g, h: Dictionary, dt: float) -> void:
 	var a: Vector2 = h.p; var b: Vector2 = a + h.v * dt; var c: Actor = h.by; var got: Actor = null; var bd := 1e9
 	for r in g.rats:
+		if h.get("over", false) and r.nap > 0.3: continue
 		var big: bool = r is Boss; var at: Vector2 = r.position + Vector2(0, -40 if big else -12); var s: Vector2 = Geometry2D.get_closest_point_to_segment(at, a, b)
 		if s.distance_to(at) < (34.0 if big else r.radius + 7.0) and s.distance_to(a) < bd: bd = s.distance_to(a); got = r
 	if got == null:
@@ -84,6 +85,7 @@ static func fly(g, h: Dictionary, dt: float) -> void:
 	h.p = a.lerp(b, clampf(bd / maxf(a.distance_to(b), 1), 0, 1)); g.play("snap", -2); g.puff(h.p, 3, "smoke", 50, 0.6)
 	if g.core: Elements.apply(g, got, g.core, c, 1.0)
 	if not got.dead: g.hurt_rat(got, h.d * crit * (0.3 if front else 1.0), c, dir, 0)
+	Signature.lull(g, c, got)
 	if got.dead: Arsenal.night(c, crit); h.do = "home"; return
 	h.r = got
 	if Skill.on(c, "two") and not h.has("pair"): pair(g, c, h, got)
@@ -102,9 +104,9 @@ static func reel(g, h: Dictionary, dt: float) -> void:
 	if not alive(h.r): h.do = "home"; return
 	var c: Actor = h.by; var r: Actor = h.r; var way: Vector2 = c.position - r.position; var d := way.length()
 	h.p = r.position + Vector2(0, -12); r.stun = maxf(r.stun, 0.6)
-	if d < 32 or h.n <= 0 or g.traps.any(func(t): return is_same(t.v, r)) or Arsenal.own.any(func(t): return is_same(t.held, r)): h.do = "home"; return
+	if d < 32 or h.n <= 0 or g.traps.any(func(t): return is_same(t.v, r)) or Arsenal.own.any(func(t): return is_same(t.held, r)): h.do = "home"; Signature.let_go(h); return
 	var s := minf(640 * dt, d - 30); r.push = Vector2.ZERO; r.position += way / d * s; h.n -= s
-	if g.collide(r, false): h.do = "home"
+	if g.collide(r, false): h.do = "home"; Signature.let_go(h)
 ## a big one stays where it is, so you go
 static func zip(g, h: Dictionary, dt: float) -> void:
 	if not alive(h.r): h.do = "home"; return

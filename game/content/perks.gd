@@ -32,7 +32,7 @@ static func damage(g, r: Actor, dmg: float, src: Actor, trap: bool) -> float:
 	if m.look > 0 and "Second Look" in g.owned: dmg *= 1.5
 	if m.sharp > 0 and "Sharp Turn" in g.owned:
 		if m.sharp > 1: m.sharp = 0.1       # all pellets of this one shot
-		if not r is Boss: r.push += (r.position - src.position).normalized() * (45.0 if src.gun == "shotgun" else 220.0)
+		if not r is Boss: r.push += (r.position - src.position).normalized() * (45.0 if Arsenal.base(src.gun) == "shotgun" else 220.0)
 	if "Shared Prey" in g.owned:
 		var i := r.get_instance_id(); if not prey.has(i): prey[i] = {}
 		prey[i][src.get_instance_id()] = g.run_time
