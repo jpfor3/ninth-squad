@@ -29,6 +29,7 @@
 - Three bosses and five rats live only in the endless mode: `content/piper.gd`, `diver.gd`, `lamps.gd` and `recruits.gd`. `content/bosses.gd` says who waits where; runs saved before them keep their old bosses and waves (`edition` 0). Links: `#wave-20-piper`, `-diver`, `-lamps` (any boss works, wave 5, 10, 15 and so on), `#wave-12-digger`, `-umbrella`, `-drummer`, `-netter`, `-glider` (a small wave of only these). Bots take `--boss=diver`.
 - `./bake/bosses.sh "piper lamps" "1 2 3"` lets bots fight bosses and prints how often they win and how long it takes; `W=20` for a later wave. `./bake/tests.sh bosses` checks every attack of the new bosses and rats.
 - `python3 bake/pack_guests.py` draws them into `art/pack_guests.png` (`SHEET=1` for a page to look at); the drawings are in `concept/art/guests.py`.
+- "Play together" (up to four in one Wi-Fi, no server): `bake/test_meet.gd` checks the page in every state, `node bake/test_code.mjs` the codes with thousands of damaged and forged ones and the QR writer. After `./build.sh`, with `web/` on a server, `node bake/test_lines.mjs URL [pair eyes late text build blocked four long offline]` lets real Chrome processes meet by camera and tests delay, loss and sudden ends; `node bake/test_lines_webkit.mjs URL <folder with playwright>` does it between Chrome and WebKit.
 - `bake/test_save.gd` checks saving, wearing armour and that every gun, trap and cat can be unlocked. Copy it next to `project.godot` and run it with `./gd.sh --headless --script`.
 
 - Worn equipment: `python3 bake/pack_wear.py` writes it, `bake/wear_sheet.gd` draws contact sheets into `bake/new/` (`./gd.sh --headless --script bake/wear_sheet.gd -- kind=fight`, or `art`, `walk`, `guns`; also `cats=rook,ash sets=storm z=0.33 collar=1 name=x`), `./bake/tests.sh wear` checks it. Test links dress the cats: `#wave-9-rook-bulwark-storm`, first set for the leader, second for the partner.
@@ -56,6 +57,9 @@
 | `content/more.gd` | web only: picks up the second file with most of the music, see `shell.html` and the preset "More" |
 | `content/backup.gd` | the spare of the save file, the backup code and its page. New keys of `Save.fresh()` need a line in `value()` if ids or indexes are in them |
 | `page/` | web only: `offline.js` (stores the game for offline play), `sw.js` (service worker), `backup.js` (clipboard and text field), `finish.py` (last step of `build.sh`: puts them and the content hashes into `index.html`, writes `build.txt`) |
+| `content/link.gd` | the line between players: messages in order, who is there, away and gone. WebRTC in the browser, TCP for tests |
+| `content/meet.gd` | the page "Play together"; `hand_over()` gives a standing line to `content/team.gd`. |
+| `page/link.js`, `page/jsqr.js` | web only, loaded when "Play together" is opened: WebRTC, codes, QR writer, camera; and jsQR 1.4.0 (Apache 2.0), the reader for browsers without their own, such as Safari |
 | `content/orders.gd` | orders for the partner in a fight, and the habits of each cat in the station |
 | `content/feel.gd` | hit effects, slow motion, vibration and the danger sign; never changes a rule |
 | `content/rank.gd` | the ten ranks of the endless mode |

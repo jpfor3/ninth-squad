@@ -32,7 +32,7 @@ func words() -> void:
 func cards() -> void:
 	for v in [null, 5, "x", [], {}, {"xp": "a", "eq": 7, "skill": [1], "habit": {}, "slots": 3, "done": null}, {"xp": -5, "eq": {"head": {"set": "runner", "slot": "head", "rar": 99, "lvl": 999}}, "gun": "bfg", "skill": [9, null, "q"], "collar": 4, "bag": 1e9, "has": 1}]:
 		var c := Purse.tidy(v); t("a card from anywhere: %s" % str(v).left(30), c.xp >= 0 and c.xp <= 999999 and c.gun == "" and c.skill.all(func(x): return x >= -1 and x <= 1) and c.bag <= 40 and (c.eq.is_empty() or c.eq.head.rar <= 4 and c.eq.head.lvl <= 5))
-	var a := Purse.seats([seat(0, "rook"), seat(1, "rook"), {"hero": "dog"}, 5, seat(2, "ash"), seat(3, "flint"), seat(3, "vesper")]); t("each cat once, no strangers, no more than four", a.map(func(q): return q.hero) == ["rook", "ash"])
+	var a := Purse.seats([seat(0, "rook"), seat(1, "rook"), {"hero": "dog"}, 5, seat(2, "ash"), seat(3, "flint"), seat(3, "vesper")]); t("each cat once, no strangers, no more than four", a.map(func(q): return q.hero) == ["rook", "ash", "flint", "vesper"])
 	t("the same card twice stays the same", var_to_str(Purse.tidy(Purse.card("ash"))) == var_to_str(Purse.tidy(Purse.tidy(Purse.card("ash")))))
 func lobby() -> void:
 	Link.close(); Link.role = "host"; Lobby.me = "rook"; Team.args = {"build": "a"}; Team.enter(m); t("the host is there", Lobby.folk.size() == 1 and Lobby.folk[0].hero == "rook" and not Lobby.can_start())

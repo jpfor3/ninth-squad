@@ -36,14 +36,14 @@ const until=async(x,n=100)=>{for(let i=0;i<n;i++){if(await js(x))return true;awa
 const keys="caches.open('ninth-squad "+SUB+"').then(c=>c.keys()).then(k=>k.map(q=>q.url.split('/').pop()))";
 let r=await go();want('first visit starts',!r.bad&&r.build===B1,r.ms+' ms');want('everything is stored',await until('NSO.whole'));
 const n=log.filter(x=>x[1]===200).map(x=>x[0]);want('nothing is downloaded twice',new Set(n).size===n.length,r.log());want('music file reached the game',await js('nsMore')===1);
-let k=await js(keys);want('11 files in the store',k.length===11,k.join(' '));await sl(1500);await shot('1_first');
+let k=await js(keys);want('13 files in the store',k.length===13,k.join(' '));await sl(1500);await shot('1_first');
 await down();r=await go();want('server gone: starts',!r.bad&&r.build===B1,r.ms+' ms');want('music file too',await until('nsMore===1'));await sl(1500);await shot('2_no_server');want('no errors',errs.length===0,errs.join(' | ').slice(0,300));
 r=await go(home+'index.html');want('also as index.html',!r.bad);r=await go(home+'#wave-3');want('also with a test link',!r.bad);
 await S('Network.enable');await S('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:-1,uploadThroughput:-1});r=await go();want('flight mode: starts',!r.bad&&r.build===B1,r.ms+' ms');await S('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
-site=two;cut='index.pck';await up();r=await go();want('new version, half a download: says so',r.bad&&r.build===B2,r.ms+' ms');await shot('3_half');await sl(500);k=await js(keys);want('nothing half in the store',k.length===11&&!k.some(x=>x.includes(sha(two['index.pck']))));
+site=two;cut='index.pck';await up();r=await go();want('new version, half a download: says so',r.bad&&r.build===B2,r.ms+' ms');await shot('3_half');await sl(500);k=await js(keys);want('nothing half in the store',k.length===13&&!k.some(x=>x.includes(sha(two['index.pck']))));
 await down();r=await go();want('then without a server: the old version still starts',!r.bad&&r.build===B1,r.ms+' ms');
 cut='';await up();r=await go();want('update arrives at once',!r.bad&&r.build===B2,r.ms+' ms, '+r.log());want('only the changed file is loaded',!log.some(x=>x[0]==='index.wasm'||x[0]==='index.js'));want('update is stored',await until('NSO.whole'));
-k=await js(keys);want('old files are gone',k.length===11&&!k.some(x=>x.includes(sha(one['index.pck']))));
+k=await js(keys);want('old files are gone',k.length===13&&!k.some(x=>x.includes(sha(one['index.pck']))));
 slow=9000;r=await go();want('slow page: does not wait for it',!r.bad&&r.ms<6000,r.ms+' ms');slow=0;
 site=one;await sl(14000);want('new version is noticed while running',await until('NSO.isNew()',60));await sl(4000);await shot('4_new_version');want('and nothing reloads',await js('BUILD')===B2);
 r=await go();want('after a restart it is there',!r.bad&&r.build===B1);await until('NSO.whole');

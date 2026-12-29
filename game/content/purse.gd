@@ -13,11 +13,12 @@ static func card(h: String) -> Dictionary:
 	var d := Save.d; var has: bool = h in d.heroes
 	return {"has": has, "xp": d.xp.get(h, 0) if has else 0, "eq": d.eq.get(h, {}).duplicate(true) if has else {}, "gun": d.gun.get(h, "") if has else "", "own": has and h in d.own, "skill": d.skill.get(h, [-1, -1, -1]) if has else [-1, -1, -1], "collar": d.collar.get(h, "") if has else "",
 		"habit": d.habit.get(h, [1, 0]), "slots": d.slots.duplicate(), "spells": d.spells, "bag": d.bag, "done": MARKS.filter(func(k): return d.done.has(k))}
+static func yes(v) -> bool: return v is bool and v      # 1 == true is an error, and this comes over the wire
 static func tidy(v) -> Dictionary:      # nothing but what the game knows, whatever came over the wire
 	if not v is Dictionary: v = {}
 	var s: Array = v.get("skill") if v.get("skill") is Array and v.skill.size() == 3 else [-1, -1, -1]; var h: Array = v.get("habit") if v.get("habit") is Array and v.habit.size() == 2 else [1, 0]; var eq = Backup.worn(v.get("eq"))
-	return {"has": v.get("has") == true, "xp": Backup.whole(v.get("xp"), 0, 999999), "eq": eq if eq is Dictionary else {}, "gun": Backup.pick(v.get("gun"), Arsenal.GUNS.keys(), ""), "own": v.get("own") == true, "skill": s.map(func(x): return Backup.whole(x, -1, 1, -1)), "collar": Backup.pick(v.get("collar"), Gear.COLLARS.keys(), ""),
-		"habit": [Backup.whole(h[0], 0, 2, 1), Backup.whole(h[1], 0, 1)], "slots": Backup.ids(v.get("slots"), Save.SLOTS.keys()), "spells": v.get("spells") == true, "bag": Backup.whole(v.get("bag"), 0, 40), "done": Backup.ids(v.get("done"), MARKS)}
+	return {"has": Purse.yes(v.get("has")), "xp": Backup.whole(v.get("xp"), 0, 999999), "eq": eq if eq is Dictionary else {}, "gun": Backup.pick(v.get("gun"), Arsenal.GUNS.keys(), ""), "own": Purse.yes(v.get("own")), "skill": s.map(func(x): return Backup.whole(x, -1, 1, -1)), "collar": Backup.pick(v.get("collar"), Gear.COLLARS.keys(), ""),
+		"habit": [Backup.whole(h[0], 0, 2, 1), Backup.whole(h[1], 0, 1)], "slots": Backup.ids(v.get("slots"), Save.SLOTS.keys()), "spells": Purse.yes(v.get("spells")), "bag": Backup.whole(v.get("bag"), 0, 40), "done": Backup.ids(v.get("done"), MARKS)}
 ## what a cat wears, for its picture in the lobby: names of sets and of the collar
 static func look(v) -> Dictionary:
 	var l := {}; if not v is Dictionary: return l
@@ -30,12 +31,12 @@ static func worn(c: Dictionary) -> Dictionary:
 	return look(l)
 static func seats(a: Array) -> Array:
 	var out := []
-	for q in a.slice(0, Team.MOST):
-		if q is Dictionary and q.get("hero") is String and Save.HEROES.has(q.hero) and not out.any(func(o): return o.hero == q.hero): out.append({"slot": Backup.whole(q.get("slot"), -1, Team.MOST - 1, -1), "hero": q.hero, "card": tidy(q.get("card")), "bot": q.get("bot") == true})
+	for q in a.slice(0, 8):
+		if out.size() < Team.MOST and q is Dictionary and q.get("hero") is String and Save.HEROES.has(q.hero) and not out.any(func(o): return o.hero == q.hero): out.append({"slot": Backup.whole(q.get("slot"), -1, Team.MOST - 1, -1), "hero": q.hero, "card": tidy(q.get("card")), "bot": Purse.yes(q.get("bot"))})
 	return out
 static func wishes(v) -> Dictionary:      # test links and tests
 	if not v is Dictionary: return {}
-	return {"from": Backup.whole(v.get("from"), 0, 60), "boss": Backup.pick(v.get("boss"), Bosses.KINDS, ""), "event": Backup.pick(v.get("event"), Twist.EVENTS.keys() + ["elites", "none"], ""), "rat": Backup.pick(v.get("rat"), Recruits.KINDS.keys(), ""), "god": v.get("god") == true, "trap": Backup.pick(v.get("trap"), Arsenal.TRAPS.keys(), ""), "core": Backup.pick(v.get("core"), Elements.COL.keys(), ""), "spell": Backup.pick(v.get("spell"), Elements.COL.keys(), "")}
+	return {"from": Backup.whole(v.get("from"), 0, 60), "boss": Backup.pick(v.get("boss"), Bosses.KINDS, ""), "event": Backup.pick(v.get("event"), Twist.EVENTS.keys() + ["elites", "none"], ""), "rat": Backup.pick(v.get("rat"), Recruits.KINDS.keys(), ""), "god": Purse.yes(v.get("god")), "trap": Backup.pick(v.get("trap"), Arsenal.TRAPS.keys(), ""), "core": Backup.pick(v.get("core"), Elements.COL.keys(), ""), "spell": Backup.pick(v.get("spell"), Elements.COL.keys(), "")}
 ## one save made of all cards. Only "taught" and "show" stay the player's own: hints, and whether equipment is drawn
 static func shared(list: Array) -> Dictionary:
 	var d := Save.fresh(); d.heroes = []; d.taught = own.get("taught", []); d.show = own.get("show", 0); d.bag = 40; d.pair = list.slice(0, 2).map(func(q): return q.hero)

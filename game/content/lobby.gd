@@ -76,7 +76,7 @@ static func go() -> void:
 # ---------------------------------------------------------------- a guest
 static func folk_in(v) -> void:
 	if not v is Dictionary or not v.get("folk") is Array: return
-	folk = v.folk.filter(func(f): return f is Dictionary and f.get("slot") is int and f.get("hero") is String and Save.HEROES.has(f.hero) and f.get("level") is int).slice(0, Team.MOST); bots = Backup.whole(v.get("bots"), 0, 2); busy = v.get("busy") == true
+	folk = v.folk.filter(func(f): return f is Dictionary and f.get("slot") is int and f.get("hero") is String and Save.HEROES.has(f.hero) and f.get("level") is int).slice(0, Team.MOST); bots = Backup.whole(v.get("bots"), 0, 2); busy = Purse.yes(v.get("busy"))
 static func lost() -> void: said = "The line to the other phone is gone."; Link.close(); folk = []
 static func refused(s: String) -> void: said = s.left(120); Link.close(); folk = []
 static func pick(h: String) -> void:
@@ -86,7 +86,7 @@ static func pick(h: String) -> void:
 ## every frame on this page: a guest says hello until it is heard, and again while the others fight, that is how it gets back in
 static func frame(dt: float) -> void:
 	asked += dt; sorry = maxf(0, sorry - dt)
-	if Link.role == "guest" and asked > 1.0 and Link.open.has(0) and (folk.is_empty() or busy): asked = 0; Link.send(Team.pack(Team.HELLO, hello()), 0)
+	if Link.role == "guest" and asked > (3.0 if busy else 1.0) and Link.open.has(0) and (folk.is_empty() or busy): asked = 0; Link.send(Team.pack(Team.HELLO, hello()), 0)
 static func done() -> void: folk = folk if Link.role != "guest" else []; busy = false; tell()
 static func again() -> void:
 	Team.stage = "lobby"; Team.g.state = "team"; asked = 9; said = ""
@@ -101,11 +101,13 @@ static func draw(h) -> void:
 		Kit.act(h, Rect2(o + Vector2(12, 326 + more), Vector2(150, 46)), "home", "Leave", Team.leave.bind(g), "steel", 17); h.draw_set_transform(Vector2.ZERO); return
 	for i in Team.MOST:
 		var r := Rect2(o + Vector2(12 + i * 207, 56), Vector2(199, tall)); var f: Dictionary = folk[i] if i < folk.size() else {}; var bot := f.is_empty() and i < folk.size() + bots; var c := TeamHud.COL[i] as Color; var mid := r.position.x + 99
-		if f.is_empty() and not bot: Kit.well(h, r); h.label(h, r.get_center() + Vector2(0, 5), "Free place", 15, Kit.DIM, 1, false, h.semi); continue
+		if f.is_empty() and not bot:
+			Kit.well(h, r); h.label(h, r.get_center() + Vector2(0, -24 if can_add() and i == folk.size() + bots else 5), "Free place", 15, Kit.DIM, 1, false, h.semi); if can_add() and i == folk.size() + bots: Kit.act(h, Rect2(r.position + Vector2(24, tall / 2), Vector2(151, 44)), "friend", "Add a friend", Team.open_door, "steel", 17)
+			continue
 		Kit.plate(h, r, "card", 20); Kit.box(h, Rect2(r.position + Vector2(12, 12), Vector2(175, tall - 66)), Color(c, 0.3), Color(c, 0.06), Color("070b0c"))
 		if bot: h.label(h, Vector2(mid, r.position.y + tall * 0.4), "Bot", 22, Kit.SOFT, 1, false, h.stencil); h.label(h, Vector2(mid, r.end.y - 34), "Joins at the start", 14, Kit.SOFT, 1, false, h.semi); continue
 		Wear.portrait(h, f.hero, Vector2(mid, r.position.y + (tall - 42) / 2), 0.62 + more / 300, Color.WHITE, Purse.worn(f.cards.get(f.hero, {})) if f.has("cards") else Purse.look(f.get("look"))); h.label(h, Vector2(mid, r.end.y - 34), Save.HEROES[f.hero].name, 18, c, 1)
-		h.label(h, Vector2(mid, r.end.y - 16), ("Level %d" % f.level if f.own else "Lent, level 1") + (", you" if f.slot == slot else ", host" if f.slot == 0 else ", " + str(names[f.slot]).left(12) if names.has(f.slot) else ""), 13, Kit.BONE if f.slot == slot else Kit.SOFT, 1, false, h.semi)
+		h.label(h, Vector2(mid, r.end.y - 16), ("Level %d" % f.level if f.own else "Lent, level 1") + (", you" if f.slot == slot else ", host" if f.slot == 0 else ", " + str(names.get(f.slot, Link.who.get(f.slot, ""))).left(12) if names.has(f.slot) or Link.who.has(f.slot) else ""), 13, Kit.BONE if f.slot == slot else Kit.SOFT, 1, false, h.semi)
 		if f.slot == slot: Kit.frame(h, Rect2(r.position + Vector2(1, 1), r.size - Vector2(2, 6)), Kit.AMB, 2.6, 14)
 	Kit.head(h, o + Vector2(16, y), "Your cat", busy_text() if busy else said if said else "no cat is there twice"); var mine := who(slot); var own: Array = cards().keys(); var free := may(own, slot); var n := 0
 	for k in Save.HEROES:
@@ -117,6 +119,7 @@ static func draw(h) -> void:
 		Kit.big(h, o + Vector2(576, 323 + more), 256, "start", "Start", go, can_start())
 	else: h.label(h, q + Vector2(12, 45), "Endless waves, a boss every five", 13, Kit.SOFT, 0, false, h.semi); h.label(h, o + Vector2(704, 352 + more), "%s starts the fight" % Save.HEROES[folk[0].hero].name, 16, Kit.BONE, 1, false, h.semi)
 	Kit.act(h, Rect2(o + Vector2(12, 326 + more), Vector2(150, 46)), "home", "Leave", Team.leave.bind(g), "steel", 17); h.label(h, o + Vector2(176, 354 + more), "Everybody plays with their own cat and takes their own finds home.", 14, Kit.SOFT, 0, false, h.semi); h.draw_set_transform(Vector2.ZERO)
+static func can_add() -> bool: return Link.role == "host" and Link._srv == null and Link.open.size() < Link.MOST - 1
 static func busy_text() -> String: return "the others are fighting, you join when they pause or finish"
 # ---------------------------------------------------------------- after a run together
 static func over(h) -> void:

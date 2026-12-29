@@ -162,8 +162,15 @@ static func unbundle(b: PackedByteArray) -> Dictionary:
 	return q
 # ---------------------------------------------------------------- meeting
 ## the first line stands (or, for the host, may come any moment): from now on this page belongs to the players
+## again after every further friend, and while they fight: then only the page for meeting closes
 static func enter(gg) -> void:
-	g = gg; stage = "lobby"; on = false; why = ""; line = {}; g.state = "team"; g.paused = false; g.hud.fingers.clear(); Lobby.enter()
+	g = gg; if stage and Link.role: door(false); return
+	stage = "lobby"; on = false; why = ""; line = {}; g.state = "team"; g.paused = false; g.hud.fingers.clear(); Lobby.enter()
+## the host lets somebody in, a new friend or one who was away. A break waits meanwhile
+static func open_door() -> void:
+	if stage == "fight": pause_all(true)
+	Meet.more(g)
+static func door(_o: bool) -> void: if stage == "fight" and Link.role == "host" and hold: pause_all(false)
 ## for the page where players meet: who is called what, by slot
 static func gather(gg, names := {}) -> void: enter(gg); Lobby.names = names
 static func lobby(h) -> void: Lobby.draw(h)
@@ -191,7 +198,7 @@ static func frame(gg, dt: float) -> bool:
 		if Link.role == "guest": follow(dt)
 		else: lead(dt)
 		if stage == "fight": blend()
-	if drive and stage != "": TeamBot.frame(g, dt)
+	if args and stage != "": TeamBot.frame(g, dt)
 	return stage != ""
 static func take(m: Dictionary) -> void:
 	if Link.role == "guest": from_host(m)
@@ -336,7 +343,7 @@ static func play(b: Dictionary) -> void:
 	if tick % every == 0:
 		marks[tick] = state_mark(); marks.erase(tick - 600)
 		if every == 1 or args.has("dump"): texts[tick] = text(); texts.erase(tick - 60)
-		if args.has("trace") and tick % 30 == 0: print("MARK %d %d" % [tick, marks[tick]])
+		if args.has("trace") and tick % 30 == 0: TeamBot.mark()
 		if Link.role == "guest": var m := PackedByteArray(); m.resize(9); m[0] = MARK; m.encode_u32(1, tick); m.encode_u32(5, marks[tick]); Link.send(m, 0)
 	remember()
 static func act(i: int, k: String, a: int, b: int) -> void:
@@ -360,10 +367,10 @@ static func order(o: Dictionary) -> void:
 			if i < 0: return
 			seats[i].bot = o.do == "bot"; g.cats[i].bot = seats[i].bot
 			if stage == "fight" and i != mine: say("A bot takes over %s" % name_of(i) if seats[i].bot else "%s is back" % name_of(i))
-		"hold": hold = o.get("on") == true; g.paused = g.paused and not hold
+		"hold": hold = Purse.yes(o.get("on")); g.paused = g.paused and not hold
 		"end": g.left = true; g.lose()
 		"restore":
-			if o.get("bots") is Array: for k in mini(o.bots.size(), seats.size()): seats[k].bot = o.bots[k] == true
+			if o.get("bots") is Array: for k in mini(o.bots.size(), seats.size()): seats[k].bot = Purse.yes(o.bots[k])
 			begin(); Breaks.restore(g, o.get("snap"), false); say("Everybody is here again")
 		"again": begin(); Breaks.restore(g, o.get("snap"), true); say("Out of step. The wave starts again.", 4)
 # ---------------------------------------------------------------- comparing
@@ -420,4 +427,9 @@ static func pause_all(v: bool) -> void: if Link.role != "guest": orders.append({
 # ---------------------------------------------------------------- tests on this computer, see bake/team.sh
 static func arg(a: String) -> void:
 	if a.begins_with("--") and a.get_slice("=", 0) in ["--host", "--join", "--players", "--drive", "--trace", "--dump", "--every", "--hero", "--team", "--wave", "--boss", "--event", "--rat", "--until", "--kill", "--jitter", "--save", "--warm", "--seed", "--bots", "--sleep", "--back", "--spoil", "--god", "--say", "--build", "--key", "--gun", "--speed", "--fps", "--view", "--trap", "--core", "--spell", "--balance"]: args[a.get_slice("=", 0).substr(2)] = a.get_slice("=", 1) if "=" in a else "1"
-static func booted(gg) -> void: g = gg; if args.has("host") or args.has("join") or args.has("balance"): TeamBot.setup(gg)
+static func booted(gg) -> void:
+	g = gg
+	if OS.has_feature("web"):      # #team-drive=bot&seed=3&until=4&trace: pages in real browsers, see bake/test_lines.mjs
+		var s := str(JavaScriptBridge.eval("location.hash", true)); if s.begins_with("#team-"): for a in s.substr(6).split("&"): arg("--" + a)
+		if args: TeamBot.setup(gg)
+	if args.has("host") or args.has("join") or args.has("balance"): TeamBot.setup(gg)

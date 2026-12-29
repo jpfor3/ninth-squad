@@ -12,11 +12,11 @@ static var held: Array = []
 static var due := 0.0
 static var gone := -1.0
 static var over := 0.0
-static var shot_t := 0.0
+static var told := 0.0
 static func arg(k: String, or_else := "") -> String: return Team.args.get(k, or_else)
 static func setup(g) -> void:
 	Engine.time_scale = float(arg("speed", "1")); Engine.max_fps = int(arg("fps", "0")); if Team.args.has("view"): g.get_window().size = Vector2i(int(arg("view").get_slice("x", 0)), int(arg("view").get_slice("x", 1)))
-	Save.mute = true; rng.seed = hash([arg("seed", "1"), arg("host"), arg("join"), arg("hero"), "bot"]); Team.drive = arg("drive", "bot"); Team.every = int(arg("every", "30"))
+	Save.mute = true; rng.seed = hash([arg("seed", "1"), arg("host"), arg("join"), arg("hero"), "bot"]); Team.drive = arg("drive", "bot" if not OS.has_feature("web") else ""); Team.every = int(arg("every", "30"))
 	var k := int(arg("save", "2")); Save.d = Save.fresh(); if k: Story.pretend(mini(k, 4), 5)
 	Save.d.heroes = Save.HEROES.keys(); for h in Save.HEROES: Save.d.xp[h] = [0, 60 * 4, 60 * 25, 60 * 81, 60 * 81][k]; Save.d.skill[h] = [[-1, -1, -1], [0, 1, 0], [1, 0, 1], [0, 0, 0], [1, 1, 1]][k]; if k > 2: Save.d.own.append(h); Save.d.gun[h] = Arsenal.own_gun(h)
 	if k: var c: Array = Gear.COLLARS.keys(); var i := 0; for h in Save.HEROES: Save.d.collar[h] = c[(i * 2 + k) % c.size()]; i += 1; if not Save.d.eq.has(h): Save.d.eq[h] = {}; for s in Save.SLOTS: Save.d.eq[h][s] = {"set": Save.SETS.keys()[(i + k) % 8], "slot": s, "rar": mini(k, 4), "lvl": k}
@@ -25,16 +25,22 @@ static func setup(g) -> void:
 	if Team.args.has("warm"):      # this device has already played alone, in another street, with other rules
 		g.sim = true; g.sim_from = 13; Orders.habit = 2; Orders.always = "attack"; g.start_run("ash"); g.sim_from = 0; g.core = "storm"; for i in int(arg("warm")): if g.state == "play": g.step(0.021)
 		g.sim = false; Team.looks.randf(); g.sound_on = false; Feel.shaking = false
-	if Team.args.has("host") or Team.args.has("balance"): Team.want = {"from": int(arg("wave", "0")), "boss": arg("boss"), "event": arg("event"), "rat": arg("rat"), "god": Team.args.has("god"), "trap": arg("trap"), "core": arg("core"), "spell": arg("spell")}; if Team.args.has("host"): print("HOST ", Link.local_host(int(arg("host"))))
-	elif not Team.args.has("balance"): print("JOIN ", Link.local_join(int(arg("join"))))
-	Lobby.me = arg("hero", "rook"); Lobby.mykey = arg("key", arg("hero")); Team.enter(g)
+	if not Team.args.has("join"): Team.want = {"from": int(arg("wave", "0")), "boss": arg("boss"), "event": arg("event"), "rat": arg("rat"), "god": Team.args.has("god"), "trap": arg("trap"), "core": arg("core"), "spell": arg("spell")}; if Team.args.has("host"): print("HOST ", Link.local_host(int(arg("host"))))
+	else: print("JOIN ", Link.local_join(int(arg("join"))))
+	Lobby.me = arg("hero", "rook"); Lobby.mykey = arg("key", arg("hero")); if not OS.has_feature("web"): Team.enter(g)      # in a browser the players still have to meet
 static func slowly(box: Array) -> Array:      # late and uneven, but in order
 	var now := Time.get_ticks_msec() / 1000.0; var j := int(arg("jitter")) / 1000.0
 	for m in box: due = maxf(due, now + rng.randf() * j + (j * 6 if rng.randf() < 0.003 else 0.0)); held.append([due, m])
 	var o := []; while held and held[0][0] <= now: o.append(held.pop_front()[1])
 	return o
 # ---------------------------------------------------------------- each frame
+static func mark() -> void:
+	print("MARK %d %d" % [Team.tick, Team.marks[Team.tick]]); if OS.has_feature("web"): JavaScriptBridge.eval("(window.nsMarks=window.nsMarks||{})[%d]=%d" % [Team.tick, Team.marks[Team.tick]], true)
+static func tell(g, dt: float) -> void:      # for scripts that look at a page in a browser
+	told += dt; if told > 0.25: told = 0; JavaScriptBridge.eval("window.nsTeam=%s" % JSON.stringify({"stage": Team.stage, "folk": Lobby.folk.size(), "said": Lobby.said, "tick": Team.tick, "state": g.state, "wave": g.wave, "cleared": g.cleared, "bad": Team.stats.bad, "same": Team.stats.marks, "seats": Team.seats.map(func(q): return q.hero + ("-bot" if q.bot else "")), "deep": Team.deep, "why": Team.why, "hold": Team.hold}), true)
 static func frame(g, dt: float) -> void:
+	if OS.has_feature("web"): tell(g, dt)
+	if Team.drive == "": return
 	if gone > 0:
 		gone -= dt; if gone <= 0: print("BACK ", Link.local_join(int(arg("join")))); Team.enter(g)
 		return
@@ -50,7 +56,7 @@ static func frame(g, dt: float) -> void:
 			if Team.args.has("back") and Team.tick >= int(arg("back")): Team.args.erase("back"); print("LINE CUT at ", Team.tick); Link.close(); Link.role = "guest"; Link.inbox.append({"from": 0, "gone": true}); gone = 3.0; paid(g)
 			if Team.args.has("spoil") and Team.tick >= int(arg("spoil")): Team.args.erase("spoil"); Team.settle(); g.cats[0].hp -= 0.5; print("SPOILED at ", Team.tick)
 			if Link.role != "guest" and g.state in ["break", "street"] and g.wave >= int(arg("until", "5")) and not Team.closing and not Team.orders.any(func(o): return o.do == "end"): Team.orders.append({"do": "end"})
-		"after":
+		"after" when not OS.has_feature("web"):
 			over += dt; if over > 0.6: paid(g); g.get_tree().quit()
 static func paid(g) -> void:
 	print("END wave %d cleared %d t=%.0f kills=%d seats=%s marks=%d bad=%d why='%s' bank=%s stash=%d xp=%s" % [g.wave, g.cleared, g.run_time, g.kills, Team.seats.map(func(q): return q.hero + ("(bot)" if q.bot else "")), Team.stats.marks, Team.stats.bad, Team.why, Save.d.bank, Save.d.stash.size(), Station.xp])

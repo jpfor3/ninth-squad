@@ -212,6 +212,7 @@ func button(tex: String, name: String, p: Vector2, s: String, f: Callable, ink :
 func _draw() -> void:
 	hits.clear()
 	if size.x < size.y: draw_rect(full(), INK); portrait(); return
+	if Meet.on and Team.stage: Meet.draw(self); return
 	match g.state:
 		"title": Menus.title(self)
 		"home": Station.draw(self)

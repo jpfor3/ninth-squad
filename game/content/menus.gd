@@ -7,18 +7,19 @@ const AMB := Kit.AMB
 const INK := Kit.INK
 static func title(h) -> void:
 	if Backup.on: Backup.draw(h); return
+	if Meet.on: Meet.draw(h); return
 	var g = h.g; Kit.backdrop(h, 0.5); var x: float = h.size.x / 2; var o := Kit.origin(h); var t := o.y + Kit.room(h) * 0.4; var n := Story.next_up(); var all := Story.is_done(Story.CH.size() - 1, 5)
 	h.label(h, Vector2(x, t + 62), "Ninth Squad", 56, BONE, 1, true, h.stencil); h.label(h, Vector2(x, t + 85), "Armed cats, a drowned city, and something below it.", 16, SOFT, 1, true, h.semi); Kit.slide(h, "title")
 	# story, the larger card
-	var a := Vector2(x - 282, t + 98); Kit.plate(h, Rect2(a, Vector2(312, 258))); var v := Rect2(a + Vector2(14, 14), Vector2(284, 104)); h.draw_texture_rect_region(Station.street(n[0]), v, Rect2(300, 500, 2300, 842), Color(0.62, 0.67, 0.69)); Wear.portrait(h, Save.pair(false)[0], v.get_center() + Vector2(-70, 0), 0.6)
+	var a := Vector2(x - 388, t + 98); Kit.plate(h, Rect2(a, Vector2(312, 258))); var v := Rect2(a + Vector2(14, 14), Vector2(284, 104)); h.draw_texture_rect_region(Station.street(n[0]), v, Rect2(300, 500, 2300, 842), Color(0.62, 0.67, 0.69)); Wear.portrait(h, Save.pair(false)[0], v.get_center() + Vector2(-70, 0), 0.6)
 	var done := 0
 	for m in 6: if Story.is_done(n[0], m): done += 1
 	h.label(h, Vector2(v.end.x - 12, v.position.y + 34), "Chapter %d" % (n[0] + 1), 14, AMB, 2, true); h.label(h, Vector2(v.end.x - 12, v.position.y + 58), Story.CH[n[0]].title, 20, BONE, 2, true, h.stencil); h.label(h, Vector2(v.end.x - 12, v.position.y + 80), "%d of 6 done" % done, 14, SOFT, 2, true, h.semi); h.draw_rect(v, Color("070b0c"), false, 2)
 	h.label(h, a + Vector2(18, 144), "Story", 23, BONE, 0, false, h.stencil); h.para(a + Vector2(18, 163), ("All chapters are finished. There are side jobs left to do." if Jobs.LIST.keys().any(func(k): return Jobs.count(k) < 3) else "Everything is finished. Hard missions are open.") if all else "Next: %s. %s" % [Story.CH[n[0]].missions[n[1]].name, Story.CH[n[0]].missions[n[1]].goal], 14, 280, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	Kit.big(h, a + Vector2(18, 192), 276, "story", "Continue" if Save.d.done else "Begin", Drill.begin.bind(g) if Drill.first() else h.go.bind("story"))
 	# the Long Watch
-	var b := Vector2(x + 42, t + 98); Kit.plate(h, Rect2(b, Vector2(240, 258))); var w := Rect2(b + Vector2(14, 14), Vector2(212, 104)); Kit.well(h, w); var team := Save.pair(true); Wear.portrait(h, team[mini(1, team.size() - 1)], w.get_center(), 0.6)
-	h.label(h, b + Vector2(18, 144), "The Long Watch", 21, BONE, 0, false, h.stencil); h.para(b + Vector2(18, 163), "Endless waves with a boss every five." + (" Your run is saved." if Save.d.run else " Best run: %d waves." % g.best if g.best else ""), 14, 206, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2); Kit.act(h, Rect2(b + Vector2(18, 197), Vector2(204, 44)), "watch", "Stand watch", h.go.bind("watch"), "steel", 18)
+	var b := Vector2(x - 64, t + 98); Kit.plate(h, Rect2(b, Vector2(240, 258))); var w := Rect2(b + Vector2(14, 14), Vector2(212, 104)); Kit.well(h, w); var team := Save.pair(true); Wear.portrait(h, team[mini(1, team.size() - 1)], w.get_center(), 0.6)
+	h.label(h, b + Vector2(18, 144), "The Long Watch", 21, BONE, 0, false, h.stencil); h.para(b + Vector2(18, 163), "Endless waves with a boss every five." + (" Your run is saved." if Save.d.run else " Best run: %d waves." % g.best if g.best else ""), 14, 206, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2); Kit.act(h, Rect2(b + Vector2(18, 197), Vector2(204, 44)), "watch", "Stand watch", h.go.bind("watch"), "steel", 18); Meet.card(h, Vector2(x + 188, t + 98))
 	h.draw_set_transform(Vector2.ZERO); var tip := "Left thumb moves. Hold the gun to fire, drag it to aim. Tap the trap to set it, drag to throw." if h.touch else "WASD to move, mouse to shoot, Space to dash, E sets a trap, right mouse button throws it, F spell, Q ultimate."
 	h.draw_rect(Rect2(h.full().position.x, h.size.y - 24, h.full().size.x, 24), Color(INK, 0.92)); h.label(h, Vector2(x, h.size.y - 7), tip, 13, SOFT, 1, true, h.semi)
 	Switches.row(h, Vector2(12, 12), Vector2(38, 34), 6); Kit.act(h, Rect2(h.size.x - 98, 12, 86, 34), "drill", "Practice", Drill.begin.bind(g), "steel", 14, true, 6); Backup.button(h)
