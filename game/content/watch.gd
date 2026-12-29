@@ -70,6 +70,7 @@ static func fill(g) -> void:
 		for k in RatPack.KINDS:
 			var s: Dictionary = RatPack.KINDS[k]
 			if n >= s.wave: for i in clampi(int((n - s.wave + 1) * s.weight), 1, s.get("most", 6)): q.append(k); if runners > 6: q.erase("runner"); runners -= 1
+		Recruits.fill(g, q)
 		for e in [["fuse", "bomber", 5, 5], ["nest", "sniper", 3, 9], ["wall", "medic", 1, 1]]:
 			if on(g, e[0]): for i in e[2]: q.append(e[1])
 			if on(g, e[0]): for i in e[3]: q.erase("runner")

@@ -1,7 +1,7 @@
 class_name Sound
 ## Which music plays when. Every track is two loops of the same length: "base" always plays, "_drive" (the drums) gets louder with the rats.
 ## The music comes from bake/sound/music.mjs, the sounds from bake/sound/sfx.mjs.
-const LIST := ["pistols", "smg", "nailer", "sprayer", "railgun", "harpoon", "siren", "last_word", "eleven_days", "slow_sunday", "night_shift", "house_call", "number_nine", "cold_case", "hit", "crit", "warn", "boss_down", "train", "strike", "boss_in", "won", "lost", "flute", "flute_off"]
+const LIST := ["pistols", "smg", "nailer", "sprayer", "railgun", "harpoon", "siren", "last_word", "eleven_days", "slow_sunday", "night_shift", "house_call", "number_nine", "cold_case", "hit", "crit", "warn", "boss_down", "train", "strike", "boss_in", "won", "lost", "flute", "flute_off", "drum", "drum_roll"]
 const TUNED := ["won", "lost", "boss_in", "train", "flute"]      # always at their own pitch
 const STREET := ["street", "yard", "harbour", "citadel", "line"]
 const LOUD := -16.0

@@ -13,6 +13,12 @@ def pose(n, f, *box): PH[0] = None; add(n, *box, draw(f))
 # ---------------------------------------------------------------- bosses: <kind>_1 stands, _w0.. walk, others are poses
 box = (134, 146, 64, 138, .86, 84, 150)
 poses("piper", lambda: draw(G.piper), *box); pose("piper_play", lambda: G.piper("play"), 166, 146, 96, 138, .86, 84, 150); pose("piper_lost", lambda: G.piper("lost"), 156, 116, 88, 108, .86, 84, 150)
+# ---------------------------------------------------------------- rats
+import mobs2 as M2
+for k in ("drummer", "umbrella", "umbrella_shut", "glider"): setattr(M, k, getattr(G, k))
+M.netter = M2.netter
+for k, n, sc, w, h, ax, ay, ox in (("tunneler", "digger", .33, 66, 62, 32, 54, 78), ("drummer", "drummer", .35, 66, 66, 32, 59, 78), ("netter", "netter", .33, 68, 58, 28, 51, 74), ("glider", "glider", .36, 84, 66, 42, 58, 80), ("umbrella", "umbrella", .35, 72, 64, 40, 57, 82), ("umbrella_shut", "umbrella_shut", .35, 66, 64, 32, 57, 82)):
+    poses(n, rat(k), w, h, ax, ay, sc, ox, 148)
 # ---------------------------------------------------------------- one picture
 Z = 3; W = 1360; x = y = row = 0; man = {}; body = ""
 for n, w, h, ax, ay, c in sorted(S, key=lambda q: -q[2]):

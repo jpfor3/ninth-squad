@@ -21,7 +21,7 @@ func _process(_d) -> bool:
 	if n == 1: m = load("res://main.tscn").instantiate(); root.add_child(m)
 	if n < 4: return false
 	m.set_process(false); Save.mute = true; Twist.force = "none"; Story.pretend(3, 5)
-	lists(); streets(); piper()
+	lists(); streets(); piper(); recruits()
 	print("bosses: %d fine, %d failed" % [ok, bad]); quit(); return true
 func lists() -> void:
 	t("names", Watch.NAMES.size() == Bosses.KINDS.size())
@@ -57,3 +57,39 @@ func piper() -> void:
 	b = boss(5); b.pattern = 2; b.phase_t = 0; run(0.2); m.me.position = b.mid - Vector2.from_angle(b.open_at) * Vector2(40, 28); h = m.me.hp; run(2.5); t("the band is not", m.me.hp < h)
 	b = boss(5); t("careful when he walks", b.on_hurt(m, 100, false) == 100); b.pattern = 0; b.phase_t = 0; run(0.5); var r: Actor = b.band[0]; m.hurt_rat(b, b.grip_max * 0.9, m.me); t("still plays", b.state == "play"); m.hurt_rat(b, b.grip_max * 0.2, m.me); t("the tune breaks", b.state == "lost" and b.band.is_empty() and r.stun > 1); h = m.me.hp; run(1.5); t("and the march with it", m.me.hp == h); t("open", b.on_hurt(m, 100, false) == 160); run(3); t("he goes on", b.state != "lost")
 	b = boss(5); b.pattern = 0; b.phase_t = 0; run(0.5); r = b.band[2]; r.stun = 1.0; run(0.1); t("out of step", r not in b.band); m.hurt_rat(b, 1e9, m.me); t("falls", m.boss == null and m.rats.is_empty())
+
+func count(ed: int, w: int, sd: int) -> Dictionary:
+	m.queue.clear(); m.edition = ed; m.wave = w; m.run_seed = sd; m.street.rule = ""; Watch.fill(m); var c := {}; for k in m.queue: c[k] = c.get(k, 0) + 1
+	c["all"] = m.total; m.queue.clear(); return c
+func bullet(from: Vector2, to: Vector2, k := "pellet") -> void: m.bullets.append({"p": from + Vector2(0, -14), "v": (to - from).normalized() * 560, "l": 300.0, "d": 20.0, "by": m.me, "k": k, "o": from, "crit": 1.0})
+func lose() -> float: var d: float = m.me.max_hp - m.me.hp; m.me.hp = m.me.max_hp; return d
+func recruits() -> void:
+	go()
+	for k in Recruits.KINDS:
+		t("page for rat " + k, Book.RATS.any(func(p): return p[0] == k and Art.man.has(p[2]))); t("meeting " + k, Recruits.MEET.has(k)); t("walk of " + k, Art.man.has(k + "_w5")); t("only here " + k, not RatPack.KINDS.has(k))
+		for w in [6, 7, 8, 11, 14, 17, 21, 26, 31]: t("%s in wave %d" % [k, w], (count(1, w, 5).get(k, 0) > 0) == (w >= Recruits.KINDS[k].wave)); t("not in older runs", count(0, w, 5).get(k, 0) == 0)
+	for w in [9, 16, 26]: t("as many rats in wave %d" % w, count(1, w, 3).all <= count(0, w, 3).all)
+	# digger
+	go(); var me: Actor = m.me; me.aim = Vector2.RIGHT; var r := rat("digger", Vector2(960, 520)); r.t = 0; run(0.8); t("digs in", r.state == "under"); var h := r.hp; m.hurt_rat(r, 500, me); t("nothing reaches him", r.hp == h); t("no target", m.lock(me) == Vector2.ZERO)
+	for i in 300: if r.state != "mark": run(0.02)
+	t("cracks behind you", r.state == "mark" and r.position.x < me.position.x); t("known danger", Feel.danger(m, r.position)); lose(); run(1.0); t("comes up", r.state == "open" and lose() > 5); h = r.hp; m.hurt_rat(r, 100, me); t("open when he is up", h - r.hp >= 149); r.t = 0; run(0.1); me.position += Vector2(-120, 0); r.t = 0; run(0.8)
+	t("under again", Recruits.under(r)); m.trap_kind = "snap"; h = r.hp; m.hurt_rat(r, 30, me, Vector2.ZERO, 0, true); t("a trap pulls him out", not Recruits.under(r) and r.hp < h)
+	go(); r = rat("digger", Vector2(960, 520)); r.t = 0; run(0.8); for i in 300: if r.state != "mark": run(0.02)
+	m.me.position += Vector2(120, 0); lose(); run(1.0); t("a step aside is enough", lose() == 0)
+	# umbrella
+	go(); me = m.me; me.position = Vector2(800, 520); r = rat("umbrella", Vector2(900, 520)); r.speed = 0; r.thick = true; r.revive = 5; r.aim = Vector2.LEFT; h = r.hp; bullet(me.position, r.position); lose(); run(0.6); t("shots come back", r.hp == h and lose() > 0); t("auto aim waits", m.lock(me) == Vector2.ZERO)
+	bullet(me.position, r.position, "rocket"); run(0.6); t("rockets too", r.hp == h and lose() > 0); r.aim = Vector2.RIGHT; bullet(me.position, r.position); run(0.25); t("not from behind", r.hp < h); r.aim = Vector2.LEFT; h = r.hp; m.hurt_rat(r, 100, me, Vector2.RIGHT); t("other weapons hardly", h - r.hp < 25); h = r.hp; r.thick = false; bullet(me.position, r.position); run(0.25); t("shut", r.hp < h and m.lock(me) != Vector2.ZERO)
+	# drummer
+	go(); r = rat("drummer", Vector2(1000, 520)); r.speed = 0; var a := rat("runner", Vector2(1040, 560)); var far := rat("runner", Vector2(1300, 560)); r.t = 0; run(0.3); t("rolls", r.state == "roll"); run(0.8); t("they sprint", Recruits.pace(a) > 1.5 and Recruits.pace(far) == 1.0); run(1.6); t("and stop", Recruits.pace(a) == 1.0)
+	r.t = 0; run(0.3); m.hurt_rat(r, 1, m.me); run(1.0); t("one hit stops the beat", Recruits.pace(a) == 1.0 and r.state == ""); run(0.5); t("silent for a while", r.state == "")
+	# netter
+	go(); run(0.1); me = m.me; r = rat("netter", Vector2(960, 520)); r.speed = 0; r.t = 0; run(0.1); t("a net flies", Recruits.nets.size() == 1 and Feel.danger(m, me.position)); r.t = 99; run(1.0); t("holds", Recruits.grip(me) == 0.0); me.dash_cd = 0; m.dash(me, Vector2.LEFT); run(0.1); t("a dash frees", Recruits.grip(me) == 1.0)
+	run(0.5); me.position = Vector2(800, 520); r.t = 0; run(0.1); r.t = 99; run(1.0); t("holds again", Recruits.held.has(me)); run(1.3); t("lets go", not Recruits.held.has(me)); r.t = 0; run(0.1); r.t = 99; me.position += Vector2(-90, 0); run(1.1); t("a step out of the circle", not Recruits.held.has(me))
+	# glider
+	go(); me = m.me; r = rat("glider", Vector2(960, 520)); r.t = 0; r.ammo = 0
+	for i in 200: if Recruits.loads.is_empty(): run(0.02)
+	t("drops a load", Recruits.loads.size() == 1 and Feel.danger(m, me.position)); lose(); run(1.0); t("it hurts", lose() > 5); r.ammo = 0; r.t = 5; r.position = Vector2(1000, 520); r.speed = 0; r.vel = Vector2.ZERO; a = rat("runner", Vector2(1010, 540)); a.speed = 0; a.stun = 5; h = a.hp
+	bullet(me.position, r.position + Vector2(0, -Recruits.HIGH)); r.hp = 1; r.stun = 1; for i in 20: if not r.dead: run(0.02)
+	t("shot down", r.dead); lose(); run(0.6); t("his load falls on the others", a.hp < h and lose() == 0)
+	go(); r = rat("glider", m.rects[0].get_center() + Vector2(-m.rects[0].size.x / 2 - 40, 0)); r.aim = Vector2.RIGHT; r.ammo = 1; var inn := false; for i in 80: run(0.02); inn = inn or m.in_wall(r.position)
+	t("flies over walls", inn)

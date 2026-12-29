@@ -29,6 +29,8 @@ const S = {
   // the bosses that came later
   flute: () => sum(...[[74, 0, .16], [77, .17, .1], [79, .28, .1], [81, .39, .34], [79, .75, .1], [81, .86, .4]].map(([m, t, l]) => [blow(hz(m), l), .5, t])),
   flute_off: () => sum([voice(1180, .1, { w: 'sine', a: .01, s: .9, r: .1, slide: 9, noise: .3, cut: 5000 }), .5], [voice(620, .4, { w: 'tri', a: .01, d: .1, s: .5, r: .25, slide: 14, noise: .4, cut: 2600 }), .5, .1], [ring(.3, [980, 1610, 2570], 16, .2), .5, .34], [ring(.2, [1040, 1720], 26, .2), .3, .5]),
+  drum: () => sum([sweep(.32, 190, 62, 26, { n: .25, cut: .3, dec: 11, dr: 2 }), 1], [hiss(.05, 70, .5), .4], [sweep(.2, 210, 80, 26, { n: .2, cut: .3, dec: 16 }), .6, .13]),
+  drum_roll: () => sum(...Array.from({ length: 11 }, (_, i) => [sweep(.07, 260, 150, 50, { n: .5, cut: .5, dec: 45 }), .25 + .06 * i, i * .075])),
   // moments
   train: () => { const d = 2.3, w = voice(311, 1.1, { w: 'square', det: [0, 386, 702], a: .06, s: .9, r: .5, cut: 1500, env: 400 }); return sum([w, .3], [w, .16, .28], [hiss(d, .5, .04, { lp: .16, a: 1.2 }), 1.5], ...Array.from({ length: 11 }, (_, i) => [clank(.42), .12 + .025 * i, .5 + i * .15 + (i % 2) * .04])) },
   strike: () => sum([hiss(.05, 90, .4), .9], [sweep(.22, 900, 95, 45, { dec: 14, dr: 1.4 }), .8], [ring(.3, [1650, 2480], 18), .16]),

@@ -11,7 +11,12 @@ const RATS := [
 	["brute", "Brute", "brute_1", 40, "Lure him into a wall and he is dazed.", "He carried a wagon wheel for eleven days, because the wagon still had people in it."],
 	["medic", "Medic", "medic_1", 40, "He heals the others. Beat him first.", "Sable knows the knots of his bandages. They learned from the same book."],
 	["sparker", "Sparker", "sparker_1", 30, "Dash through his current to cut the link.", "The coil on his back once lit a platform. He still hums the station song."],
-	["sniper", "Sniper", "sniper_1", 40, "When the red line stops moving, step aside.", "Vesper left a shell on his roof. The next night there was one on ours."]]
+	["sniper", "Sniper", "sniper_1", 40, "When the red line stops moving, step aside.", "Vesper left a shell on his roof. The next night there was one on ours."],
+	["digger", "Digger", "digger_1", 40, "Leave the cracked ground. When he is up, he needs a moment.", "He dug for nine days towards a knocking. Eleven came out. He still listens at walls."],
+	["umbrella", "Umbrella", "umbrella_1", 40, "Go around his umbrella, or wait until it shuts.", "It never rains down there. It drips. He holds it over whoever walks beside him."],
+	["drummer", "Drummer", "drummer_1", 30, "One hit and he loses the beat.", "In the tunnels nobody sees the one in front. So he drums, and nobody gets lost."],
+	["netter", "Netter", "netter_1", 40, "Leave the circle. Caught anyway: dash.", "The same net hung under the bridge while the children crossed."],
+	["glider", "Glider", "glider_1", 40, "Shoot him down over the others.", "Sewn from tents. He was the first to see that there is still a sky."]]
 const ELITES := [
 	["plate", "Plated elite", "trooper_1", 15, "A trap breaks his plate at once.", "The plate is a street sign. It says: evacuation route."],
 	["split", "Splitter", "runner_1", 15, "Three runners follow. Keep some room.", "Three in one coat. It is warmer, and only one of them has to be brave."],
