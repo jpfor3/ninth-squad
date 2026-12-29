@@ -228,10 +228,10 @@ static func from_host(m: Dictionary) -> void:
 		DUMP: if b.size() >= 5: dump(b.decode_u32(1))
 # ---------------------------------------------------------------- the start
 ## host only: everybody begins with the same letter
-static func call_start(list: Array) -> void:
+static func call_start(list: Array, s := randi()) -> void:
 	acks.clear(); got.clear(); press.clear(); off.clear(); back.clear(); orders.clear(); marks.clear(); stuck = 0; told = -1; mended = 0; mend_at = -1
 	for q in list: if q.slot > 0: acks[q.slot] = 0
-	var v := letter(list, randi(), 0); Link.send(pack(START, v)); start(v)
+	var v := letter(list, s, 0); Link.send(pack(START, v)); start(v)
 static func letter(list: Array, s: int, t: int) -> Dictionary: return {"seats": list.map(func(q): return {"slot": q.slot, "hero": q.hero, "card": q.card, "bot": q.bot}), "seed": s, "tick": t, "want": want}
 static func start(v) -> void:
 	if not v is Dictionary or not v.get("seats") is Array or not v.get("seed") is int or not v.get("tick") is int: return
@@ -419,5 +419,5 @@ static func quit(gg) -> void:      # the button "End the run"
 static func pause_all(v: bool) -> void: if Link.role != "guest": orders.append({"do": "hold", "on": v})
 # ---------------------------------------------------------------- tests on this computer, see bake/team.sh
 static func arg(a: String) -> void:
-	if a.begins_with("--") and a.get_slice("=", 0) in ["--host", "--join", "--players", "--drive", "--trace", "--dump", "--every", "--hero", "--team", "--wave", "--boss", "--event", "--rat", "--until", "--kill", "--jitter", "--save", "--warm", "--seed", "--bots", "--sleep", "--back", "--spoil", "--god", "--say", "--build", "--key", "--gun", "--speed", "--fps", "--view", "--trap", "--core", "--spell"]: args[a.get_slice("=", 0).substr(2)] = a.get_slice("=", 1) if "=" in a else "1"
-static func booted(gg) -> void: g = gg; if args.has("host") or args.has("join"): TeamBot.setup(gg)
+	if a.begins_with("--") and a.get_slice("=", 0) in ["--host", "--join", "--players", "--drive", "--trace", "--dump", "--every", "--hero", "--team", "--wave", "--boss", "--event", "--rat", "--until", "--kill", "--jitter", "--save", "--warm", "--seed", "--bots", "--sleep", "--back", "--spoil", "--god", "--say", "--build", "--key", "--gun", "--speed", "--fps", "--view", "--trap", "--core", "--spell", "--balance"]: args[a.get_slice("=", 0).substr(2)] = a.get_slice("=", 1) if "=" in a else "1"
+static func booted(gg) -> void: g = gg; if args.has("host") or args.has("join") or args.has("balance"): TeamBot.setup(gg)

@@ -25,8 +25,8 @@ static func setup(g) -> void:
 	if Team.args.has("warm"):      # this device has already played alone, in another street, with other rules
 		g.sim = true; g.sim_from = 13; Orders.habit = 2; Orders.always = "attack"; g.start_run("ash"); g.sim_from = 0; g.core = "storm"; for i in int(arg("warm")): if g.state == "play": g.step(0.021)
 		g.sim = false; Team.looks.randf(); g.sound_on = false; Feel.shaking = false
-	if Team.args.has("host"): Team.want = {"from": int(arg("wave", "0")), "boss": arg("boss"), "event": arg("event"), "rat": arg("rat"), "god": Team.args.has("god"), "trap": arg("trap"), "core": arg("core"), "spell": arg("spell")}; print("HOST ", Link.local_host(int(arg("host"))))
-	else: print("JOIN ", Link.local_join(int(arg("join"))))
+	if Team.args.has("host") or Team.args.has("balance"): Team.want = {"from": int(arg("wave", "0")), "boss": arg("boss"), "event": arg("event"), "rat": arg("rat"), "god": Team.args.has("god"), "trap": arg("trap"), "core": arg("core"), "spell": arg("spell")}; if Team.args.has("host"): print("HOST ", Link.local_host(int(arg("host"))))
+	elif not Team.args.has("balance"): print("JOIN ", Link.local_join(int(arg("join"))))
 	Lobby.me = arg("hero", "rook"); Lobby.mykey = arg("key", arg("hero")); Team.enter(g)
 static func slowly(box: Array) -> Array:      # late and uneven, but in order
 	var now := Time.get_ticks_msec() / 1000.0; var j := int(arg("jitter")) / 1000.0
@@ -39,6 +39,9 @@ static func frame(g, dt: float) -> void:
 		gone -= dt; if gone <= 0: print("BACK ", Link.local_join(int(arg("join")))); Team.enter(g)
 		return
 	match Team.stage:
+		"lobby" when Team.args.has("balance"):      # nobody on the line, one driven cat and the game's own bots: how far do so many cats come
+			var h: Array = Save.HEROES.keys(); var a := int(arg("seed", "1")); var n := int(arg("balance")); var list := []; for i in n: var k: String = h[(a + i * (2 if a % 2 else 3)) % 7]; list.append({"slot": 0 if i == 0 else -1, "hero": k, "card": Purse.tidy(Purse.card(k)), "bot": i > 0})
+			Team.call_start(list, a)
 		"lobby": if Link.role == "host" and Lobby.folk.size() >= int(arg("players", "2")) and Lobby.can_start(): Lobby.bots = int(arg("bots", "0")); Lobby.go()
 		"fight":
 			if g.state != "play": pause(g, dt)
@@ -46,7 +49,7 @@ static func frame(g, dt: float) -> void:
 			if Team.args.has("sleep") and Team.tick >= int(arg("sleep").get_slice(":", 0)): var s := int(arg("sleep").get_slice(":", 1)); Team.args.erase("sleep"); print("SLEEPS at %d for %d s" % [Team.tick, s]); OS.delay_msec(s * 1000); print("AWAKE")
 			if Team.args.has("back") and Team.tick >= int(arg("back")): Team.args.erase("back"); print("LINE CUT at ", Team.tick); Link.close(); Link.role = "guest"; Link.inbox.append({"from": 0, "gone": true}); gone = 3.0; paid(g)
 			if Team.args.has("spoil") and Team.tick >= int(arg("spoil")): Team.args.erase("spoil"); Team.settle(); g.cats[0].hp -= 0.5; print("SPOILED at ", Team.tick)
-			if Link.role == "host" and g.state in ["break", "street"] and g.wave >= int(arg("until", "5")) and not Team.closing and not Team.orders.any(func(o): return o.do == "end"): Team.orders.append({"do": "end"})
+			if Link.role != "guest" and g.state in ["break", "street"] and g.wave >= int(arg("until", "5")) and not Team.closing and not Team.orders.any(func(o): return o.do == "end"): Team.orders.append({"do": "end"})
 		"after":
 			over += dt; if over > 0.6: paid(g); g.get_tree().quit()
 static func paid(g) -> void:
