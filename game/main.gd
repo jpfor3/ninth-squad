@@ -150,6 +150,7 @@ func _ready() -> void:
 		for k in Twist.EVENTS.keys() + ["elites"]: if k in h: Twist.force = k      # #wave-8-shells
 		for k in Recruits.KINDS: if k in h: Recruits.want = k      # #wave-12-digger
 		for k in Bosses.KINDS: if k in h: Bosses.want = k      # #wave-20-piper
+		Wear.want = h.filter(func(k): return Save.SETS.has(k))      # #wave-9-rook-bulwark
 		if h.size() > 2 and h[0] in ["mission", "station", "result"] and h[1].is_valid_int() and h[2].is_valid_int():      # #mission-2-3, #station-3-1 with everything before it finished, never saved
 			Save.mute = true; Story.pretend(clampi(int(h[1]), 1, Story.CH.size()) - 1, clampi(int(h[2]), 1, 6) - 1); sim_with = PackedStringArray(h.slice(3)); give()
 			if h[0] != "station": Station.ch = clampi(int(h[1]), 1, Story.CH.size()) - 1; Station.mi = clampi(int(h[2]), 1, 6) - 1; Story.begin(self, clampi(int(h[1]), 1, Story.CH.size()) - 1, clampi(int(h[2]), 1, 6) - 1)
@@ -379,7 +380,7 @@ func take(k: String) -> void:
 	crate.erase(k); play("reload"); Watch.keep(self)
 func arm(c: Actor, gun: String) -> void:
 	gun = Arsenal.fit(c.kind, gun); c.gun = gun; c.mag = Save.mag(c); c.ammo = c.mag; c.reload = 0
-	var n: String = Arsenal.GUNS[gun].get("art", ""); if n: Art.put(c.arm, n)
+	var n: String = Arsenal.GUNS[gun].get("art", ""); if n: Wear.hold(c, n)
 func lose() -> void:
 	state = "over"; if Story.now.is_empty() and mode == "" and not Team.on: best = maxi(best, wave - 1)
 	if sim and Story.now: print("LOST mission %s after %.0fs, kills %d, share %.2f" % [Story.now.id, run_time, kills, Story.share(self)])
@@ -660,7 +661,7 @@ func fire(c: Actor) -> void:
 	if c.ammo <= 0: start_reload(c)
 func start_reload(c: Actor) -> void:
 	if Team.asks("reload"): return
-	if c.reload <= 0 and c.ammo < c.mag: c.reload = Arsenal.GUNS[c.gun].reload * (1 - minf(0.5, c.st.get("reload", 0.0))); if c == me: play("reload")
+	if c.reload <= 0 and c.ammo < c.mag: c.reload = Arsenal.GUNS[c.gun].reload * (1 - minf(0.5, c.st.get("reload", 0.0))) / Skill.buzz(c); if c == me: play("reload")
 func dash(c: Actor, d: Vector2) -> void:
 	if Team.asks("dash", d): return
 	if c.down or c.dash_cd > 0: return
@@ -669,7 +670,7 @@ func dash(c: Actor, d: Vector2) -> void:
 	if d == Vector2.ZERO: d = -c.aim if c.bot else c.aim
 	c.dash_dir = d.normalized(); c.dash_t = 0.17; c.dash_cd = 1.7 * (1.5 if Watch.on(self, "thin") else 1.0) * (0.7 if "runner" in c.st.get("two", []) else 1.0) * (0.8 if Gear.has(c, "clock") else 1.0); c.safe = maxf(c.safe, 0.2 + (0.5 if "Landing Feet" in owned else 0.0)); c.dash_hit = {}; play("dash"); puff(c.position, 4, "smoke", 40); Gear.swap(self, c)
 	if "runner" in c.st.get("four", []):
-		var b := Actor.new().setup(c.kind, 70, 0, 9); b.position = c.position; b.t = 2.5; b.modulate = Color(0.6, 1, 0.95, 0.55); world.add_child(b); decoys.append(b)
+		var b := Actor.new().setup(c.kind, 70, 0, 9); b.position = c.position; b.t = 2.5; b.modulate = Color(0.6, 1, 0.95, 0.55); b.look = c.look; b.skin = c.skin; world.add_child(b); decoys.append(b)
 	if "Exit Plan" in owned: set_trap(c, c.position, false, true)
 func ultimate(c: Actor) -> void:
 	if Team.asks("ult"): return

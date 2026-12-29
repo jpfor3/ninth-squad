@@ -3,7 +3,7 @@ class_name Save
 const HEROES := {
 	"rook": {"name": "Rook", "role": "Leader", "gun": "shotgun", "hp": 110.0, "speed": 126.0, "passive": "Rats killed at close range drop more scrap.", "ult": "Hold the Line", "ult_text": "Nobody can be hurt for four seconds."},
 	"boulder": {"name": "Boulder", "role": "Tank", "gun": "launcher", "hp": 145.0, "speed": 112.0, "passive": "Standing still builds a shield.", "ult": "Bunker", "ult_text": "A wall that rats attack first."},
-	"sonjimon": {"name": "Sonjimon", "role": "Drifter", "gun": "harpoon", "hp": 115.0, "speed": 118.0, "passive": "Rats near her are 25% slower.", "ult": "Take It Easy", "ult_text": "Rats around her nap for four seconds."},
+	"sonjimon": {"name": "Sonjimon", "role": "Drifter", "gun": "harpoon", "hp": 115.0, "speed": 142.0, "passive": "ADHD superpower: rats slower, she's faster.", "ult": "Take It Easy", "ult_text": "Rats around her nap for four seconds."},
 	"ash": {"name": "Ash", "role": "Attacker", "gun": "smg", "hp": 95.0, "speed": 134.0, "passive": "Fires faster the more rats are near.", "ult": "Overclock", "ult_text": "Five seconds of fast fire without reloading."},
 	"sable": {"name": "Sable", "role": "Medic", "gun": "sprayer", "hp": 105.0, "speed": 120.0, "passive": "The squad heals slowly.", "ult": "Second Wind", "ult_text": "Brings back the fallen and heals everyone."},
 	"flint": {"name": "Flint", "role": "Engineer", "gun": "pistols", "hp": 110.0, "speed": 122.0, "passive": "Traps come back twice as fast.", "ult": "Scrapstorm", "ult_text": "A ring of eight mousetraps."},
@@ -33,7 +33,7 @@ static var d := {}
 static var mute := false      # simulations never write
 static func fresh() -> Dictionary:
 	return {"done": {}, "heroes": ["rook"], "guns": ["shotgun"], "traps": ["snap"], "els": [], "slots": [], "spells": false, "bag": 0, "hard": false, "xp": {}, "eq": {}, "gun": {}, "trap": "snap", "core": "", "spell": "",
-		"stash": [], "bank": {"scrap": 0, "leather": 0, "powder": 0, "plate": 0}, "pair": ["rook", "boulder"], "taught": [], "stock": {}, "collars": [], "collar": {}, "run": {}, "marks": {}, "rank": 1, "at": 1, "book": {}, "found": {}, "paid": [], "skill": {}, "own": [], "rooms": {}, "habit": {}, "team": {}}
+		"stash": [], "bank": {"scrap": 0, "leather": 0, "powder": 0, "plate": 0}, "pair": ["rook", "boulder"], "taught": [], "stock": {}, "collars": [], "collar": {}, "run": {}, "marks": {}, "rank": 1, "at": 1, "book": {}, "found": {}, "paid": [], "skill": {}, "own": [], "rooms": {}, "habit": {}, "show": 0, "team": {}}
 static func open(cf: ConfigFile) -> void:
 	d = fresh(); var s: Dictionary = cf.get_value("story", "data", {})
 	for k in s: if d.has(k) and typeof(s[k]) == typeof(d[k]): d[k] = s[k]
@@ -71,7 +71,7 @@ static func build(h: String) -> Actor:
 	c.st = s; c.gun = gun(h); c.mag = mag(c); c.ammo = c.mag; c.add_gun()
 	var n: String = Arsenal.GUNS[c.gun].get("art", "")
 	if n: Art.put(c.arm, n)
-	Rooms.fit(c); return c
+	Rooms.fit(c); c.look = Wear.of(h); Wear.dress(c); return c
 static func mag(c: Actor) -> int: return int(ceil(Arsenal.GUNS[c.gun].mag * (1 + c.st.get("mag", 0.0))))
 ## the bonus of a piece in words, with its quality counted in
 static func bonus(it: Dictionary) -> String:

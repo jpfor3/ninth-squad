@@ -47,7 +47,11 @@ static func power(g, c: Actor) -> float:
 const TIGHT := 220.0
 const EACH := 0.05
 const MOST := 0.5
-static func pace(g, c: Actor) -> float: return 1.0 if c.kind != "ash" else 1.1 + minf(MOST, EACH * g.rats_in(c.position, TIGHT))
+const BUZZ := 1.75      # Sonjimon's ADHD superpower: always fires and reloads this much faster (her walking speed is in Save.HEROES, the slow rats in calm())
+static func buzz(c: Actor) -> float: return BUZZ if c.kind == "sonjimon" else 1.0
+static func pace(g, c: Actor) -> float:
+	if c.kind == "sonjimon": return BUZZ
+	return 1.0 if c.kind != "ash" else 1.1 + minf(MOST, EACH * g.rats_in(c.position, TIGHT))
 const HEAL := 3.0       # Vesper: health for every kill, traps do not count
 static func damage(g, r: Actor, dmg: float, src, trap: bool) -> float:
 	if r.nap > 0 and g.cats.any(func(a): return on(a, "dream")): dmg *= 1.4

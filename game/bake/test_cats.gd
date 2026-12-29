@@ -20,4 +20,7 @@ func run() -> void:
 	want("no healing for ash", shoot.call(a, false) == 40)
 	ash.kind = "vesper"; want("a kill heals vesper", shoot.call(b, false) == 40 + Skill.HEAL); want("a trap does not", shoot.call(far, true) == 40)
 	ash.hp = ash.max_hp - 1; g.hurt_rat(g.rats[-1], 9999, ash); want("never above full", ash.hp == ash.max_hp)
+	ash.kind = "sonjimon"; want("sonjimon always fires faster", Skill.pace(g, ash) == Skill.BUZZ and Skill.BUZZ > 1.2)
+	ash.ammo = 0; ash.reload = 0; g.start_reload(ash); var quick := ash.reload; ash.kind = "rook"; ash.reload = 0; g.start_reload(ash); want("and reloads faster", is_equal_approx(quick * Skill.BUZZ, ash.reload))
+	want("and is the fastest cat", Save.HEROES.keys().all(func(h): return h == "sonjimon" or Save.HEROES[h].speed < Save.HEROES.sonjimon.speed))
 	print("%d fine, %d FAILED" % [ok, bad]); quit()

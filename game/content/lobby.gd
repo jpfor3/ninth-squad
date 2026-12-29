@@ -63,7 +63,7 @@ static func left(s: int) -> void: folk = folk.filter(func(f): return f.slot != s
 static func tell() -> void:
 	if Link.role == "guest": return
 	folk.sort_custom(func(a, b): return a.slot < b.slot); bots = clampi(bots, 0, maxi(0, Team.MOST - folk.size()))
-	var v := {"folk": folk.map(func(f): return {"slot": f.slot, "hero": f.hero, "level": f.level, "own": f.own}), "bots": bots, "busy": Team.stage == "fight"}
+	var v := {"folk": folk.map(func(f): return {"slot": f.slot, "hero": f.hero, "level": f.level, "own": f.own, "look": Purse.worn(f.cards.get(f.hero, {}))}), "bots": bots, "busy": Team.stage == "fight"}
 	for f in folk: if f.slot > 0: Link.send(Team.pack(Team.FOLK, v), f.slot)
 static func can_start() -> bool: return folk.size() >= 2
 static func more_bots(n: int) -> void: bots = clampi(bots + n, 0, Team.MOST - folk.size()); tell()
@@ -104,7 +104,7 @@ static func draw(h) -> void:
 		if f.is_empty() and not bot: Kit.well(h, r); h.label(h, r.get_center() + Vector2(0, 5), "Free place", 15, Kit.DIM, 1, false, h.semi); continue
 		Kit.plate(h, r, "card", 20); Kit.box(h, Rect2(r.position + Vector2(12, 12), Vector2(175, tall - 66)), Color(c, 0.3), Color(c, 0.06), Color("070b0c"))
 		if bot: h.label(h, Vector2(mid, r.position.y + tall * 0.4), "Bot", 22, Kit.SOFT, 1, false, h.stencil); h.label(h, Vector2(mid, r.end.y - 34), "Joins at the start", 14, Kit.SOFT, 1, false, h.semi); continue
-		Art.part(h, "art_" + f.hero, Vector2(mid, r.position.y + (tall - 42) / 2), 0.62 + more / 300, Color.WHITE, true); h.label(h, Vector2(mid, r.end.y - 34), Save.HEROES[f.hero].name, 18, c, 1)
+		Wear.portrait(h, f.hero, Vector2(mid, r.position.y + (tall - 42) / 2), 0.62 + more / 300, Color.WHITE, Purse.worn(f.cards.get(f.hero, {})) if f.has("cards") else Purse.look(f.get("look"))); h.label(h, Vector2(mid, r.end.y - 34), Save.HEROES[f.hero].name, 18, c, 1)
 		h.label(h, Vector2(mid, r.end.y - 16), ("Level %d" % f.level if f.own else "Lent, level 1") + (", you" if f.slot == slot else ", host" if f.slot == 0 else ", " + str(names[f.slot]).left(12) if names.has(f.slot) else ""), 13, Kit.BONE if f.slot == slot else Kit.SOFT, 1, false, h.semi)
 		if f.slot == slot: Kit.frame(h, Rect2(r.position + Vector2(1, 1), r.size - Vector2(2, 6)), Kit.AMB, 2.6, 14)
 	Kit.head(h, o + Vector2(16, y), "Your cat", busy_text() if busy else said if said else "no cat is there twice"); var mine := who(slot); var own: Array = cards().keys(); var free := may(own, slot); var n := 0
@@ -124,7 +124,7 @@ static func over(h) -> void:
 	h.label(h, o + Vector2(828, 30), Team.why if Team.why else "Everything you found comes home", 14, Kit.AMB if Team.why else Kit.SOFT, 2, false, h.semi); Kit.slide(h, "over"); var a := o + Vector2(12, 58); Kit.plate(h, Rect2(a, Vector2(404, tall))); Kit.head(h, a + Vector2(18, 28), "This run together", "%d cleared" % g.cleared)
 	var n: int = Team.seats.size(); var w := 372.0 / maxi(1, n)
 	for i in n:
-		var s: Dictionary = Team.seats[i]; var c := a + Vector2(16 + w * (i + 0.5), 0); Art.part(h, "art_" + s.hero, c + Vector2(0, 92), 0.5, Color.WHITE, true); h.label(h, c + Vector2(0, 156), Save.HEROES[s.hero].name, 15, TeamHud.COL[i], 1)
+		var s: Dictionary = Team.seats[i]; var c := a + Vector2(16 + w * (i + 0.5), 0); Wear.portrait(h, s.hero, c + Vector2(0, 92), 0.5, Color.WHITE, Purse.worn(s.card)); h.label(h, c + Vector2(0, 156), Save.HEROES[s.hero].name, 15, TeamHud.COL[i], 1)
 		if i == Team.mine: h.label(h, c + Vector2(0, 173), "+%d experience" % Station.xp[s.hero] if Station.xp.has(s.hero) else "You, lent", 13, Kit.RIFT, 1, false, h.semi)
 		elif s.bot: h.label(h, c + Vector2(0, 173), "Bot", 13, Kit.SOFT, 1, false, h.semi)
 	Kit.stats(h, Rect2(a + Vector2(16, tall - 60), Vector2(372, 44)), [[str(g.wave), "Wave"], [str(g.kills), "Rats beaten"], ["%d:%02d" % [int(g.run_time) / 60, int(g.run_time) % 60], "Time"], [str(g.cleared / 5), "Bosses beaten"]])
