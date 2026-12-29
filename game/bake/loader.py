@@ -72,44 +72,14 @@ html,body,#canvas{margin:0;padding:0;border:0}body{background:#070c10;color:#efe
 @media (orientation:portrait){#load{--u:.95vw}#load h1{right:0;left:0;top:9vh;text-align:center}#scene{height:78vh;top:0;width:169vh;left:calc(50vw - 47vh)}#bar{flex-wrap:wrap;justify-content:center;padding-bottom:9vh;background:linear-gradient(#070c1000,#070c10 30%)}#say{flex:1 0 100%;text-align:center}}
 @media (prefers-reduced-motion:reduce){#load *{animation:none!important}#rain{display:none}}'''
 
-JS = '''(function(){
-const load=document.getElementById('load'),$=i=>document.getElementById(i),sh=[...document.querySelectorAll('.sh')],rats=[...document.querySelectorAll('.rat')];
-const drops=(n,w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.strokeStyle='#a9dbe0';for(let i=0;i<n;i++){const a=Math.random()*w,l=16+Math.random()*30,b=Math.random()*(h-l);x.globalAlpha=.25+Math.random()*.6;x.beginPath();x.moveTo(a,b);x.lineTo(a,b+l);x.stroke()}return 'url('+c.toDataURL()+')'};
-const r=document.querySelectorAll('#rain i');r[0].style.backgroundImage=drops(26,300,420);r[1].style.backgroundImage=drops(20,210,294);
-const tips=['Nothing can hurt you while you dash.','Drag from the trap button to throw a trap.','Two or four pieces of one armour set work together.','Rook gets more scrap from rats killed at close range.','Hold the gun button to fire. Drag it to aim yourself.','In the Long Watch a boss comes every five waves.','Elite rats, bosses and missions drop armour.'];
-let t=Math.floor(Math.random()*tips.length),shown=0;const tip=()=>{$('tip').textContent=innerHeight>innerWidth?'Turn your phone sideways to play.':tips[t%tips.length]};tip();addEventListener('resize',tip);
-const turn=setInterval(()=>{$('tip').style.opacity=0;setTimeout(()=>{t++;tip();$('tip').style.opacity=1},350)},5200);
-function show(p,cur,all){p=shown=Math.max(shown,Math.min(1,p));sh.forEach((s,i)=>{const f=Math.max(0,Math.min(1,p*8-i));s.firstChild.style.clipPath='inset('+(100-f*100)+'% 0 0 0)';s.classList.toggle('full',f>=1)});
- rats.forEach(q=>q.classList.toggle('on',p>=+q.dataset.at));$('pct').textContent=Math.floor(p*100)+'%';$('load').setAttribute('aria-valuenow',Math.floor(p*100));
- $('what').textContent=p>=1?'Waking the squad':all?'Loading, '+Math.round(cur/1e6)+' of '+Math.round(all/1e6)+' MB':'Loading'}
-window.NS={show,done(){clearInterval(turn);show(1);load.classList.add('go');setTimeout(()=>load.remove(),800)},bad(m){clearInterval(turn);load.classList.add('bad');$('what').textContent='The game could not start. Check your connection, then reload the page.';$('tip').style.opacity=1;$('tip').textContent=m}};
-show(0)})();'''
-
-BOOT = '''// width of the camera cut-out as a share of the page, read by hud.gd
-const edge=document.createElement('div');edge.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)';document.body.append(edge);
-window.nsInset=()=>{const s=getComputedStyle(edge);return Math.max(parseFloat(s.paddingLeft)||0,parseFloat(s.paddingRight)||0)/innerWidth+','+(orientation===90?-1:orientation===-90?1:0)};
-// Safari on the iPhone keeps its bars, only a Home Screen app gets the whole screen
-function fullTip(){if(!/iPhone/.test(navigator.userAgent)||navigator.standalone||self!==top)return;
-const b=document.createElement('button');b.textContent='For full screen: tap Share, then Add to Home Screen';
-b.style.cssText='position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:90vw;padding:12px 18px;border:2px solid #f0b13c;border-radius:6px;background:#0b1519;color:#efe6d2;font:600 16px/1.2 NS2,sans-serif;z-index:9';
-b.onclick=()=>b.remove();document.body.append(b);setTimeout(()=>b.remove(),10000)}
-const GODOT_CONFIG = $GODOT_CONFIG;
-const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
-(function(){
-const lost=e=>fail(e.reason);
-const fail=e=>{removeEventListener('unhandledrejection',lost);console.error(e);NS.bad(e instanceof Error?e.message:String(e||'Unknown error'))};
-addEventListener('unhandledrejection',lost); // the engine drops failed downloads
-if(typeof Engine==='undefined')return fail('A file is missing.');
-const engine=new Engine(GODOT_CONFIG),missing=Engine.getMissingFeatures({threads:GODOT_THREADS_ENABLED});
-if(missing.length)return fail('This browser lacks: '+missing.join(', '));
-engine.startGame({onProgress:(c,t)=>{if(c>0&&t>0)NS.show(c/t,c,t)}}).then(()=>{removeEventListener('unhandledrejection',lost);NS.done();setTimeout(fullTip,900)},fail);
-})();'''
+# the scripts live in shell.html only and are taken over from there, see also page/
+OLD = open(D + "/../shell.html").read(); SCRIPTS = OLD[OLD.index("<script>"):OLD.index("</body>")]
 META = '<meta name="claude:search" content="' + re.search(r'claude:search" content="([^"]+)"', open(D + "/../build.sh").read()).group(1) + '">' if "claude:search\" content" in open(D + "/../build.sh").read() else ""
 
 def page(still):
     body = f'<div id="load" class="{"still" if still else ""}" role="progressbar" aria-label="Loading Ninth Squad" aria-valuemin="0" aria-valuemax="100">{SCENE}<div id="rain"><i></i><i></i></div><h1>Ninth Squad</h1><div id="bar"><div id="mag">{shells}</div><div id="pct">0%</div><div id="say"><div id="what">Loading</div><div id="tip"></div></div></div></div>'
     css = CSS.replace("load-title.ttf", "../fonts/SairaStencilOne-Regular.ttf").replace("load-text.ttf", "../fonts/SairaCondensed-SemiBold.ttf") if still else CSS
-    tail = "" if still else f'<script>{JS}</script><script src="$GODOT_URL"></script><script>{BOOT}</script>'
+    tail = "" if still else SCRIPTS
     head = "" if still else f'<link rel="preload" href="load-title.ttf" as="font" type="font/ttf" crossorigin><link rel="preload" href="load-text.ttf" as="font" type="font/ttf" crossorigin>$GODOT_HEAD_INCLUDE'
     return f'<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover"><title>Ninth Squad</title>\n{META}\n<style>{css}</style>\n{head}</head>\n<body><canvas id="canvas" tabindex="0"></canvas><noscript>The game needs JavaScript.</noscript>\n{body}\n{tail}</body></html>\n'
 open(D + "/../shell.html", "w").write(page(False)); open(D + "/still.html", "w").write(page(True))

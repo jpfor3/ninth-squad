@@ -135,7 +135,7 @@ func _ready() -> void:
 	hud = preload("res://hud.gd").new(); hud.g = self; layer.add_child(hud)
 	var cf := ConfigFile.new()
 	Save.d = Save.fresh()
-	if not sim and cf.load("user://save.cfg") == OK: Save.open(cf); best = cf.get_value("run", "best", 0); sound_on = cf.get_value("run", "sound", true); music_on = cf.get_value("run", "music", sound_on); Feel.shaking = cf.get_value("run", "shake", true); Book.catch_up(best)
+	if not sim and Backup.read(cf): Save.open(cf); best = cf.get_value("run", "best", 0); sound_on = cf.get_value("run", "sound", true); music_on = cf.get_value("run", "music", sound_on); Feel.shaking = cf.get_value("run", "shake", true); Book.catch_up(best)
 	if OS.has_feature("web"):      # test links: #wave-7, #shop-4, add a cat (-sonjimon), -ready for a full ultimate, -wise for rank 4
 		var h: Array = str(JavaScriptBridge.eval("location.hash.slice(1)", true)).split("-")
 		if "notch" in h: hud.notch = 59.0
@@ -191,7 +191,7 @@ func load_map(i: int) -> void:
 			if r.grow(9).has_point(c): blocked[k] = 1
 func save() -> void:
 	if sim or Save.mute: return
-	var cf := ConfigFile.new(); Save.write(cf); cf.set_value("run", "best", best); cf.set_value("run", "sound", sound_on); cf.set_value("run", "music", music_on); cf.set_value("run", "shake", Feel.shaking); cf.save("user://save.cfg")
+	var cf := ConfigFile.new(); Save.write(cf); cf.set_value("run", "best", best); cf.set_value("run", "sound", sound_on); cf.set_value("run", "music", music_on); cf.set_value("run", "shake", Feel.shaking); Backup.store(cf)
 func play(n: String, db := 0.0, gap := 0.04) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	if sim or not sound_on or now - last_play.get(n, -1.0) < gap: return
