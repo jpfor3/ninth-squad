@@ -458,6 +458,7 @@ func hurt_rat(r: Actor, dmg: float, src: Actor, dir := Vector2.ZERO, knock := 0.
 	dmg = Skill.damage(self, r, dmg, src, trap) * Signature.dream(r)
 	if dmg <= 0: return
 	if not r.was_hit and "Weak Knees" in owned: r.slow = 2.0
+	Skill.touch(self, r, src, trap)
 	r.was_hit = true; r.hp -= dmg; r.flash = 0.07; Feel.hit(self, r, dmg, src, dir)
 	if not (r is Boss): r.push += dir * knock * (0.4 if r.elite or r.kind in ["shield", "brute"] else 1.0)
 	if not (r is Colossus and r.left() > 0): tally(str(r.get_instance_id()), r.position + Vector2(0, -38 if not r is Boss else -92), dmg, Color("ffe07a") if trap else Feel.HOT if Feel.hot else Color.WHITE)      # plates count their own hits
@@ -616,7 +617,7 @@ func fire(c: Actor) -> void:
 	if c.down or c.cool > 0 or c.reload > 0: return
 	if c.ammo <= 0: start_reload(c); return
 	var was := c.cool; var last := c.ammo == 1 and Signature.last(self, c); if c.over <= 0: c.ammo -= 1
-	var k := power(c) * (3.0 if last and "Empty Chamber" in owned else 1.0); var haste := (1.1 if c.kind == "ash" else 1.0) * (1.5 if c.over > 0 else 1.0) * 1.25 if "Cornered" in owned and rats_in(c.position, 90) >= 5 else (1.1 if c.kind == "ash" else 1.0) * (1.5 if c.over > 0 else 1.0); var m := muzzle(c)
+	var k := power(c) * (3.0 if last and "Empty Chamber" in owned else 1.0); var haste := Skill.pace(self, c) * (1.5 if c.over > 0 else 1.0) * 1.25 if "Cornered" in owned and rats_in(c.position, 90) >= 5 else Skill.pace(self, c) * (1.5 if c.over > 0 else 1.0); var m := muzzle(c)
 	parts.append({"p": m + c.aim * 15, "v": Vector2.ZERO, "t": 0.0, "l": 0.06, "n": "muzzle", "k": 1.0}); c.kick = 5
 	if Arsenal.fire(self, c, m, k, haste): pass
 	elif Arsenal.base(c.gun) == "shotgun":
