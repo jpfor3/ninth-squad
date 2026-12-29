@@ -56,6 +56,8 @@ window.NS={show,done(){clearInterval(turn);show(1);load.classList.add('go');setT
 show(0)})();</script><script>// silence while the game is in the background, and sound again after a phone was locked
 (function(){const A=window.AudioContext;if(!A)return;const all=[],set=()=>all.forEach(c=>{if(document.hidden)c.suspend();else if(c.state!=='running')c.resume().catch(()=>{})});
 window.AudioContext=class extends A{constructor(o){super(o);all.push(this)}};
+// with music the game is heard although the iPhone's side switch is on silent; without, it stays silent then and lets other music play on
+window.nsSession=m=>{try{if(navigator.audioSession)navigator.audioSession.type=m?'playback':'ambient'}catch(e){}};nsSession(1);
 document.addEventListener('visibilitychange',set);addEventListener('pageshow',set);for(const e of ['touchend','pointerup','keydown'])addEventListener(e,set,true)})();</script><script>$OFFLINE_JS</script><script src="$GODOT_URL"></script><script>$BACKUP_JS</script><script>// width of the camera cut-out as a share of the page, read by hud.gd
 const edge=document.createElement('div');edge.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)';document.body.append(edge);
 window.nsInset=()=>{const s=getComputedStyle(edge);return Math.max(parseFloat(s.paddingLeft)||0,parseFloat(s.paddingRight)||0)/innerWidth+','+(window.orientation===90?-1:window.orientation===-90?1:0)};

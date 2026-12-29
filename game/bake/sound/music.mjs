@@ -111,8 +111,14 @@ song.boss_lamps = () => { const m = new Mix(168, 96), k = 52, c = ['i', 'VI', 'i
   const SHE = "-/6 | 1'/2 8/1 6/2 3/1 | -/6 | 7/2 5/1 2'/2 #7/1 | -/6 | 3'/2 2'/1 7/2 5/1 | -/6 | 2'/2 1'/1 #7/3 | 3/6 | 3/3 5/3 | 6/6 | 5/6 | 8/3 6/3 | 7/3 4'/3 | 2'/6 | 5/2 4/1 2/3";
   line(m, 'base', HE, k, horns, .38, -.3, .4); line(m, 'base', HE, k + 12, (f, d) => cello(f, d), .2, -.3, .4); line(m, 'base', SHE, k + 12, reed, .27, .35, .45); return m };
 
+/** For small speakers, which play little below 500 Hz: less bass, more of everything above, and overtones that let the ear add the bass itself.
+ *  Runs twice around the loop, so that the seam stays silent. */
+const phone = x => { const n = x.length, k = 1 - Math.exp(-2 * Math.PI * 480 / 24000), y = new Float64Array(n), lv = 5 / Math.max(.02, rms(x) * 6); let a = 0, b = 0, c = 0, d = 0;
+  for (let i = -n; i < n; i++) { const s = x[(i + n) % n]; a += k * (s - a); b += k * (a - b); const h = Math.tanh(b * lv) / lv; c += k * (h - c); d += k * (c - d); if (i >= 0) y[i] = b * .7 + (s - b) * 1.75 + (h - d) * 1.5 }
+  return y };
+
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(song);
-for (const n of names) { const t0 = Date.now(); reseed(n.length * 977 + n.charCodeAt(0)); const m = song[n](), o = m.render(.85), all = Object.values(o), mix = [0, 1].map(c => o.base[c].map((x, i) => x + (o.drive ? o.drive[c][i] : 0)));
+for (const n of names) { const t0 = Date.now(); reseed(n.length * 977 + n.charCodeAt(0)); const m = song[n](), o = m.render(.85); for (const q in o) o[q] = o[q].map(phone); if (o.drive) o.base = o.base.map(b => b.map(x => x * 1.5)); const mix = [0, 1].map(c => o.base[c].map((x, i) => x + (o.drive ? o.drive[c][i] : 0)));
   const g = .15 / Math.hypot(rms(mix[0]), rms(mix[1])) * Math.SQRT2, lim = b => b.map(x => { x *= g; const a = Math.abs(x); return a < .6 ? x : Math.sign(x) * (.6 + .35 * Math.tanh((a - .6) / .35)) });
   wav(OUT + n + '.wav', o.base.map(lim)); if (o.drive) wav(OUT + n + '_drive.wav', [lim(o.drive[0].map((x, i) => (x + o.drive[1][i]) * .7))]);
   console.log(n.padEnd(16), (m.n / 24000).toFixed(1) + ' s', 'loud', rms(lim(mix[0])).toFixed(3), 'peak before', (peak(mix[0]) * g).toFixed(2), 'seam', Math.abs(o.base[0][0] - o.base[0][m.n - 1]).toFixed(3), Date.now() - t0 + ' ms') }
