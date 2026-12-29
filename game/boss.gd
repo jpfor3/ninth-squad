@@ -23,7 +23,8 @@ func start(k: float) -> Boss:
 	setup("foreman", 2300.0 * k, 46.0, 25.0); art_face = -1.0; state = "walk"
 	chain_hp *= k; chain_max = chain_hp
 	ball_spr = Art.sprite("ball"); return self
-const NEWS := {"foreman": "He has learned: his stuck ball sends out a ring. Dash through it.", "colossus": "It has learned: the beam comes back.", "brood": "She has learned: she leaps twice.", "king": "He has learned: the rings come in pairs.", "conductor": "He has learned: a second express comes the other way."}
+const NEWS := {"foreman": "He has learned: his stuck ball sends out a ring. Dash through it.", "colossus": "It has learned: the beam comes back.", "brood": "She has learned: she leaps twice.", "king": "He has learned: the rings come in pairs.", "conductor": "He has learned: a second express comes the other way.",
+	"piper": "He has learned: the ring has no gap. Dash through it."}
 func learn() -> void: wise = true; hint = NEWS[kind]
 func pulse(g, p: Vector2) -> void: waves.append({"p": p, "r": 18.0, "hit": []})
 func tick_waves(g, dt: float) -> void:
@@ -132,3 +133,9 @@ func on_pellet(g, b: Dictionary) -> bool:
 ## change damage before it lands (armour); trap = came from a trap
 func on_hurt(g, dmg: float, trap: bool) -> float: return dmg
 func on_die(g) -> void: pass
+## moves a rat that follows this boss; true = done for this frame
+func lead(_g, _r: Actor, _dt: float) -> bool: return false
+## where the gun of cat c should point, if not at aim_point
+func aim_for(g, _c: Actor) -> Vector2: return aim_point(g)
+## one line below his health bar
+func note() -> String: return ""

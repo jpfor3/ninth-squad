@@ -32,7 +32,8 @@ var scrap_t := 0.0         # the scrap counter lights up
 var least := 12            # smallest text in combat, larger on small phones
 var hint_box := Rect2()
 var ask := 0.0             # time left to confirm leaving
-const FACES := {"foreman": ["foreman_1", 0.0, 0.0, 0.6], "colossus": ["colossus_1", 0.0, 0.0, 0.7], "brood": ["brood_1", 0.0, 0.0, 0.6], "king": ["king_1", 0.2, 0.0, 0.6], "conductor": ["conductor_1", 0.18, 0.02, 0.56]}      # sprite and the square around the face
+const FACES := {"foreman": ["foreman_1", 0.0, 0.0, 0.6], "colossus": ["colossus_1", 0.0, 0.0, 0.7], "brood": ["brood_1", 0.0, 0.0, 0.6], "king": ["king_1", 0.2, 0.0, 0.6], "conductor": ["conductor_1", 0.18, 0.02, 0.56],
+	"piper": ["piper_1", 0.1, 0.0, 0.66]}      # sprite and the square around the face
 const VIO := Color("d9a0ff")
 const PICS := {"Pounce": "gear_night_feet", "Red Mist": "k_collar_blood", "Cornered": "gun_smg", "Slam the Door": "gear_bulwark_paws", "Weak Knees": "k_trap_wire", "Empty Chamber": "gun_pistols", "Long Night Eyes": "gear_night_head", "Thick Fur": "gear_night_body", "Landing Feet": "gear_runner_feet", "Warm Blood": "k_mat_vial",
 	"Spare Springs": "k_trap_jump", "Minefield": "k_gadget_mine", "Bad Step": "trap_nails", "Exit Plan": "trap_snap", "Domino": "k_trap_plate", "Sharp Turn": "k_mat_rotor", "Finish It": "mat_claw", "Second Look": "mat_lens", "Lick Wounds": "gadget_medkit", "Scar Tissue": "k_mat_sinew", "Long Throw": "gear_runner_paws",
@@ -288,6 +289,7 @@ func battle() -> void:
 		else: for i in 4: draw_circle(Vector2(x - 86 + i * 10, 21), 3.4, AMB if i < (g.wave - 1) % 5 + 1 else INK)
 		label(self, Vector2(x + 90, 25), "Boss next" if not Story.now and g.wave % 5 == 4 and not Watch.weekly(g, "bosses") else "", 13, SOFT, 2, false, semi)
 	if b is Colossus and b.left() == 0: strip(Vector2(x, 68), "Core open", tz(14), RIFT)
+	elif b and b.note(): strip(Vector2(x, 68), b.note(), tz(14), RIFT)
 	# pouch
 	panel("p_scrap", Vector2(w - 152, 6)); Art.part(self, "mat_scrap", Vector2(w - 133, 23), 0.4, Color.WHITE, true); label(self, Vector2(w - 62, 29), str(g.pouch.scrap), 17 + int(scrap_t * 10), Color("ffd45a").lerp(Color.WHITE, scrap_t / 0.3), 2)
 	if g.state == "play": button("b_pause", "pause", Vector2(w - 55, 6), "II", func(): g.paused = true, BONE, 16)

@@ -1,0 +1,25 @@
+"""python3 bake/pack_guests.py -> art/pack_guests.*: the bosses and rats of the endless mode that came later, drawn in concept/art/guests.py.
+Uses the pencils and the walk of detail.py. SHEET=1 also writes bake/new/guests.png on a grey ground to look at."""
+import json, os, subprocess, sys
+H = os.path.dirname(os.path.abspath(__file__)); sys.dont_write_bytecode = True; sys.path.insert(0, H + "/../../concept/art")
+src = open(H + "/detail.py").read(); D = {"__file__": H + "/detail.py", "__name__": "detail"}
+exec(src[:src.index("# ---------------------------------------------------------------- one picture")], D)
+exec(next(l for l in src.splitlines() if l.startswith("def edge")), D)
+import guests as G
+S, add, poses, draw, C, M = (D[k] for k in ("S", "add", "poses", "draw", "C", "M")); S.clear()
+G.sway, G.br = lambda far, reach=9, lift=7: C.sway(far, reach, lift), lambda k=1.5: C.breath(k)      # the walk comes from detail.py
+rat = D["rat"]; PH = D["PH"]
+def pose(n, f, *box): PH[0] = None; add(n, *box, draw(f))
+# ---------------------------------------------------------------- bosses: <kind>_1 stands, _w0.. walk, others are poses
+box = (134, 146, 64, 138, .86, 84, 150)
+poses("piper", lambda: draw(G.piper), *box); pose("piper_play", lambda: G.piper("play"), 166, 146, 96, 138, .86, 84, 150); pose("piper_lost", lambda: G.piper("lost"), 156, 116, 88, 108, .86, 84, 150)
+# ---------------------------------------------------------------- one picture
+Z = 3; W = 1360; x = y = row = 0; man = {}; body = ""
+for n, w, h, ax, ay, c in sorted(S, key=lambda q: -q[2]):
+    if x + w + 2 > W: x = 0; y += row + 2; row = 0
+    man[n] = [x*Z, y*Z, w*Z, h*Z, ax, ay]; body += f'<svg x="{x}" y="{y}" width="{w}" height="{h}" viewBox="{-ax} {-ay} {w} {h}">{c}</svg>'; x += w + 2; row = max(row, h)
+HT = y + row + 2; W = W if y else x
+def page(bg): open(H + "/pack_guests.html", "w").write(f'<!DOCTYPE html><body style="margin:0;background:{bg};overflow:hidden"><svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{HT}" viewBox="0 0 {W} {HT}" style="display:block"><defs>{D["edge"]("fig", .5, .7)}{D["edge"]("gun", .5, .4)}</defs>{body}</svg>')
+def shoot(out, name, k, *more): r = subprocess.run(["node", "../../concept/shoot.mjs", "file://" + H + "/pack_guests.html", out, str(W), str(HT), str(k), *more, "wait:1200", "shot:" + name], cwd=H, capture_output=True, text=True); print(r.stderr[:300])
+if os.environ.get("SHEET"): page("#4b5557"); shoot("new/", "guests", 1)
+page("transparent"); shoot("../art/", "pack_guests", 3, "clear:"); json.dump(man, open(H + "/../art/pack_guests.json", "w")); print(W, HT, len(man)); os.remove(H + "/pack_guests.html")

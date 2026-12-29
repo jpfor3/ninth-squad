@@ -3,6 +3,7 @@ import { voice, pluck, fm, rhodes, bell, choir, sweep, hiss, ring, sum, thud, ta
 import path from 'node:path';
 const OUT = path.join(import.meta.dirname, '../../sfx/');
 const notes = (ms, step, inst, g = .5) => sum(...ms.map((m, i) => [inst(hz(m)), g, i * step]));
+const blow = (f, d) => voice(f, d, { w: 'tri', det: [0, 3], a: .03, d: .06, s: .85, r: .08, cut: 3200, env: 1200, vib: .008, vr: 5.6, noise: .07, slide: -.6 });
 const S = {
   // guns
   pistols: () => sum([sweep(.12, 520, 120, 60, { n: .35, cut: .8, dec: 32, dr: 1.5 }), .8], [hiss(.07, 60, .35), .6], [ring(.05, [2600, 3900], 90), .12]),
@@ -25,6 +26,9 @@ const S = {
   crit: () => sum([sweep(.1, 520, 130, 55, { n: .3, cut: .6, dec: 34, dr: 2 }), .9], [ring(.16, [1870, 2790], 30), .35]),
   warn: () => sum(...[0, .1].map(t => [voice(740, .055, { w: 'square', det: [0, 702], a: .003, d: .03, s: .8, r: .05, cut: 2600 }), .5, t])),
   boss_down: () => sum([sweep(1.3, 120, 28, 5, { dec: 2.6, dr: 2.2 }), 1], [hiss(1.4, 2.8, .1, { lp: .35 }), .6], [crash(), .3, .05], ...[0, .16, .3, .52].map((t, i) => [clank(.45 + .12 * i), .32, .12 + t])),
+  // the bosses that came later
+  flute: () => sum(...[[74, 0, .16], [77, .17, .1], [79, .28, .1], [81, .39, .34], [79, .75, .1], [81, .86, .4]].map(([m, t, l]) => [blow(hz(m), l), .5, t])),
+  flute_off: () => sum([voice(1180, .1, { w: 'sine', a: .01, s: .9, r: .1, slide: 9, noise: .3, cut: 5000 }), .5], [voice(620, .4, { w: 'tri', a: .01, d: .1, s: .5, r: .25, slide: 14, noise: .4, cut: 2600 }), .5, .1], [ring(.3, [980, 1610, 2570], 16, .2), .5, .34], [ring(.2, [1040, 1720], 26, .2), .3, .5]),
   // moments
   train: () => { const d = 2.3, w = voice(311, 1.1, { w: 'square', det: [0, 386, 702], a: .06, s: .9, r: .5, cut: 1500, env: 400 }); return sum([w, .3], [w, .16, .28], [hiss(d, .5, .04, { lp: .16, a: 1.2 }), 1.5], ...Array.from({ length: 11 }, (_, i) => [clank(.42), .12 + .025 * i, .5 + i * .15 + (i % 2) * .04])) },
   strike: () => sum([hiss(.05, 90, .4), .9], [sweep(.22, 900, 95, 45, { dec: 14, dr: 1.4 }), .8], [ring(.3, [1650, 2480], 18), .16]),

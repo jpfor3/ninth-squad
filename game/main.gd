@@ -64,6 +64,7 @@ var cleared := 0           # waves cleared in this run
 var mode := ""             # the Long Watch: "" endless, day, week
 var run_key := 0
 var run_seed := 0
+var edition := 0           # what a run may hold: 0 = saved before the later bosses and rats came
 var street := {}           # map, rule, gift and boss of these five waves, empty in the story
 var shape := ""
 var one_gate := -1
@@ -117,10 +118,11 @@ func _ready() -> void:
 		if a.begins_with("--shift="): Watch.shift = int(a.substr(8))
 		if a.begins_with("--rank="): sim_rank = int(a.substr(7))
 		if a.begins_with("--skills="): sim_skill = int(a.substr(9))
+		if a.begins_with("--boss="): Bosses.want = a.substr(7)
 		if a.begins_with("--event="): Twist.force = a.substr(8)
 		if a.begins_with("--hero="): hero = a.substr(7)
 		if a.begins_with("--seed="): seed(int(a.substr(7)))
-	for q in ["pack_arsenal", "pack_elements", "pack_story", "pack_detail", "pack_gear", "pack_crew"]: Art.load_pack(q)
+	for q in ["pack_arsenal", "pack_elements", "pack_story", "pack_detail", "pack_gear", "pack_crew", "pack_guests"]: Art.load_pack(q)
 	ground = Sprite2D.new(); ground.centered = false; ground.scale = Vector2(0.5, 0.5); ground.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR; ground.region_enabled = true; ground.region_rect = Rect2(-500, -400, 4200, 2800); ground.position = Vector2(-250, -200); add_child(ground)
 	decal = Node2D.new(); add_child(decal); decal.draw.connect(draw_decals)
 	world = Node2D.new(); world.y_sort_enabled = true; add_child(world)
@@ -140,6 +142,7 @@ func _ready() -> void:
 		var h: Array = str(JavaScriptBridge.eval("location.hash.slice(1)", true)).split("-")
 		if "notch" in h: hud.notch = 59.0
 		for k in Twist.EVENTS.keys() + ["elites"]: if k in h: Twist.force = k      # #wave-8-shells
+		for k in Bosses.KINDS: if k in h: Bosses.want = k      # #wave-20-piper
 		if h.size() > 2 and h[0] in ["mission", "station", "result"] and h[1].is_valid_int() and h[2].is_valid_int():      # #mission-2-3, #station-3-1 with everything before it finished, never saved
 			Save.mute = true; Story.pretend(clampi(int(h[1]), 1, Story.CH.size()) - 1, clampi(int(h[2]), 1, 6) - 1); sim_with = PackedStringArray(h.slice(3)); give()
 			if h[0] != "station": Station.ch = clampi(int(h[1]), 1, Story.CH.size()) - 1; Station.mi = clampi(int(h[2]), 1, 6) - 1; Story.begin(self, clampi(int(h[1]), 1, Story.CH.size()) - 1, clampi(int(h[2]), 1, 6) - 1)
@@ -219,6 +222,7 @@ func start_run(h: String) -> void:
 		var c := Save.build(k); c.position = start_at + Vector2(44 * cats.size(), 0); c.bot = cats.size() > 0 or sim
 		world.add_child(c); cats.append(c)
 	me = cats[0]; Watch.equip(self); cam.position = me.position; wave = maxi(0, sim_from - 1); if sim_from > 1: up = {"gun": sim_from / 2, "vest": sim_from / 2, "trap": sim_from / 3}; street.map = (wave / 5) % Maps.LIST.size(); street.boss = (wave / 5) % 3; load_map(street.map)
+	Bosses.asked(self)
 	if story: wave = Story.now.level - 1; Story.setup(self)
 	next_wave()
 func max_traps(c: Actor = null) -> int: return maxi(1, Arsenal.TRAPS[trap_kind].charges + (1 if up.get("trap", 0) >= 3 else 0) - (1 if Gear.has(c, "twin") else 0) + Skill.traps(c))
@@ -611,7 +615,7 @@ func lock(c: Actor) -> Vector2:          # where auto aim points, or zero
 	seen.sort_custom(func(a, b): return a[0] < b[0])
 	for i in mini(5, seen.size()):
 		if clear_shot(c.position, seen[i][1].position): r = seen[i][1]; break
-	return r.position + Vector2(0, -12) if r and not r is Boss else boss.aim_point(self) if r else Vector2.ZERO
+	return r.position + Vector2(0, -12) if r and not r is Boss else (r as Boss).aim_for(self, c) if r else Vector2.ZERO
 func fire(c: Actor) -> void:
 	if c.down or c.cool > 0 or c.reload > 0: return
 	if c.ammo <= 0: start_reload(c); return
@@ -753,6 +757,7 @@ func tick_rat(r: Actor, dt: float) -> void:
 		r.burn -= dt; var b := int(r.burn * 3)
 		if b != int((r.burn + dt) * 3): hurt_rat(r, 6 * (1 + 0.2 * up.gun), r.burn_by)
 		if r.dead: return
+	if boss and boss.lead(self, r, dt): r.animate(dt); return
 	var tg := near_cat(r.position); var want := Vector2.ZERO
 	if tg and r.stun <= 0:
 		var d := dist(tg.position, r.position); var dir := (tg.position - r.position).normalized()
