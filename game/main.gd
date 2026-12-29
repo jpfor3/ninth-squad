@@ -609,7 +609,7 @@ func lock(c: Actor) -> Vector2:          # where auto aim points, or zero
 	var r: Actor = null; var seen: Array = []; var far := reach(c) + 20
 	for a in rats:
 		var d := dist(a.position, c.position)
-		if d < far and a.position.x > 4 and a.position.x < MAP.x - 4 and a.position.y > 4: seen.append([d + Signature.later(c, a) + Orders.later(self, c, a), a])
+		if d < far and a.position.x > 4 and a.position.x < MAP.x - 4 and a.position.y > 4: seen.append([d + Signature.later(c, a), a])
 	seen.sort_custom(func(a, b): return a[0] < b[0])
 	for i in mini(5, seen.size()):
 		if clear_shot(c.position, seen[i][1].position): r = seen[i][1]; break

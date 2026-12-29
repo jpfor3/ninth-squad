@@ -4,7 +4,7 @@ class_name Orders
 const LIST := ["follow", "hold", "attack"]
 const NAME := {"follow": "Follow me", "hold": "Hold here", "attack": "Attack"}
 const HOLD := 46.0          # the circle it stays in
-const ROAM := 330.0         # how far an attacker may leave you
+const ROAM := 380.0         # how far an attacker may leave you
 const BOX := Rect2(12, 58, 136, 54)       # the panel of the partner with the order below it, also for a thumb
 const TAB := Rect2(46, 90, 98, 20)
 const CALL := Rect2(152, 63, 40, 40)      # its ultimate
@@ -34,12 +34,12 @@ static var hint_t := 0.0
 static var always := ""       # bots: --order=attack, --habit=bold, --ult=call
 static var habit := -1
 static var asks := -1
-static var fix := "h"
+static var plain := false      # bots without sidestep(), to compare
 static func arg(a: String) -> void:
 	if a.begins_with("--order="): always = a.substr(8)
 	if a.begins_with("--habit="): habit = ["careful", "balanced", "bold"].find(a.substr(8))
 	if a == "--ult=call": asks = 1
-	if a.begins_with("--fix="): fix = a.substr(6)
+	if a == "--plain": plain = true
 static func reset() -> void:
 	now = always if always in LIST else "follow"; spot = Vector2.INF; line = {}; wait = 0; goals.clear(); home = {}
 ## in the endless mode an order lasts for one wave
@@ -84,7 +84,7 @@ static func walk(g, c: Actor, lead: Actor, l: Vector2, r: Actor) -> Vector2:
 	var out: Vector2 = g.danger(c.position); if out != Vector2.ZERO: return out * 3
 	var m := mode(c); var h: Array = HABITS[m]; var go := Vector2.ZERO; var hurt := m == CAREFUL and c.hp < c.max_hp * 0.4
 	out = sidestep(g, c); if out != Vector2.ZERO: return out * 3
-	var keep: float = Arsenal.GUNS[c.gun].keep * h[2] * (1.3 if hurt else 1.0); var far: float = g.reach(c)
+	var keep: float = Arsenal.GUNS[c.gun].keep * h[2] * (1.3 if hurt else 0.6 if now == "attack" else 1.0); var far: float = g.reach(c)
 	if r and l != Vector2.ZERO and g.dist(r.position, c.position) < keep: var away := (c.position - r.position).normalized(); go += away * 1.4 + away.orthogonal() * 0.5
 	if now == "hold": return stay(g, c, go)
 	var to := goal(g, c, lead) if now == "attack" and not hurt else null
@@ -123,7 +123,7 @@ static func prey(g, c: Actor) -> Vector2:
 	if now != "attack" or not mate(g, c): return Vector2.ZERO
 	var far: float = g.reach(c); var best: Actor = null; var bd := far
 	for r in g.rats:
-		var d: float = g.dist(r.position, c.position); if d < 55 and not r is Boss: return Vector2.ZERO
+		var d: float = g.dist(r.position, c.position); if d < 34 and not r is Boss: return Vector2.ZERO
 		if d < bd and prime(r) and g.clear_shot(c.position, r.position): bd = d; best = r
 	return Vector2.ZERO if best == null else g.boss.aim_point(g) if best is Boss else best.position + Vector2(0, -12)
 ## the way out of what rats have put on the ground: acid, fuses, charges and shells; zero if the place is safe
@@ -143,21 +143,12 @@ static func shots(g, p: Vector2) -> Vector2:
 		match r.state:
 			"lock": if Feel.on_line(up, RatPack.eye(r), RatPack.eye(r) + r.aim * r.revive, 20): return beside(g, up, RatPack.eye(r), r.aim)
 			"aim", "burst": if r.kind == "trooper" and (r.t < 0.4 or r.state == "burst"): var m: Vector2 = r.position + Vector2(16 * r.face, -16); if Feel.on_line(up, m, m + r.aim * 320, 18): return beside(g, up, m, r.aim)
-	for b in g.bullets:
-		if b.k == "rat" and b.p.distance_to(up) < 110: var d: Vector2 = b.v.normalized(); if d.dot(up - b.p) > 0 and Feel.on_line(up, b.p, b.p + d * 110, 17): return beside(g, up, b.p, d)
 	return Vector2.ZERO
 ## partners step out of warnings; the leader of a bot run does not, a player has to do that alone
 static func sidestep(g, c: Actor) -> Vector2:
 	if not mate(g, c): return Vector2.ZERO
-	var out := peril(g, c.position) if "h" in fix or mode(c) == CAREFUL else Vector2.ZERO
-	return out if out != Vector2.ZERO or not ("a" in fix or mode(c) == CAREFUL) else shots(g, c.position)
-## what a partner leaves for later (more) or takes first (less), added to the distance: shields that face it, and rats at the thing to guard
-static func later(g, c: Actor, r: Actor) -> float:
-	if not mate(g, c): return 0.0
-	var v := 0.0; var d: float = g.dist(r.position, c.position)
-	if "s" in fix and r.kind == "shield" and r.stun <= 0 and d > 60 and Arsenal.base(c.gun) in ["shotgun", "pistols", "smg", "nailer"] and (c.position - r.position).normalized().dot(r.aim) > 0.3: v += 130
-	if "g" in fix and Story.now and Story.now.kind in ["escort", "guard"] and is_instance_valid(Story.cart) and d > 60 and g.dist(r.position, Story.cart.position) < 70: v -= 90
-	return v
+	var out := peril(g, c.position) if not plain or mode(c) == CAREFUL else Vector2.ZERO
+	return out if out != Vector2.ZERO or mode(c) != CAREFUL else shots(g, c.position)
 static func off(p: Vector2, from: Vector2) -> Vector2: return (p - from).normalized() if p.distance_to(from) > 1 else Vector2.UP
 static func beside(g, p: Vector2, a: Vector2, dir: Vector2) -> Vector2:      # to the nearer side of a line, unless a wall stands there
 	var n := dir.orthogonal(); if n.dot(p - a) < 0: n = -n
