@@ -44,6 +44,7 @@ static func tell(g, dt: float) -> void:      # for scripts that look at a page i
 static func frame(g, dt: float) -> void:
 	if OS.has_feature("web"): tell(g, dt)
 	if Team.drive == "": return
+	if Team.args.has("balance") and Team.on: count(g)
 	if gone > 0:
 		gone -= dt; if gone <= 0: print("BACK ", Link.local_join(int(arg("join")))); Team.enter(g)
 		return
@@ -61,6 +62,17 @@ static func frame(g, dt: float) -> void:
 			if Link.role != "guest" and g.state in ["break", "street"] and g.wave >= int(arg("until", "5")) and not Team.closing and not Team.orders.any(func(o): return o.do == "end"): Team.orders.append({"do": "end"})
 		"after" when not OS.has_feature("web"):
 			over += dt; if over > 0.6: paid(g); g.get_tree().quit()
+## how hard is it: one line for each wave. bash bake/balance.sh
+static var sum := {}
+static func count(g) -> void:
+	if sum.is_empty() or sum.wave != g.wave and g.state == "play": sum = {"wave": g.wave, "t": g.run_time, "hurt": 0.0, "downs": 0, "most": 0, "hp": g.cats.map(func(c): return c.hp), "down": g.cats.map(func(c): return c.down), "said": false, "ms": 0.0, "n": 0, "boss": -1.0, "foe": false}
+	for i in g.cats.size():
+		var c: Actor = g.cats[i]; if c.hp < sum.hp[i]: sum.hurt += (sum.hp[i] - c.hp) / c.max_hp
+		if c.down and not sum.down[i]: sum.downs += 1
+		sum.hp[i] = c.hp; sum.down[i] = c.down
+	sum.most = maxi(sum.most, g.rats.size()); if g.boss: sum.foe = true
+	if sum.foe and g.boss == null and sum.boss < 0: sum.boss = g.run_time - sum.t
+	if g.state != "play" and not sum.said: sum.said = true; print("W %d t=%.1f hurt=%.2f downs=%d most=%d boss=%.1f up=%d scrap=%d" % [g.wave, g.run_time - sum.t, sum.hurt / g.cats.size(), sum.downs, sum.most, sum.boss, g.up.gun + g.up.vest + g.up.trap, g.pouch.scrap])
 static func paid(g) -> void:
 	print("END wave %d cleared %d t=%.0f kills=%d seats=%s marks=%d bad=%d why='%s' bank=%s stash=%d xp=%s" % [g.wave, g.cleared, g.run_time, g.kills, Team.seats.map(func(q): return q.hero + ("(bot)" if q.bot else "")), Team.stats.marks, Team.stats.bad, Team.why, Save.d.bank, Save.d.stash.size(), Station.xp])
 ## shop and street, like somebody in a hurry

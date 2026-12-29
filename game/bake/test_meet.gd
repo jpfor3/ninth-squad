@@ -38,4 +38,21 @@ func run() -> void:
 	Meet.enter(m); Meet.fake = ["up", "", "ok", 0, 0]; Meet.side = 1; await look("before", ["back"]); Link.role = "host"; Link.open[1] = true; Link.who[1] = "iPhone"; await look("handed over", [], ["host"]); want("the page is through", not Meet.on and Team.stage == "lobby")
 	Team.open_door(); await look("for the next friend", ["back"], ["start"]); want("page is back", Meet.on and Link.open.size() == 1); Meet.leave(); want("lines stay when the page closes", Link.open.size() == 1 and not Meet.on and Team.stage == "lobby")
 	Team.open_door(); Link.open[2] = true; await look("the second friend", []); want("the lobby goes on", not Meet.on and Team.stage == "lobby" and Lobby.folk.size() == 1); Team.leave(m); want("all closed", Link.open.is_empty() and not Meet.on and m.state == "title")
+	# the lobby, the breaks and the end, with two to four players, as host and as guest. The fight itself stands still
+	m.set_process(false)
+	for z in [Vector2i(844, 390), Vector2i(932, 430), Vector2i(667, 375)]:
+		root.size = z
+		for role in ["host", "guest"]: for n in [2, 3, 4]:
+			var at := "%dx%d %s %d " % [z.x, z.y, role, n]; Link.close(); Link.role = "host"; Lobby.me = "rook"; Story.pretend(3, 5); Team.enter(m)
+			for i in range(1, n): Link.open[i] = true; Link.who[i] = "iPhone"; Lobby.greet(i, {"build": Lobby.build(), "key": str(i), "hero": Save.HEROES.keys()[i * 2], "cards": Lobby.cards()})
+			var list := Lobby.folk.map(func(f): return {"slot": f.slot, "hero": f.hero, "card": Purse.tidy(f.cards[f.hero]), "bot": false}); Link.role = role
+			if role == "guest": Link.slot = 1; await look(at + "lobby", ["home", "cat_ash"], ["start", "more", "friend"])
+			else: await look(at + "lobby", ["home", "start", "cat_ash"] + (["friend"] if n < 4 else []), [])
+			Team.start({"seats": list, "seed": 5, "tick": 0, "want": {}}); want(at + "starts", m.cats.size() == n); m.intro_t = 0; await look(at + "fight", ["pause"]); m.cats[1].down = true; m.cats[0].down = true; await look(at + "two down", ["pause"]); m.paused = true; await look(at + "pause page", ["resume", "quit"] + (["hold"] if role == "host" else []), ["hold"] if role == "guest" else []); m.paused = false
+			for c in m.cats: c.down = false
+			Team.inside = true; m.rats.clear(); m.queue.clear(); m.wave = 5; m.pouch = {"scrap": 900, "leather": 90, "powder": 90, "plate": 90}; m.open_break(); await look(at + "break", ["pick0", "pick2", "buygun"], ["stop", "next"]); for i in n: Breaks.act(m, i, "pick", i % 2); Breaks.act(m, i, "ready", 1)
+			await look(at + "break, ready", ["ready"]); if role == "host": Team.left(1); Team.seats[1].bot = true; await look(at + "one has left", ["ready", "friend"])
+			m.state = "street"; Breaks.blank(20); for i in n: Breaks.act(m, i, "street", 1)
+			await look(at + "street", ["street0", "street1"]); Team.inside = false; Team.why = "The line to Rook's phone is gone." if role == "guest" else ""; Team.stop(); await look(at + "the end", ["home"] + (["again"] if role == "host" else []))
+			Team.leave(m); m.state = "title"
 	print("%d states, %d fine, %d FAILED" % [sees, ok, bad]); quit()
