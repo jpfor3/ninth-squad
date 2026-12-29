@@ -22,9 +22,9 @@ func give(o: String) -> void: if O and o: O.set_order(m, o)
 ## when the player would say it: "spot" = hold in the circle the leader stands in, "wall" = hold where the wave begins
 func order_now() -> void:
 	var o := arg("order"); if O == null or o == "": return
-	if o in ["attack", "follow"]: if O.now != o: give(o)
-	elif o == "hold": if O.now != "hold": give("hold")
-	elif o == "spot":
+	if o != "spot":
+		if O.now != o: give(o)
+	else:
 		var p := Vector2.INF
 		if Story.goal_mode() and Story.now.kind == "points":
 			for q in Story.spots: if not q.ok and m.dist(q.p, m.me.position) < 62: p = q.p
@@ -48,7 +48,7 @@ func look() -> void:
 	for i in mini(2, m.cats.size()):
 		if m.cats[i].down and not down[i]: s["dl" if i == 0 else "dp"] += 1
 		down[i] = m.cats[i].down
-	if is_instance_valid(Story.cart) and Story.now: s.cart = 1.0 - maxf(0, Story.cart.hp) / Story.cart.max_hp
+	if is_instance_valid(Story.cart) and Story.now and Story.done >= 0: s.cart = 1.0 - maxf(0, Story.cart.hp) / Story.cart.max_hp
 	waves = m.cleared; won = 1 if m.state in ["won", "after"] and Story.now or Story.now.is_empty() and m.cleared >= int(arg("until", "5")) else 0
 func _finalize() -> void:
 	print("ROW %s %s %s %d %.0f %.2f %d %d %d %.2f %.2f %.2f %d %d %.2f" % [name_, arg("order", "-"), arg("habit", "-"), won, t, hp if won else 0.0, s.dp, s.dl, waves if Story.now.is_empty() else won, s.acid, s.fuse, s.stuck, s.front, s.shots, s.cart])

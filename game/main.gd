@@ -609,7 +609,7 @@ func lock(c: Actor) -> Vector2:          # where auto aim points, or zero
 	var r: Actor = null; var seen: Array = []; var far := reach(c) + 20
 	for a in rats:
 		var d := dist(a.position, c.position)
-		if d < far and a.position.x > 4 and a.position.x < MAP.x - 4 and a.position.y > 4: seen.append([d + Signature.later(c, a), a])
+		if d < far and a.position.x > 4 and a.position.x < MAP.x - 4 and a.position.y > 4: seen.append([d + Signature.later(c, a) + Orders.later(self, c, a), a])
 	seen.sort_custom(func(a, b): return a[0] < b[0])
 	for i in mini(5, seen.size()):
 		if clear_shot(c.position, seen[i][1].position): r = seen[i][1]; break
@@ -731,6 +731,7 @@ func think(c: Actor) -> Vector2:      # the bot: stay with the squad, keep dista
 	if boss: 
 		var d2 := danger(c.position)
 		if d2 != Vector2.ZERO: go = d2 * 3
+	var side := Orders.sidestep(self, c); if side != Vector2.ZERO: go = side * 3
 	if fallen: go = go * 0.4 + steer(c, fallen.position, mate_field) * 1.4 if c.position.distance_to(fallen.position) > 26 else go * 0.2
 	elif lead and Orders.special(self, c): go = Orders.walk(self, c, lead, l, r)
 	elif lead and dist(lead.position, c.position) > 105: go += steer(c, lead.position, mate_field) * (1.0 if r == null or dist(lead.position, c.position) > 210 else 0.6)
