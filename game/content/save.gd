@@ -4,10 +4,10 @@ const HEROES := {
 	"rook": {"name": "Rook", "role": "Leader", "gun": "shotgun", "hp": 110.0, "speed": 126.0, "passive": "Rats killed at close range drop more scrap.", "ult": "Hold the Line", "ult_text": "Nobody can be hurt for four seconds."},
 	"boulder": {"name": "Boulder", "role": "Tank", "gun": "launcher", "hp": 145.0, "speed": 112.0, "passive": "Standing still builds a shield.", "ult": "Bunker", "ult_text": "A wall that rats attack first."},
 	"sonjimon": {"name": "Sonjimon", "role": "Drifter", "gun": "harpoon", "hp": 115.0, "speed": 118.0, "passive": "Rats near her are 25% slower.", "ult": "Take It Easy", "ult_text": "Rats around her nap for four seconds."},
-	"ash": {"name": "Ash", "role": "Attacker", "gun": "smg", "hp": 95.0, "speed": 134.0, "passive": "Fires 10% faster.", "ult": "Overclock", "ult_text": "Five seconds of fast fire without reloading."},
+	"ash": {"name": "Ash", "role": "Attacker", "gun": "smg", "hp": 95.0, "speed": 134.0, "passive": "Fires faster the more rats are near.", "ult": "Overclock", "ult_text": "Five seconds of fast fire without reloading."},
 	"sable": {"name": "Sable", "role": "Medic", "gun": "sprayer", "hp": 105.0, "speed": 120.0, "passive": "The squad heals slowly.", "ult": "Second Wind", "ult_text": "Brings back the fallen and heals everyone."},
 	"flint": {"name": "Flint", "role": "Engineer", "gun": "pistols", "hp": 110.0, "speed": 122.0, "passive": "Traps come back twice as fast.", "ult": "Scrapstorm", "ult_text": "A ring of eight mousetraps."},
-	"vesper": {"name": "Vesper", "role": "Sniper", "gun": "railgun", "hp": 90.0, "speed": 124.0, "passive": "Deals 12% more damage.", "ult": "Dead Silence", "ult_text": "Time slows down for the rats."}}
+	"vesper": {"name": "Vesper", "role": "Sniper", "gun": "railgun", "hp": 90.0, "speed": 124.0, "passive": "12% more damage. Hits spoil the aim of rats.", "ult": "Dead Silence", "ult_text": "Time slows down for the rats."}}
 const SLOTS := {"head": "Helmet", "body": "Vest", "paws": "Gloves", "feet": "Boots"}
 const RAR := [["Worn", Color("9aa5a6")], ["Solid", Color("7fc46a")], ["Rare", Color("4fa8e8")], ["Epic", Color("c07af0")], ["Relic", Color("ff9a3c")]]
 ## each piece: name, armour, one bonus [key, value, text]

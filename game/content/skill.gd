@@ -48,12 +48,15 @@ const TIGHT := 220.0
 const EACH := 0.05
 const MOST := 0.5
 static func pace(g, c: Actor) -> float: return 1.0 if c.kind != "ash" else 1.1 + minf(MOST, EACH * g.rats_in(c.position, TIGHT))
-## rats hit by Vesper limp for a moment and lose their aim; bosses do not
+## where Vesper hits, everyone flinches: the rat and those beside it limp and lose their aim; bosses do not
 const LIMP := 1.2
+const FLINCH := 80.0
 static func touch(g, r: Actor, src, trap: bool) -> void:
-	if trap or r is Boss or not is_instance_valid(src) or src not in g.cats or src.kind != "vesper": return
-	if r.slow <= 0 and r.state in ["aim", "burst"]: r.state = ""; r.t = maxf(r.t, LIMP)
-	r.slow = maxf(r.slow, LIMP)
+	if trap or not is_instance_valid(src) or src not in g.cats or src.kind != "vesper": return
+	for a in g.rats:
+		if a is Boss or a.dead or (a != r and g.dist(a.position, r.position) > FLINCH): continue
+		if a.slow <= 0 and a.state in ["aim", "burst"]: a.state = ""; a.t = maxf(a.t, LIMP)
+		a.slow = maxf(a.slow, LIMP)
 static func damage(g, r: Actor, dmg: float, src, trap: bool) -> float:
 	if r.nap > 0 and g.cats.any(func(a): return on(a, "dream")): dmg *= 1.4
 	if trap or not is_instance_valid(src) or src not in g.cats: return dmg
