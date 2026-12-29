@@ -382,7 +382,7 @@ static func swap_mark(h, c: Vector2) -> void:
 static func loot(h, b: Vector2, w: float, tall: float, win: bool) -> void:
 	var g = h.g; Kit.plate(h, Rect2(b, Vector2(w, tall))); Kit.head(h, b + Vector2(18, 28), "Brought home", ("and %d scrap for the mission" % (60 + 15 * Story.now.level) if Story.now else "") if win else "half of it was lost"); var n := 0; var cw := (w - 32 - 15) / 4
 	for m in ["scrap", "leather", "powder", "plate"]:
-		var r := Rect2(b + Vector2(16 + n * (cw + 5), 38), Vector2(cw, 36)); Kit.well(h, r); var all := int(g.pouch[m]); var kept := all if win else int(all * 0.5); Art.part(h, "mat_" + m, r.position + Vector2(18, 18), 0.4, Color.WHITE, true)
+		var r := Rect2(b + Vector2(16 + n * (cw + 5), 38), Vector2(cw, 36)); Kit.well(h, r); var all := int(Purse.last.get("mats", {}).get(m, 0)) if Team.stage == "after" else int(g.pouch[m]); var kept := all if win else int(all * 0.5); Art.part(h, "mat_" + m, r.position + Vector2(18, 18), 0.4, Color.WHITE, true)
 		h.label(h, r.position + Vector2(33, 24), str(int(kept * clampf(Kit.age() * 1.6, 0, 1))), 17, AMB if n == 0 else BONE); if not win and all: h.label(h, r.position + Vector2(cw - 6, 24), "-%d" % (all - kept), 13, Kit.DOWN, 2)
 		n += 1
 	var bag: Array = g.bag.duplicate(); bag.sort_custom(ahead); var hs := crew(g); var good := bag.filter(better.bind(hs)).size(); h.label(h, b + Vector2(18, 95), "Armour", 14); h.label(h, b + Vector2(64, 95), "%d %s, best first" % [bag.size(), "piece" if bag.size() == 1 else "pieces"] if bag else "none this time", 13, SOFT, 0, false, h.semi)

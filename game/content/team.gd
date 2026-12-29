@@ -16,6 +16,8 @@ const MORE := [1.0, 1.0, 1.0, 1.35, 1.7]       # rats for so many cats
 const TOUGH := [1.0, 1.0, 1.0, 1.25, 1.5]      # and their health
 const HARSH := [1.0, 1.0, 1.0, 1.25, 1.55]      # and what a hit costs: with four there is nearly always somebody left to help
 const HEAVY := [1.0, 1.0, 1.0, 1.4, 1.8]       # health of a boss
+const GROW := [0.0, 0.0, 0.0, 0.04, 0.08]      # what health and hits gain with each wave after the eighth: a big squad gets better faster than a pair
+const BITE := [0.0, 0.0, 0.0, 0.03, 0.01]
 const KEYS := ["dash", "trap", "throw", "ult", "spell", "reload", "buy", "pick", "take", "ready", "street"]
 const LINKS := ["trace", "drive", "players", "until", "god", "hero", "save", "seed", "wave", "boss", "event", "rat", "gun", "trap", "core", "spell", "key", "patient", "spoil"]      # what a test link may say. Such a page never saves and only meets others like it
 const HELLO := 1; const PICK := 2; const HAND := 3; const MARK := 4; const BYE := 5
@@ -74,8 +76,9 @@ static func asks(k: String, v = null) -> bool:
 	if not on or inside: return false
 	push(k, v); return true
 static func more() -> float: return MORE[clampi(seats.size(), 0, MOST)] if on else 1.0
-static func tough() -> float: return TOUGH[clampi(seats.size(), 0, MOST)]
-static func harsh() -> float: return HARSH[clampi(seats.size(), 0, MOST)] if on else 1.0
+static func grown(k: Array) -> float: return 1.0 + k[clampi(seats.size(), 0, MOST)] * maxi(0, g.wave - 8) if on else 1.0
+static func tough() -> float: return TOUGH[clampi(seats.size(), 0, MOST)] * grown(GROW)
+static func harsh() -> float: return HARSH[clampi(seats.size(), 0, MOST)] * grown(BITE) if on else 1.0
 static func heavy() -> float: return HEAVY[clampi(seats.size(), 0, MOST)] if on else 1.0
 ## more() is also the price in the workshop: more rats bring more scrap, and everybody has the upgrade
 ## more rats for more than two cats, mixed into the wave
@@ -225,6 +228,7 @@ static func from_host(m: Dictionary) -> void:
 	if m.has("gone"):
 		if stage == "fight": why = "The line to %s's phone is gone." % name_of(0); stop()
 		elif stage == "lobby": Lobby.lost()
+		elif stage == "after": Link.close()      # the result page then offers to meet again
 		return
 	if m.has("new"): return
 	var b: PackedByteArray = m.data; if b.is_empty(): return
@@ -317,11 +321,11 @@ static func returns() -> void:
 		var s: int = back[i]; seats[i].slot = s; seats[i].bot = false; off.erase(i); acks[s] = tick; got[s] = idle(); press[s] = []
 	for i in back: Link.send(pack(START, letter(seats, seed0, tick)), back[i])
 	back.clear(); orders.append({"do": "restore", "snap": snap, "seats": letter(seats, 0, 0).seats}); Lobby.tell()
-## a place for a new friend: a free one, or that of a bot nobody has left behind
+## a place for a new friend: a free one, that of a bot, or that of somebody who has left and is not on the line
 static func room() -> int:
 	if seats.size() < MOST: return seats.size()
-	for i in seats.size(): if seats[i].bot and not Lobby.keys.has(i): return i
-	return -1
+	var a := range(seats.size()).filter(func(i): return seats[i].bot and seats[i].slot <= 0 and not back.has(i)); var b := a.filter(func(i): return not Lobby.keys.has(i))
+	return b[0] if b else a[0] if a else -1
 static func compare(s: int, t: int, n: int) -> void:
 	if t <= mend_at or not marks.has(t): return
 	stats.marks += 1; if marks[t] == n: return
@@ -387,8 +391,10 @@ static func order(o: Dictionary) -> void:
 			if i < 0: return
 			seats[i].bot = o.do == "bot"; g.cats[i].bot = seats[i].bot
 			if stage == "fight" and i != mine: say("A bot takes over %s" % name_of(i) if seats[i].bot else "%s is back" % name_of(i))
-		"hold": hold = Purse.yes(o.get("on")); g.paused = g.paused and not hold
-		"end": g.left = true; g.lose()
+		"hold":
+			hold = Purse.yes(o.get("on"))
+			if hold == (Link.role == "guest"): g.paused = false      # the host stays on the pause page while all wait and leaves it when it goes on
+		"end": why = "%s has ended the run." % name_of(0) if Link.role == "guest" else ""; g.left = true; g.lose()
 		"restore":
 			var list := Purse.seats(o.seats) if o.get("seats") is Array else []; if list.size() > mine and list[mine].hero == seats[mine].hero: seats = list
 			begin(); Breaks.restore(g, o.get("snap"), false); say("Everybody is here again")
@@ -443,6 +449,10 @@ static func quit(gg) -> void:      # the button "End the run"
 	g = gg
 	if Link.role == "guest": Link.send(PackedByteArray([BYE]), 0); Link.poll(); stop()
 	else: orders.append({"do": "end"})
+## the button "Keep fighting": the host who holds everybody up lets everybody go on
+static func resume(gg) -> void:
+	if on and hold and Link.role != "guest": pause_all(false)
+	else: gg.paused = false
 static func pause_all(v: bool) -> void: if Link.role != "guest": orders.append({"do": "hold", "on": v})
 # ---------------------------------------------------------------- tests on this computer, see bake/team.sh
 static func arg(a: String) -> void:

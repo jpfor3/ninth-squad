@@ -93,7 +93,9 @@ func _input(e: InputEvent) -> void:
 				if playing(): g.set_trap(g.me, world_mouse(), true)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		var k: int = e.physical_keycode
-		if k in [KEY_ESCAPE, KEY_P] and g.state == "play": g.paused = not g.paused
+		if k in [KEY_ESCAPE, KEY_P] and g.state == "play":
+			if g.paused: Team.resume(g)
+			else: g.paused = true
 		elif playing():
 			if Drill.hides({KEY_SPACE: "dash", KEY_E: "trap", KEY_Q: "ult", KEY_F: "spell"}.get(k, "move")): pass
 			elif k == KEY_SPACE: g.dash(g.me, move_vec())
@@ -399,7 +401,12 @@ func arrows() -> void:
 	if g.rats.size() < 7: for r in g.rats: if not r is Boss: list.append([r.position, RED])
 	for q in list:
 		var p: Vector2 = t * (q[0] + Vector2(0, -12)); if full().grow(-4).has_point(p) or n > 6: continue
-		n += 1; var c := size / 2; var d := (p - c).normalized(); var k := minf((size.x / 2 - 22) / maxf(absf(d.x), 0.001), (size.y / 2 - 60) / maxf(absf(d.y), 0.001)); var a := aside(c + d * k, 12); var s := d.orthogonal() * 5
-		if drawn.any(func(v): return v.distance_to(a) < 18): continue
+		n += 1; var c := size / 2; var d := (p - c).normalized(); var k := minf((size.x / 2 - 22) / maxf(absf(d.x), 0.001), (size.y / 2 - 60) / maxf(absf(d.y), 0.001)); var a := aside(c + d * k, 12); var s := d.orthogonal() * 5; var face: bool = q.size() > 2
+		if face and absf(a.x - c.x) < 125 and a.y < 80: a.y = 80
+		if feeds and a.x > size.x - 158 and a.y < 56 + feeds.size() * 24: a.x = size.x - 158      # beside the finds, not on them
+		if Team.on and a.x < 166 and a.y < 70 + (g.cats.size() - 1) * 25: a.x = 166      # and beside the friends' panels
+		if drawn.any(func(v): return v.distance_to(a) < (28 if face else 18)): continue
 		drawn.append(a)
+		if face:
+			s *= 1.7; draw_colored_polygon(PackedVector2Array([a + d * 24, a + d * 6 + s, a + d * 6 - s]), INK); draw_colored_polygon(PackedVector2Array([a + d * 20, a + d * 6 + s * 0.7, a + d * 6 - s * 0.7]), q[1]); draw_circle(a, 13, INK); draw_circle(a, 11.5, q[1]); draw_circle(a, 10, Color("1c2629")); Art.part(self, q[2], a, 0.36, Color.WHITE, true); continue
 		draw_colored_polygon(PackedVector2Array([a + d * 17, a + s, a - s]), INK); draw_colored_polygon(PackedVector2Array([a + d * 13, a + s * 0.7 + d, a - s * 0.7 + d]), q[1])

@@ -57,10 +57,12 @@ func fight() -> void:
 	t("a wave starts again the same way", marks[0] == marks[1]); Team.stop()
 	t("alone nothing changes", Team.more() == 1.0 and Team.heavy() == 1.0 and not Team.asks("dash") and Team.tough() == 1.0 or not Team.on)
 func breaks() -> void:
-	own(); play([seat(0, "rook"), seat(1, "sable"), seat(2, "vesper")], 5, 3); Breaks.votes = [2, 1, 1]; t("most votes", Breaks.lead(3) == 1); Breaks.votes = [2, 1, 0]; t("a tie goes to the first seat", Breaks.lead(3) == 2); Breaks.votes = [-1, -1, -1]; t("nobody", Breaks.lead(3) == -1); Breaks.votes = [-1, 9, 1]; t("nonsense does not count", Breaks.lead(3) == 1)
+	own(); play([seat(0, "rook"), seat(1, "sable"), seat(2, "vesper")], 5, 3); Breaks.votes = [2, 1, 1]; t("most votes", Breaks.lead(3) == 1); Breaks.votes = [2, 1, 2]; var both := {}; Breaks.votes = [2, 1, -1]; for i in 40: both[Breaks.lead(3)] = 1
+	t("between equals the dice decide", both.size() == 2 and both.has(1) and both.has(2)); Breaks.votes = [-1, -1, -1]; t("nobody", Breaks.lead(3) == -1); Breaks.votes = [-1, 9, 1]; t("nonsense does not count", Breaks.lead(3) == 1)
 	Team.inside = true; m.rats.clear(); m.queue.clear(); m.wave = 5; m.state = "play"; m.open_break(); t("a break opens", m.state == "break" and Breaks.wait == Breaks.LONG and Breaks.guns.all(func(k): return Arsenal.GUNS.has(k)))
-	Breaks.act(m, 0, "ready", 1); t("not without an Instinct", not Breaks.ready[0]); for i in 3: Breaks.act(m, i, "pick", 1); Breaks.act(m, i, "ready", 1)
-	t("short after the first", Breaks.wait <= Breaks.SHORT); var k: String = m.offer[1]; var old: String = m.cats[1].gun; Breaks.act(m, 1, "take", 0); t("own gun, swapped", m.cats[1].gun != old and Breaks.guns[1] == old); var trap: String = m.trap_kind; var there: bool = m.crate.has("trap"); Breaks.act(m, 2, "take", 1); t("the old trap stays there", not there or m.crate.trap == trap)
+	Breaks.act(m, 0, "ready", 1); t("not without an Instinct", not Breaks.ready[0]); for i in 3:
+		Breaks.act(m, i, "pick", 1); Breaks.act(m, i, "ready", 1); if i == 0: t("one of three is ready: still time", Breaks.wait > Breaks.SHORT)
+	t("short when one is missing", Breaks.wait <= Breaks.SHORT); var k: String = m.offer[1]; var old: String = m.cats[1].gun; Breaks.act(m, 1, "take", 0); t("own gun, swapped", m.cats[1].gun != old and Breaks.guns[1] == old); var trap: String = m.trap_kind; var there: bool = m.crate.has("trap"); Breaks.act(m, 2, "take", 1); t("the old trap stays there", not there or m.crate.trap == trap)
 	Breaks.step(m, 0.03); t("everybody ready: the street", m.state == "street" and m.owned.has(k)); Breaks.step(m, 0.03); t("waits for votes", m.state == "street"); Breaks.wait = 0; Breaks.step(m, 0.03); t("the time ends it", m.state == "play" and m.wave == 6); Team.inside = false; Team.stop()
 func shares() -> void:
 	own(); var bank: Dictionary = Save.d.bank.duplicate(); var xp: int = Save.d.xp.rook; var saved := var_to_str(Save.d.run); var story: int = Save.d.done.size(); var top: int = m.best; play([seat(0, "rook"), seat(1, "sable")], 6, 30); Team.inside = true

@@ -993,6 +993,6 @@ func draw_top() -> void:
 	for p in parts:
 		var q: float = p.t / p.l; Art.blit(c, p.n, p.p, p.k * (0.55 + 0.6 * q), Color(1, 1, 1, 1 - q * q))
 	for w in words: if w.s: hud.label(c, w.p, w.s, w.z, Color(w.c, minf(1, (0.8 - w.t) * 4)), 1, true)
-	if me and state == "play" and not me.down and rats_in(me.position, 60) >= 4:      # find yourself in the crowd
-		var q := me.position + Vector2(0, -60 + 2 * sin(run_time * 7)); c.draw_colored_polygon(PackedVector2Array([q + Vector2(-12, -15), q + Vector2(12, -15), q + Vector2(0, 4)]), Color("0b1113")); c.draw_colored_polygon(PackedVector2Array([q + Vector2(-8, -12.5), q + Vector2(8, -12.5), q + Vector2(0, 0)]), Color("7ff5e6"))
+	if me and state == "play" and not me.down and (Team.on or rats_in(me.position, 60) >= 4):      # find yourself in the crowd
+		var q := me.position + Vector2(0, -60 + 2 * sin(run_time * 7)); c.draw_colored_polygon(PackedVector2Array([q + Vector2(-12, -15), q + Vector2(12, -15), q + Vector2(0, 4)]), Color("0b1113")); c.draw_colored_polygon(PackedVector2Array([q + Vector2(-8, -12.5), q + Vector2(8, -12.5), q + Vector2(0, 0)]), TeamHud.col(self, me) if Team.on else Color("7ff5e6"))
 	for a in cats: if a != me and not a.down: hud.label(c, a.position + Vector2(0, -58), a.kind.capitalize(), 10, TeamHud.tint(self, a) if Team.on else Color(1, 1, 1, 0.6), 1, true)

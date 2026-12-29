@@ -1,11 +1,11 @@
 class_name Breaks
 ## Players together: the time between two waves. The scrap belongs to all and whoever taps first buys. The Instinct and the next street are voted on,
-## a tie goes to the lowest seat. Everybody finds a gun of their own in the crate; trap, core and spell are the squad's, what was swapped out stays there.
+## between equals the dice decide. Everybody finds a gun of their own in the crate; trap, core and spell are the squad's, what was swapped out stays there.
 ## The wave starts when all are ready, or when the time is up. All of this runs inside the ticks of content/team.gd.
 const UPS := ["gun", "vest", "trap"]
 const THINGS := ["gun", "trap", "core", "spell"]
 const LONG := 60.0         # seconds for a break
-const SHORT := 15.0        # left once somebody is ready
+const SHORT := 25.0        # left once only one is not ready
 const ROAD := 20.0         # seconds to choose a street
 const TEXTS := ["core", "spell", "trap_kind", "picked", "mode", "prize"]
 static var votes: Array = []      # by seat: which card, -1 for none
@@ -13,25 +13,31 @@ static var ready: Array = []
 static var wait := 0.0
 static var guns: Array = []       # by seat: the gun in the crate, "" when taken
 static var bags: Array = []       # by seat: the armour found
+static var done := 0              # the last wave that was cleared
 static var kept := {}             # the run just before the wave began, to start it again
 static func reset() -> void:
-	var n := Team.seats.size(); votes = []; ready = []; guns = []; bags = []; kept = {}; wait = 0
+	var n := Team.seats.size(); votes = []; ready = []; guns = []; bags = []; kept = {}; wait = 0; done = 0
 	for i in n: votes.append(-1); ready.append(false); guns.append(""); bags.append([])
 static func humans() -> Array: return range(Team.seats.size()).filter(func(i): return not Team.seats[i].bot)
 static func blank(t: float) -> void:
 	wait = t; for i in votes.size(): votes[i] = -1; ready[i] = false
 ## called by open_break() in main.gd, inside a tick
 static func open(g) -> void:
-	blank(LONG); g.crate.erase("gun"); var a: Array = Arsenal.GUN_ORDER.slice(0, clampi(g.wave + 1, 2, Arsenal.GUN_ORDER.size())); if g.wave >= 3: a.append_array(["shotgun", "launcher"])
+	done = g.wave; blank(LONG); g.crate.erase("gun"); var a: Array = Arsenal.GUN_ORDER.slice(0, clampi(g.wave + 1, 2, Arsenal.GUN_ORDER.size())); if g.wave >= 3: a.append_array(["shotgun", "launcher"])
 	for i in guns.size(): var c: Actor = g.cats[i]; var b: Array = a.filter(func(k): return k != Arsenal.base(c.gun)); guns[i] = b.pick_random()
 	Purse.keep(g)
-## the card with the most votes, -1 without any
+## the card with the most votes, -1 without any. Only inside a tick: the dice are the same for all there
 static func lead(n: int) -> int:
-	var best := -1; var most := 0
+	var best := []; var most := 0
 	for i in votes.size():
 		var v: int = votes[i]; if v < 0 or v >= n or Team.seats[i].bot: continue
-		var k: int = votes.count(v); if k > most: most = k; best = v
-	return best
+		var k: int = humans().filter(func(j): return votes[j] == v).size(); if k > most: most = k; best = [v]
+		elif k == most and v not in best: best.append(v)
+	return best.pick_random() if best else -1
+## says what the squad does if not all wanted the same
+static func tell(s: String) -> void:
+	var a := {}; for i in humans(): if votes[i] >= 0: a[votes[i]] = 1
+	if a.size() > 1: Team.say("The vote: " + s, 5)
 static func act(g, i: int, k: String, a: int) -> void:
 	if g.state == "street":
 		if k == "street" and a >= 0 and a < Watch.cards(g).size(): votes[i] = a
@@ -41,7 +47,7 @@ static func act(g, i: int, k: String, a: int) -> void:
 		"pick": if a >= 0 and a < g.offer.size(): votes[i] = a; if g.me == g.cats[i]: g.play("pick", -10)
 		"buy": if a >= 0 and a < 3 and g.can_buy(UPS[a]): g.buy(UPS[a])
 		"take": if a >= 0 and a < 4: swap(g, i, THINGS[a])
-		"ready": ready[i] = a == 1 and (votes[i] >= 0 or g.offer.is_empty()); if ready[i]: wait = minf(wait, SHORT)
+		"ready": ready[i] = a == 1 and (votes[i] >= 0 or g.offer.is_empty()); if humans().filter(func(k): return not ready[k]).size() <= 1: wait = minf(wait, SHORT)
 static func swap(g, i: int, k: String) -> void:
 	if k == "gun":
 		if guns[i] == "": return
@@ -54,10 +60,10 @@ static func swap(g, i: int, k: String) -> void:
 static func step(g, dt: float) -> void:
 	var h := humans(); wait -= dt
 	if g.state == "street":
-		if wait <= 0 or h.all(func(i): return votes[i] >= 0): var a := Watch.cards(g); g.street = a[maxi(0, lead(a.size()))]; go(g)
+		if wait <= 0 or h.all(func(i): return votes[i] >= 0): var a := Watch.cards(g); g.street = a[maxi(0, lead(a.size()))]; tell(Maps.LIST[g.street.map].name); go(g)
 		return
 	if g.state != "break" or not (wait <= 0 or h.all(func(i): return ready[i])): return
-	var n := lead(g.offer.size()); if g.offer: g.owned[g.offer[maxi(0, n)]] = 1
+	var n := lead(g.offer.size()); if g.offer: g.owned[g.offer[maxi(0, n)]] = 1; tell(g.offer[maxi(0, n)])
 	if g.wave % 5 == 0: g.state = "street"; blank(ROAD); return
 	go(g)
 static func go(g) -> void: kept = snapshot(g); g.next_wave()
@@ -87,5 +93,5 @@ static func restore(g, v, next: bool) -> void:
 		if r.get("guns") is Array and i < r.guns.size(): guns[i] = str(r.guns[i]) if Arsenal.GUNS.has(str(r.guns[i])) else ""
 		if r.get("bags") is Array and i < r.bags.size(): bags[i] = Backup.pieces(r.bags[i], 60)
 	g.bag = bags[Team.mine].duplicate(true); g.cam.position = g.start_at; g.state = "street" if r.get("at") == "street" else "break"
-	kept = r.duplicate(true)
+	kept = r.duplicate(true); done = g.wave
 	if next: g.next_wave()

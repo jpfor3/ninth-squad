@@ -103,7 +103,7 @@ static func meeting(h, l: Vector2, tall: float, q: Array) -> void:
 		"code":
 			head = "Next friend" if host and Link.open else "Your code" if host else "Now show this code to the host"
 			if host: says = ["1  Your friend opens Play together, taps Join and scans this code.", "2  Your friend then sends you a code as text. Paste it here." if no_cam else "2  Then your friend's screen shows a code. You scan that one."]
-			else: says = ["The host taps Scan their code. Stay on this page, it goes on by itself."] + (["Nothing happens? Both need the same Wi-Fi, not a guest network."] if q[3] > 45 else [])
+			else: says = ["The host taps Then scan theirs. Stay on this page, it goes on by itself."] + (["Nothing happens? Both need the same Wi-Fi, not a guest network."] if q[3] > 45 else [])
 			if q[4]: bad = bad if bad else "This code is getting old. Take a new one." if host else "This code is getting old. Start again with a new one of the host."
 		_: head = "It did not work" if bad else "One moment"
 	Kit.head(h, r + Vector2(18, y), head); y += 24; var foot := tall - 74
@@ -111,7 +111,7 @@ static func meeting(h, l: Vector2, tall: float, q: Array) -> void:
 	if bad: h.para(r + Vector2(20, y + 3), bad, 15, 452, Kit.DOWN, HORIZONTAL_ALIGNMENT_LEFT, 3)
 	var x := r.x + 18; var row := r.y + foot; var both := 456.0      # one main thing to do, and at most two others
 	match view:
-		"code" when host and not no_cam: Kit.big(h, Vector2(x, row), 230, "scan", "Scan their code", ask.bind("scan")); small(h, x + 240, row, 104, "text", "As text"); small(h, x + 352, row, 104, "fresh", "New code")
+		"code" when host and not no_cam: Kit.big(h, Vector2(x, row), 230, "scan", "Then scan theirs", ask.bind("scan")); small(h, x + 240, row, 104, "text", "As text"); small(h, x + 352, row, 104, "fresh", "New code")
 		"code" when host: Kit.big(h, Vector2(x, row), 230, "text", "Use text", ask.bind("text")); small(h, x + 240, row, 104, "scan", "Try camera"); small(h, x + 352, row, 104, "fresh", "New code")
 		"code": small(h, x, row, both / 2 - 4, "text", "Send it as text"); small(h, x + both / 2 + 4, row, both / 2 - 4, "again", "Start again")
 		"scan" when host: small(h, x, row, both / 2 - 4, "back", "Show my code"); small(h, x + both / 2 + 4, row, both / 2 - 4, "text", "Use text")
