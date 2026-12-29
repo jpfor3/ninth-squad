@@ -47,7 +47,7 @@ static func power(g, c: Actor) -> float:
 const TIGHT := 220.0
 const EACH := 0.05
 const MOST := 0.5
-const BUZZ := 1.5       # Sonjimon's ADHD superpower: always fires and reloads this much faster (her walking speed is in Save.HEROES, the slow rats in calm())
+const BUZZ := 1.75      # Sonjimon's ADHD superpower: always fires and reloads this much faster (her walking speed is in Save.HEROES, the slow rats in calm())
 static func buzz(c: Actor) -> float: return BUZZ if c.kind == "sonjimon" else 1.0
 static func pace(g, c: Actor) -> float:
 	if c.kind == "sonjimon": return BUZZ
