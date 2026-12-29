@@ -45,6 +45,8 @@ var st := {}               # bonuses from level and armour, see content/save.gd
 var shield := 0.0
 var over := 0.0            # Overclock
 var plague := 0
+var tag := true            # Ninth tag, once a wave
+var charged := false       # Riftwalker: the next hit fills its element
 var kick := 0.0
 var body: Sprite2D
 var arm: Sprite2D

@@ -87,6 +87,7 @@ var did := {}             # what the player has tried in this run, for hints
 var left := false         # the player ended the run
 var still_t := 0.0        # Dead Silence: rats are slow
 var sim_mission := ""
+var sim_with: PackedStringArray = []
 var sim_t := 0.0
 func _ready() -> void:
 	randomize(); Art.setup(); perks = INSTINCTS.duplicate(); perks.merge(Perks.LIST)
@@ -95,9 +96,10 @@ func _ready() -> void:
 		if a.begins_with("--until="): sim_end = int(a.substr(8))
 		if a.begins_with("--from="): sim_from = int(a.substr(7))
 		if a.begins_with("--mission="): sim_mission = a.substr(10)
+		if a.begins_with("--with="): sim_with = a.substr(7).split(",")      # gear for the bot that leads: --with=harpoon,turret,twin
 		if a.begins_with("--hero="): hero = a.substr(7)
 		if a.begins_with("--seed="): seed(int(a.substr(7)))
-	for q in ["pack_arsenal", "pack_elements", "pack_story", "pack_detail"]: Art.load_pack(q)
+	for q in ["pack_arsenal", "pack_elements", "pack_story", "pack_detail", "pack_gear"]: Art.load_pack(q)
 	ground = Sprite2D.new(); ground.centered = false; ground.scale = Vector2(0.5, 0.5); ground.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR; ground.region_enabled = true; ground.region_rect = Rect2(-500, -400, 4200, 2800); ground.position = Vector2(-250, -200); add_child(ground)
 	decal = Node2D.new(); add_child(decal); decal.draw.connect(draw_decals)
 	world = Node2D.new(); world.y_sort_enabled = true; add_child(world)
@@ -119,7 +121,7 @@ func _ready() -> void:
 		var h: Array = str(JavaScriptBridge.eval("location.hash.slice(1)", true)).split("-")
 		if "notch" in h: hud.notch = 59.0
 		if h.size() > 2 and h[0] in ["mission", "station", "result"] and h[1].is_valid_int() and h[2].is_valid_int():      # #mission-2-3, #station-3-1 with everything before it finished, never saved
-			Save.mute = true; Story.pretend(clampi(int(h[1]), 1, 4) - 1, clampi(int(h[2]), 1, 6) - 1)
+			Save.mute = true; Story.pretend(clampi(int(h[1]), 1, 4) - 1, clampi(int(h[2]), 1, 6) - 1); sim_with = PackedStringArray(h.slice(3)); give()
 			if h[0] != "station": Station.ch = clampi(int(h[1]), 1, 4) - 1; Station.mi = clampi(int(h[2]), 1, 6) - 1; Story.begin(self, clampi(int(h[1]), 1, 4) - 1, clampi(int(h[2]), 1, 6) - 1)
 			if h[0] == "station": state = "home"
 			if h[0] == "result": pouch = {"scrap": 240, "leather": 14, "powder": 9, "plate": 3}; find(Save.loot(8, 2), Vector2.ZERO); finish(true); state = "after" if Station.epilogue() else "won"
@@ -131,8 +133,15 @@ func _ready() -> void:
 			if h[0] == "shop":
 				pouch = {"scrap": 240, "leather": 14, "powder": 9, "plate": 3}; for a in rats: a.queue_free()
 				rats.clear(); queue.clear(); boss = null; open_break()
-	if sim and sim_mission: var q := sim_mission.split("-"); Story.pretend(int(q[0]) - 1, int(q[1]) - 1); Story.begin(self, int(q[0]) - 1, int(q[1]) - 1)
+	if sim and sim_mission: var q := sim_mission.split("-"); Story.pretend(int(q[0]) - 1, int(q[1]) - 1); give(); Story.begin(self, int(q[0]) - 1, int(q[1]) - 1)
 	elif sim: start_run(hero)
+func give() -> void:
+	var h: String = Save.pair(false)[0]
+	for k in sim_with:
+		if Arsenal.GUNS.has(k): Save.d.gun[h] = k
+		elif Arsenal.TRAPS.has(k): Save.d.trap = k
+		elif Gear.COLLARS.has(k): Save.d.collar.erase(h); Gear.wear(h, k)
+		elif Save.SETS.has(k): for s in Save.d.slots: Save.d.eq[h][s].set = k
 func load_map(i: int) -> void:
 	here = i % Maps.LIST.size(); var q: Dictionary = Maps.LIST[here]; ground.texture = load(q.image); gates = q.gates; start_at = q.start
 	for s in prop_nodes: s.queue_free()
@@ -175,7 +184,7 @@ func start_run(h: String) -> void:
 	me = cats[0]; cam.position = me.position; music.play(); wave = maxi(0, sim_from - 1); if sim_from > 1: up = {"gun": sim_from / 2, "vest": sim_from / 2, "trap": sim_from / 3}; load_map(wave / 5)
 	if story: wave = Story.now.level - 1; Story.setup(self)
 	next_wave()
-func max_traps() -> int: return Arsenal.TRAPS[trap_kind].charges + (1 if up.get("trap", 0) >= 3 else 0)
+func max_traps(c: Actor = null) -> int: return maxi(1, Arsenal.TRAPS[trap_kind].charges + (1 if up.get("trap", 0) >= 3 else 0) - (1 if Gear.has(c, "twin") else 0))
 func next_wave() -> void:
 	wave += 1
 	if Story.now: Story.part += 1
@@ -187,9 +196,9 @@ func next_wave() -> void:
 		decoys.clear()
 	mist = 0; picked = ""; state = "play"; paused = false; clear_t = 0; intro_t = 2.6; spawn_t = 1.6; queue.clear()
 	for c in cats:
-		c.thick = "Thick Fur" in owned; c.traps = max_traps(); c.ammo = c.mag; c.reload = 0; c.shield = 60.0 if "bulwark" in c.st.get("two", []) else 0.0
+		c.thick = "Thick Fur" in owned; c.tag = true; c.charged = false; c.traps = max_traps(c); c.ammo = c.mag; c.reload = 0; c.shield = 60.0 if "bulwark" in c.st.get("two", []) else 0.0
 	if Story.now:
-		Story.fill(self); queue.shuffle()
+		Story.fill(self); queue.shuffle(); Gear.bell(self)
 		if Story.now.kind == "boss": put_boss(Story.boss(self))
 		play("horn"); return
 	var n := wave; var runners := mini(14 + n * 6, 60); var troopers := 0 if n == 1 else mini(3 + n * 2, 18); var shields := 0 if n < 3 else mini(n + 1, 16)
@@ -203,7 +212,7 @@ func next_wave() -> void:
 	queue.shuffle()
 	if n == 3: queue.insert(queue.size() / 2, "core")
 	elif n > 5: for i in n / 4: queue.insert(randi() % queue.size(), "elite")
-	total = queue.size() + (1 if n % 5 == 0 else 0)
+	total = queue.size() + (1 if n % 5 == 0 else 0); Gear.bell(self)
 	if n % 5 == 0:
 		put_boss(Bosses.make(n / 5 - 1))
 	play("horn")
@@ -302,7 +311,7 @@ func take(k: String) -> void:
 		var n: String = Arsenal.GUNS[me.gun].get("art", ""); if n: Art.put(me.arm, n)
 	elif k == "core": core = crate.core
 	elif k == "spell": spell = crate.spell; spell_cd = 0
-	else: trap_kind = crate.trap; for c in cats: c.traps = max_traps()
+	else: trap_kind = crate.trap; for c in cats: c.traps = max_traps(c)
 	crate.erase(k); play("reload")
 func lose() -> void:
 	state = "over"; if Story.now.is_empty(): best = maxi(best, wave - 1)
@@ -392,7 +401,7 @@ func size_up(w: Dictionary) -> void: w.s = str(int(w.n)) if w.n >= 20 else ""; w
 func puff(p: Vector2, n: int, tex := "smoke", v := 60.0, k := 1.0) -> void:
 	for i in n:
 		if parts.size() < 140: parts.append({"p": p, "v": Vector2.from_angle(randf() * TAU) * randf_range(0.2, 1) * v, "t": 0.0, "l": randf_range(0.25, 0.55), "n": tex, "k": randf_range(0.5, 1.1) * k})
-func power(c: Actor) -> float: return (1 + 0.2 * up.gun) * (1 + mist) * (1 + c.st.get("dmg", 0.0))
+func power(c: Actor) -> float: return (1 + 0.2 * up.gun) * (1 + mist) * (1 + c.st.get("dmg", 0.0)) * (1 + Gear.ribbon(c))
 # ---------------------------------------------------------------- damage
 func hurt_rat(r: Actor, dmg: float, src: Actor, dir := Vector2.ZERO, knock := 0.0, trap := false) -> void:
 	if r.dead: return
@@ -416,7 +425,7 @@ func kill(r: Actor, src: Actor, trap: bool) -> void:
 		if "plague" in src.st.get("two", []) and not src.down: src.hp = minf(src.max_hp, src.hp + 1)
 		if "plague" in src.st.get("four", []): for a in rats: if dist(a.position, r.position) < 70: Elements.apply(self, a, "venom", src, 0.5)
 	if r is Boss: find(Save.loot(wave, 2), r.position)
-	elif r.elite and randf() < 0.35: find(Save.loot(wave), r.position)
+	elif r.elite and randf() < (0.5 if Gear.any(self, "bell") else 0.35): find(Save.loot(wave), r.position)
 	puff(r.position + Vector2(0, -8), 4)
 	var tw := create_tween(); tw.tween_property(r, "rotation", 1.5 * signf(r.push.x + 0.01), 0.18); tw.parallel().tween_property(r, "position", r.position + r.push * 0.12, 0.18); tw.tween_property(r, "modulate:a", 0.0, 0.5); tw.tween_callback(r.queue_free)
 	Perks.on_kill(self, r, src); RatPack.on_death(self, r, src); Elements.on_death(self, r, src)
@@ -446,7 +455,7 @@ func hurt_cat(c: Actor, dmg: float, dir := Vector2.ZERO) -> void:
 	c.safe = 0.12
 	if c == me: shake(4)
 	play("hurt")
-	if c.hp <= 0:
+	if c.hp <= 0 and not Gear.saved(self, c):
 		c.hp = 0; c.down = true; c.revive = 0; c.vel = Vector2.ZERO; say(c.position + Vector2(0, -50), "Down!", Color("ff9c86"), 18)
 		if cats.all(func(a): return a.down): lose()
 func boom(p: Vector2, r: float, dmg: float, src: Actor, trap := false, burning := false) -> void:
@@ -475,14 +484,15 @@ func landing(c: Actor, to: Vector2) -> Vector2:
 	return c.position
 func set_trap(c: Actor, to: Vector2, thrown: bool, free := false) -> bool:
 	if c.down or (c.traps < 1 and not free): play("click"); return false
+	if trap_kind == "turret" and not thrown and not free and not in_wall(to + c.aim * Vector2(34, 24)): to += c.aim * Vector2(34, 24)      # in front of you, not on top of you
 	if thrown: to = landing(c, to)
 	elif in_wall(to): to = c.position
 	var mine := traps.filter(func(t): return t.by == c)
-	if mine.size() >= 8: mine[0].node.queue_free(); traps.erase(mine[0]); if not free: c.traps = mini(max_traps(), c.traps + 1)
+	if mine.size() >= 8: mine[0].node.queue_free(); traps.erase(mine[0]); if not free: c.traps = mini(max_traps(c), c.traps + 1)
 	if not free: c.traps -= 1; if c == me: did.trap = true
 	if trap_kind != "snap" and not free: Arsenal.place(self, c, to, thrown); play("set"); return true
 	var s := Sprite2D.new(); var a := AtlasTexture.new(); var m: Array = Art.uim["trap_snap"]; a.atlas = Art.ui; a.region = Rect2(m[0], m[1], m[2], m[3]); s.texture = a; s.scale = Vector2.ONE * (0.15 if not free else 0.11); s.offset = Vector2(0, -52); s.position = to; world.add_child(s)
-	traps.append({"node": s, "p": to, "by": c, "arm": 1.0 if thrown else 0.0, "k": (1.0 if thrown else 1.5) * (0.6 if free else 1.0), "st": "armed", "t": 0.0, "v": null, "fire": false, "from": c.position, "fly": 0.28 if thrown else 0.0})
+	traps.append({"node": s, "p": to, "by": c, "arm": 1.0 if thrown else 0.0, "k": (1.0 if thrown else 1.5) * (0.6 if free else 1.0), "st": "armed", "t": 0.0, "v": null, "fire": core == "fire" and Gear.has(c, "twin"), "el": core if Gear.has(c, "twin") and core != "fire" else "", "from": c.position, "fly": 0.28 if thrown else 0.0})
 	play("set"); return true
 func spring(t: Dictionary, r: Actor) -> void:
 	t.st = "shut"; t.t = 0.85; t.v = r; t.node.modulate = Color(1.3, 1.0, 0.9); play("snap")
@@ -506,8 +516,10 @@ func tick_traps(dt: float) -> void:
 		else:
 			t.t -= dt; t.node.modulate = Color(2, 1.1, 0.8) if int(t.t * 14) % 2 else Color.WHITE
 			if t.t <= 0:
-				var k0 := trap_kills; traps.erase(t); t.node.queue_free(); boom(t.p, 56, 95 * trap_power(t), t.by, true, t.fire)
-				if trap_kills > k0 and "Spare Springs" in owned and is_instance_valid(t.by): t.by.traps = mini(max_traps(), t.by.traps + 1)
+				var k0 := trap_kills; traps.erase(t); t.node.queue_free()
+				if t.el: for a in rats.duplicate(): if dist(a.position, t.p) < 62: Elements.apply(self, a, t.el, t.by, 1.0)
+				boom(t.p, 56, 95 * trap_power(t), t.by, true, t.fire)
+				if trap_kills > k0 and "Spare Springs" in owned and is_instance_valid(t.by): t.by.traps = mini(max_traps(t.by), t.by.traps + 1)
 				if "Domino" in owned and randf() < 0.25:
 					for o in traps: if o.st == "armed" and dist(o.p, t.p) < 120: spring(o, null); break
 # ---------------------------------------------------------------- drops
@@ -524,12 +536,13 @@ func collect(d: Dictionary) -> void:
 	if d.k == "medkit": hud.feed("Field kit", "+30 health", "gadget_medkit")
 	elif d.k == "fire": core = "fire"; play("win"); hud.banner("Fire core", "Your guns set rats on fire. Shoot your own traps to charge them.")
 	else:
-		var n := (4 if d.k == "scrap" else 1); pouch[d.k] += n; hud.gain(d.k, n)
+		var n := (4 if d.k == "scrap" else 1); if Gear.any(self, "gold") and (d.k == "scrap" or randf() < 0.25): n += 1
+		pouch[d.k] += n; hud.gain(d.k, n)
 	play("pick", -8, 0.05)
 func tick_drops(dt: float) -> void:
 	for d in drops.duplicate():
-		d.t += dt; d.v *= exp(-6 * dt); var s: Sprite2D = d.node; var c: Actor = null; var bd := 78.0
-		for a in cats: if not a.down and dist(a.position, s.position) < bd: bd = dist(a.position, s.position); c = a
+		d.t += dt; d.v *= exp(-6 * dt); var s: Sprite2D = d.node; var c: Actor = null; var bd := 999.0
+		for a in cats: if not a.down and dist(a.position, s.position) < minf(bd, Gear.pull(a)): bd = dist(a.position, s.position); c = a
 		if c and d.t > 0.35: s.position += (c.position - s.position).normalized() * (170 + d.t * 60) * dt
 		else: s.position += d.v * dt
 		if d.k == "fire": s.scale = Vector2.ONE * (0.17 + sin(d.t * 5) * 0.012)
@@ -560,8 +573,8 @@ func fire(c: Actor) -> void:
 		for i in 8: bullets.append({"p": m, "v": c.aim.rotated((i - 3.5) * 0.068 + randf_range(-0.03, 0.03)) * randf_range(560, 640), "l": 165.0, "d": 11.0 * k, "by": c, "k": "pellet", "o": c.position})
 		if core == "fire": for i in 2: pools.append({"p": c.position + c.aim * (60 + i * 50), "r": 24.0, "t": 1.6, "src": c})
 	else:
-		c.cool = 1.05 / haste; play("launch"); c.push -= c.aim * 40; var tg: Vector2 = lock(c) if c.bot or hud.auto else hud.world_mouse(); var far := clampf(tg.distance_to(m), 60, 340) if tg != Vector2.ZERO else 260.0
-		bullets.append({"p": m, "v": c.aim * 400, "l": far, "d": 120.0 * k, "by": c, "k": "rocket", "o": c.position})
+		var crit := Arsenal.crit(c); c.cool = 1.05 / haste; play("launch"); c.push -= c.aim * 40; var tg: Vector2 = lock(c) if c.bot or hud.auto else hud.world_mouse(); var far := clampf(tg.distance_to(m), 60, 340) if tg != Vector2.ZERO else 260.0
+		bullets.append({"p": m, "v": c.aim * 400, "l": far, "d": 120.0 * k * crit, "by": c, "k": "rocket", "o": c.position, "crit": crit})
 	if c == me: shake(2.0 if c.gun == "shotgun" else 3.0)
 	if c.ammo <= 0: start_reload(c)
 func start_reload(c: Actor) -> void:
@@ -570,7 +583,7 @@ func dash(c: Actor, d: Vector2) -> void:
 	if c.down or c.dash_cd > 0: return
 	if c == me: did.dash = true
 	if d == Vector2.ZERO: d = -c.aim if c.bot else c.aim
-	c.dash_dir = d.normalized(); c.dash_t = 0.17; c.dash_cd = 1.7 * (0.7 if "runner" in c.st.get("two", []) else 1.0); c.safe = maxf(c.safe, 0.2 + (0.5 if "Landing Feet" in owned else 0.0)); c.dash_hit = {}; play("dash"); puff(c.position, 4, "smoke", 40)
+	c.dash_dir = d.normalized(); c.dash_t = 0.17; c.dash_cd = 1.7 * (0.7 if "runner" in c.st.get("two", []) else 1.0); c.safe = maxf(c.safe, 0.2 + (0.5 if "Landing Feet" in owned else 0.0)); c.dash_hit = {}; play("dash"); puff(c.position, 4, "smoke", 40); Gear.swap(self, c)
 	if "runner" in c.st.get("four", []):
 		var b := Actor.new().setup(c.kind, 70, 0, 9); b.position = c.position; b.t = 2.5; b.modulate = Color(0.6, 1, 0.95, 0.55); world.add_child(b); decoys.append(b)
 	if "Exit Plan" in owned: set_trap(c, c.position, false, true)
@@ -602,7 +615,7 @@ func tick_cat(c: Actor, dt: float) -> void:
 	if c.reload > 0:
 		c.reload -= dt
 		if c.reload <= 0: c.ammo = c.mag
-	if c.traps < max_traps():
+	if c.traps < max_traps(c):
 		c.trap_t += dt * (2.0 if c.kind == "flint" else 1.0)
 		if c.trap_t > 8: c.trap_t = 0; c.traps += 1
 	if c.down:
@@ -747,7 +760,7 @@ func tick_bullets(dt: float) -> void:
 			if not gone and boss and b.k != "rocket" and boss.on_pellet(self, b): puff(b.p, 1, "muzzle", 30, 0.5); play("clang", -4, 0.06); gone = true
 		if gone:
 			bullets.remove_at(i)
-			if b.k == "rocket": boom(b.p + Vector2(0, 12), 60, b.d, b.by, false, core == "fire")
+			if b.k == "rocket": var k0 := kills; boom(b.p + Vector2(0, 12), 60, b.d, b.by, false, core == "fire"); if kills > k0: Arsenal.night(b.by, b.crit)
 			if b.k == "rocket" and core: for a in rats: if dist(a.position, b.p) < 60: Elements.apply(self, a, core, b.by, 1.0)
 # ---------------------------------------------------------------- frame
 func _process(dt: float) -> void:
@@ -792,7 +805,7 @@ func step(dt: float) -> void:
 		d.t -= dt; d.animate(dt); if d.t <= 0 or d.hp <= 0: puff(d.position, 8); decoys.erase(d); d.queue_free()
 	Story.step(self, dt)
 	if state != "play": return
-	RatPack.step(self, dt); Arsenal.step(self, dt); Elements.step(self, dt); spread(); tick_bullets(dt); tick_traps(dt); tick_drops(dt)
+	RatPack.step(self, dt); Arsenal.step(self, dt); Gear.step(self, dt); Elements.step(self, dt); spread(); tick_bullets(dt); tick_traps(dt); tick_drops(dt)
 	if state != "play": return
 	for p in pools:
 		p.t -= dt
@@ -824,7 +837,7 @@ func draw_decals() -> void:
 	for p in pools:
 		var a: float = minf(1, p.t); oval(c, p.p, p.r, Color(0.95, 0.75, 0.4, 0.11 * a)); oval(c, p.p, p.r, Color(0.95, 0.75, 0.4, 0.22 * a), 1.2)      # our own fire stays quiet, red is for danger
 	for t in traps:
-		var col := Color("ff9a3c") if t.fire else rift
+		var col: Color = Color("ff9a3c") if t.fire else Arsenal.TINT.get(t.el, rift)
 		if t.fly > 0: oval(c, t.p, 16, Color(rift, 0.5), 1.5); continue
 		oval(c, t.p, 15, Color(col, 0.18)); oval(c, t.p, 15, Color(col, 0.95 if t.arm <= 0 else 0.35), 1.8)
 		if t.st == "shut": oval(c, t.p, 56, Color(col, 0.35), 1.2)
@@ -843,7 +856,7 @@ func draw_decals() -> void:
 func draw_top() -> void:
 	var c := top
 	if boss and not boss.dead: boss.draw_top(self, c)
-	RatPack.draw_top(self, c); Arsenal.draw_top(self, c); Elements.draw_top(self, c)
+	RatPack.draw_top(self, c); Arsenal.draw_top(self, c); Gear.draw_top(self, c); Elements.draw_top(self, c)
 	for b in bullets:
 		if b.k == "rocket": c.draw_line(b.p - b.v.normalized() * 26, b.p, Color(1, 0.9, 0.75, 0.35), 5); c.draw_line(b.p - b.v.normalized() * 10, b.p, Color("c8432a"), 6); c.draw_circle(b.p, 3.2, Color("ffcf5a"))
 		else: var col := Color("ffcf7a") if core else Color("fff3c4"); c.draw_line(b.p - b.v.normalized() * (9 if b.k == "pellet" else 7), b.p, col if b.k == "pellet" else Color("ff6a4a"), 2.4 if b.k == "pellet" else 3.4, true)

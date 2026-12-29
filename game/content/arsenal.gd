@@ -5,19 +5,21 @@ const GUNS := {"shotgun": {"name": "Shotgun", "dps": 113.0, "mag": 8, "reload": 
 	"smg": {"name": "Submachine gun", "dps": 103.0, "mag": 36, "reload": 1.3, "reach": 205.0, "keep": 90.0, "icon": "gun_smg", "text": "A long stream of bullets.", "art": "hand_smg"},
 	"nailer": {"name": "Nailer", "dps": 89.0, "mag": 14, "reload": 1.2, "reach": 235.0, "keep": 95.0, "icon": "gun_nailer", "text": "Nails pin rats to the street.", "art": "hand_nailer"},
 	"sprayer": {"name": "Sprayer", "dps": 91.0, "mag": 45, "reload": 1.4, "reach": 115.0, "keep": 62.0, "icon": "gun_sprayer", "text": "Short acid cone that keeps burning.", "art": "hand_sprayer"},
-	"railgun": {"name": "Railgun", "dps": 84.0, "mag": 5, "reload": 1.5, "reach": 380.0, "keep": 135.0, "icon": "gun_railgun", "text": "One beam through everything in its line.", "art": "hand_railgun"}}
+	"railgun": {"name": "Railgun", "dps": 84.0, "mag": 5, "reload": 1.5, "reach": 380.0, "keep": 135.0, "icon": "gun_railgun", "text": "One beam through everything in its line.", "art": "hand_railgun"},
+	"harpoon": {"name": "Harpoon", "dps": 82.0, "mag": 3, "reload": 1.4, "reach": 250.0, "keep": 100.0, "icon": "gun_harpoon", "text": "Pulls small rats to you, big ones pull you.", "art": "hand_harpoon"}}
 const TRAPS := {"snap": {"name": "Mousetrap mine", "charges": 6, "icon": "trap_snap", "text": "Holds a rat, then explodes."},
 	"glue": {"name": "Glue board", "charges": 4, "icon": "trap_glue", "text": "Stops small rats and slows big ones."},
 	"nails": {"name": "Nail strip", "charges": 4, "icon": "trap_nails", "text": "Rats that cross it bleed."},
 	"cheese": {"name": "Cheese bomb", "charges": 3, "icon": "trap_cheese", "text": "Rats rush to it, then it explodes."},
 	"shock": {"name": "Shock post", "charges": 4, "icon": "trap_shock", "text": "Current runs between posts close to each other."},
 	"saw": {"name": "Lid saw", "charges": 3, "icon": "trap_saw", "text": "A sharp tin lid that bounces between walls."},
-	"cage": {"name": "Cage trap", "charges": 2, "icon": "trap_cage", "text": "Locks up one big rat for six seconds."}}
-const LIFE := {"glue": 12.0, "nails": 14.0, "cheese": 5.0, "shock": 16.0, "saw": 6.0, "cage": 40.0}
+	"cage": {"name": "Cage trap", "charges": 2, "icon": "trap_cage", "text": "Locks up one big rat for six seconds."},
+	"turret": {"name": "Scrap turret", "charges": 2, "icon": "k_gadget_turret", "text": "Shoots for ten seconds. Brutes smash it."}}
+const LIFE := {"glue": 12.0, "nails": 14.0, "cheese": 5.0, "shock": 16.0, "saw": 6.0, "cage": 40.0, "turret": 10.0}
 const TINT := {"fire": Color("ff9a3c"), "frost": Color("a8e8ff"), "storm": Color("ffe45a"), "venom": Color("8edc4a"), "gravity": Color("b48cff"), "light": Color("fff3c4")}
 const RIFT := Color("7ff5e6")
-const GUN_ORDER := ["pistols", "smg", "nailer", "sprayer", "railgun"]
-const TRAP_ORDER := ["glue", "nails", "cheese", "saw", "shock", "cage"]
+const GUN_ORDER := ["pistols", "smg", "nailer", "sprayer", "railgun", "harpoon"]
+const TRAP_ORDER := ["glue", "nails", "cheese", "saw", "shock", "cage", "turret"]
 const LINK := 135.0        # how far apart two shock posts still connect
 static var own: Array[Dictionary] = []     # traps on the ground
 static var dots := {}                      # bleeding and acid, by instance id
@@ -28,7 +30,7 @@ static var wave := 0
 static var pulse := 0.0
 static func reset(g) -> void:
 	for t in own.duplicate(): remove(g, t)
-	own.clear(); dots.clear(); beams.clear(); spray.clear(); links.clear(); wave = g.wave
+	own.clear(); dots.clear(); beams.clear(); spray.clear(); links.clear(); wave = g.wave; Gear.reset()
 static func remove(g, t: Dictionary) -> void:
 	own.erase(t)
 	if t.node != null and is_instance_valid(t.node):
@@ -53,8 +55,12 @@ static func fire(g, c: Actor, m: Vector2, k: float, haste: float) -> bool:
 		"nailer": c.cool = 0.19 / haste; g.play("set", -5); c.kick = 3; pellet(g, c, m, 0.02, 600, 24.5 * k)["pin"] = true
 		"railgun": rail(g, c, m, k); c.cool = 0.8 / haste; g.play("launch", -1); c.push -= c.aim * 45
 		"sprayer": acid(g, c, m, k); c.cool = 0.07 / haste; g.play("swing", -12, 0.16); c.kick = 1
+		"harpoon": Gear.shoot(g, c, m, k); c.cool = 0.9 / haste; g.play("launch", -5, 0.05); c.push -= c.aim * 20
 		_: return false
 	return true
+## 1, or the factor of a critical hit; guns without bullets roll it here
+static func crit(c: Actor) -> float: return 2.0 + c.st.get("critd", 0.0) if randf() < c.st.get("crit", 0.08) else 1.0
+static func night(c, k: float) -> void: if k > 1 and is_instance_valid(c) and "night" in c.st.get("four", []): c.safe = maxf(c.safe, 1.0)
 static func rail(g, c: Actor, m: Vector2, k: float) -> void:
 	var n := 0.0; var q := m
 	while n < 390 and not g.in_wall(q + Vector2(0, 14)): n += 8; q = m + c.aim * n
@@ -63,7 +69,7 @@ static func rail(g, c: Actor, m: Vector2, k: float) -> void:
 		var big: bool = r is Boss; var at: Vector2 = r.position + Vector2(0, -40 if big else -12); var s: Vector2 = Geometry2D.get_closest_point_to_segment(at, m, q)
 		if s.distance_to(at) > (32.0 if big else r.radius + 7.0): continue
 		if g.core: Elements.apply(g, r, g.core, c, 1.0)
-		g.hurt_rat(r, 92.0 * k, c, c.aim, 130)
+		var cr := crit(c); g.hurt_rat(r, 92.0 * k * cr, c, c.aim, 130); if r.dead: night(c, cr)
 	charge(g, m + Vector2(0, 14), q + Vector2(0, 14))
 static func acid(g, c: Actor, m: Vector2, k: float) -> void:
 	for i in 2: if spray.size() < 70: spray.append({"p": m, "v": c.aim.rotated(randf_range(-0.36, 0.36)) * randf_range(250, 340), "t": randf_range(0.26, 0.38)})
@@ -72,8 +78,8 @@ static func acid(g, c: Actor, m: Vector2, k: float) -> void:
 		if d.length() - w > 108 or (d.length() > w + 8 and absf(c.aim.angle_to(d)) > 0.4 + w / d.length()): continue
 		if g.in_wall(m + d * 0.5 + Vector2(0, 14)): continue
 		var front: bool = r.kind == "shield" and r.stun <= 0 and -c.aim.dot(r.aim) > 0.3
-		if g.core and randf() < 0.3: Elements.apply(g, r, g.core, c, 0.34)
-		wound(r, 2.5, (9.0 if front else 22.0) * k, c, false); g.hurt_rat(r, (3.0 if front else 7.0) * k, c, c.aim, 5)
+		if g.core and randf() < 0.3: Elements.apply(g, r, g.core, c, 0.34 * (1 + c.st.get("build", 0.0)))
+		wound(r, 2.5, (9.0 if front else 22.0) * k, c, false); var cr := crit(c); g.hurt_rat(r, (3.0 if front else 7.0) * k * cr, c, c.aim, 5); if r.dead: night(c, cr)
 	charge(g, m + Vector2(0, 14), m + c.aim * 100 + Vector2(0, 14))
 ## damage over time; a new wound renews the old one
 static func wound(r: Actor, t: float, dps: float, by: Actor, trap: bool) -> void:
@@ -89,7 +95,7 @@ static func hit(g, t: Dictionary, r: Actor, dmg: float) -> void:
 	elif "Bad Step" in g.owned: r.bad_step = true
 static func refund(g, t: Dictionary) -> void:
 	if t.paid or not "Spare Springs" in g.owned: return
-	t.paid = true; t.by.traps = mini(g.max_traps(), t.by.traps + 1)
+	t.paid = true; t.by.traps = mini(g.max_traps(t.by), t.by.traps + 1)
 static func charge(g, a: Vector2, b: Vector2) -> void:
 	if g.core == "": return
 	for t in own:
@@ -98,12 +104,13 @@ static func charge(g, a: Vector2, b: Vector2) -> void:
 		if g.dist(s, t.p) < 17: t.el = g.core; g.play("pick"); g.say(t.p + Vector2(0, -26), "Charged", TINT.get(g.core, RIFT), 13); if is_instance_valid(t.node): t.node.modulate = TINT.get(g.core, RIFT).lerp(Color.WHITE, 0.35)
 static func place(g, c: Actor, to: Vector2, thrown: bool) -> void:
 	var kind: String = g.trap_kind; var mine := own.filter(func(o): return o.by == c)
-	if mine.size() >= 8: remove(g, mine[0]); c.traps = mini(g.max_traps(), c.traps + 1)
+	if mine.size() >= 8: remove(g, mine[0]); c.traps = mini(g.max_traps(c), c.traps + 1)
 	var dir: Vector2 = (to - c.position).normalized() if to.distance_to(c.position) > 8 else c.aim
-	var t := {"k": 1.0 if thrown else 1.5, "kind": kind, "p": to, "from": c.position, "by": c, "el": "", "t": LIFE.get(kind, 12.0), "fly": 0.28 if thrown and kind != "saw" else 0.0, "arm": 1.0 if thrown else 0.0, "dir": dir, "seen": {}, "paid": false, "node": null, "held": null, "n": 0.0}
+	var t := {"k": 1.0 if thrown else 1.5, "kind": kind, "p": to, "from": c.position, "by": c, "el": g.core if Gear.has(c, "twin") else "", "t": LIFE.get(kind, 12.0), "fly": 0.28 if thrown and kind != "saw" else 0.0, "arm": 1.0 if thrown else 0.0, "dir": dir, "seen": {}, "paid": false, "node": null, "held": null, "n": 0.0}
 	if kind == "cheese":
 		var a := Actor.new().setup("cheese", 9999, 0, 12); a.safe = 9999; a.t = 9999; t.node = a; t.arm = minf(t.arm, 0.3)
 	elif kind == "saw": t.node = Art.sprite("t_lid"); t.p = c.position + dir * 12; t.arm = 0.0
+	elif kind == "turret": Gear.build(g, t)
 	elif kind in ["shock", "cage"]: t.node = Art.sprite("t_post" if kind == "shock" else "t_cage")
 	if kind == "saw" and g.in_wall(t.p): t.p = c.position
 	if t.node:
@@ -141,6 +148,7 @@ static func step(g, dt: float) -> void:
 			"cheese": cheese(g, t)
 			"saw": saw(g, t, dt)
 			"cage": cage(g, t)
+			"turret": Gear.turret(g, t, dt)
 		if g.state != "play": return
 		if t.t <= 0: remove(g, t)
 	if beat: shock(g)
@@ -225,6 +233,7 @@ static func draw_ground(g, c: CanvasItem) -> void:
 			"cheese": g.oval(c, t.p, 24, Color(col, 0.18)); g.oval(c, t.p, 24, Color(col, a), 1.8); g.oval(c, t.p, 76, Color(col, 0.3), 1.2)
 			"shock": g.oval(c, t.p, 13, Color(col, 0.2)); g.oval(c, t.p, 13, Color(col, a), 1.8)
 			"saw": g.oval(c, t.p + Vector2(0, 6), 17, Color(0, 0, 0, 0.3)); g.oval(c, t.p, 20, Color(col, a), 1.5)
+			"turret": g.oval(c, t.p, 19, Color(col, 0.18)); g.oval(c, t.p, 19, Color(col, 0.3), 2.0); g.oval(c, t.p, 19, Color(col, a), 2.4, -PI / 2, -PI / 2 + TAU * t.t / 10.0); g.oval(c, t.p, Gear.RANGE, Color(col, 0.16), 1.2)
 			"cage": g.oval(c, t.p, 23, Color(col, 0.18)); g.oval(c, t.p, 23, Color(col, a), 1.8)
 static func draw_top(g, c: CanvasItem) -> void:
 	for l in links:

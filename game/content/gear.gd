@@ -1,0 +1,115 @@
+class_name Gear
+## Collars (one rule each), the harpoon, the scrap turret and the element swap of the Riftwalker set.
+const COLLARS := {
+	"ninth": {"name": "Ninth tag", "icon": "collar_ninth", "text": "Once a wave, a deadly hit leaves you at 1 health."},
+	"magnet": {"name": "Magnet collar", "icon": "k_collar_magnet", "text": "Drops fly to you from much further away."},
+	"twin": {"name": "Twin tag", "icon": "k_collar_twin", "text": "Traps start charged with your core. One trap fewer."},
+	"blood": {"name": "Red ribbon", "icon": "k_collar_blood", "text": "The lower your health, the more damage, up to +40%."},
+	"bell": {"name": "Cracked bell", "icon": "k_collar_bell", "text": "Twice the elites, and they drop armour more often."},
+	"gold": {"name": "Gilded collar", "icon": "k_collar_gold", "text": "25% more materials, but 25% less armour."}}
+const RIFT := Color("7ff5e6")
+const RANGE := 150.0       # the turret
+static var hooks: Array[Dictionary] = []
+static var tracers: Array[Dictionary] = []
+static func reset() -> void: hooks.clear(); tracers.clear()
+static func has(c, id: String) -> bool: return is_instance_valid(c) and c.st.get("collar", "") == id
+static func any(g, id: String) -> bool: return g.cats.any(func(c): return has(c, id))
+static func alive(a) -> bool: return is_instance_valid(a) and not a.dead
+# ---------------------------------------------------------------- collars
+## a collar exists once: putting it on takes it off the other cat, tapping it again takes it off
+static func wear(h: String, id: String) -> void:
+	var d: Dictionary = Save.d.collar; var on: bool = d.get(h, "") == id
+	for k in d.keys(): if d[k] == id: d.erase(k)
+	if on: d.erase(h)
+	else: d[h] = id
+static func ribbon(c: Actor) -> float: return 0.4 * clampf((1 - c.hp / c.max_hp) / 0.8, 0, 1) if has(c, "blood") else 0.0
+static func saved(g, c: Actor) -> bool:      # the Ninth tag
+	if not has(c, "ninth") or not c.tag: return false
+	c.tag = false; c.hp = 1; c.safe = 1.5; g.play("win", -4); g.puff(c.position, 8); g.say(c.position + Vector2(0, -58), "Ninth life", Color("ffcf7a"), 18); return true
+static func bell(g) -> void:      # as many elites again, at least one
+	if not any(g, "bell") or g.queue.size() < 4: return
+	for i in maxi(1, g.queue.count("elite")): g.queue.insert(randi() % g.queue.size(), "elite"); g.total += 1
+static func pull(c: Actor) -> float: return 200.0 if has(c, "magnet") else 78.0
+# ---------------------------------------------------------------- Riftwalker
+static func swap(g, c: Actor) -> void:
+	if c != g.me or not "rift" in c.st.get("two", []) or g.core == "" or g.spell == "" or g.core == g.spell: return
+	var o: String = g.core; g.core = g.spell; g.spell = o; c.charged = "rift" in c.st.get("four", [])
+	g.play("pick", -2); g.say(c.position + Vector2(0, -58), g.core.capitalize() + " core", Arsenal.TINT[g.core], 15)
+# ---------------------------------------------------------------- harpoon
+static func shoot(g, c: Actor, m: Vector2, k: float) -> void:
+	if hooks.size() < 8: hooks.append({"p": m, "v": c.aim * 860, "l": 262.0, "by": c, "d": 80.0 * k, "r": null, "n": 0.0, "do": "fly"})
+static func heavy(r: Actor) -> bool: return r is Boss or r.elite or r.kind == "brute"
+static func step(g, dt: float) -> void:
+	for q in tracers: q.t -= dt
+	if tracers: tracers = tracers.filter(func(q): return q.t > 0)
+	for h in hooks.duplicate():
+		if not is_instance_valid(h.by) or h.by.down: hooks.erase(h); continue
+		match h.do:
+			"fly": fly(g, h, dt)
+			"reel": reel(g, h, dt)
+			"zip": zip(g, h, dt)
+			_:
+				var to: Vector2 = g.muzzle(h.by); h.p = h.p.move_toward(to, 1400 * dt)
+				if h.p.distance_to(to) < 6: hooks.erase(h)
+		if g.state != "play": return
+static func fly(g, h: Dictionary, dt: float) -> void:
+	var a: Vector2 = h.p; var b: Vector2 = a + h.v * dt; var c: Actor = h.by; var got: Actor = null; var bd := 1e9
+	for r in g.rats:
+		var big: bool = r is Boss; var at: Vector2 = r.position + Vector2(0, -40 if big else -12); var s: Vector2 = Geometry2D.get_closest_point_to_segment(at, a, b)
+		if s.distance_to(at) < (34.0 if big else r.radius + 7.0) and s.distance_to(a) < bd: bd = s.distance_to(a); got = r
+	if got == null:
+		h.p = b; h.l -= a.distance_to(b); Arsenal.charge(g, a + Vector2(0, 14), b + Vector2(0, 14))
+		if h.l <= 0: h.do = "home"
+		elif g.in_wall(b + Vector2(0, 14)): h.do = "home"; g.play("clang", -8); g.puff(b, 2, "muzzle", 30, 0.4)
+		return
+	var dir: Vector2 = h.v.normalized(); var front: bool = got.kind == "shield" and got.stun <= 0 and -dir.dot(got.aim) > 0.3; var crit := Arsenal.crit(c)
+	h.p = a.lerp(b, clampf(bd / maxf(a.distance_to(b), 1), 0, 1)); g.play("snap", -2); g.puff(h.p, 3, "smoke", 50, 0.6)
+	if g.core: Elements.apply(g, got, g.core, c, 1.0)
+	if not got.dead: g.hurt_rat(got, h.d * crit * (0.3 if front else 1.0), c, dir, 0)
+	if got.dead: Arsenal.night(c, crit); h.do = "home"; return
+	h.r = got
+	if not heavy(got): h.do = "reel"; h.n = 200.0; got.stun = maxf(got.stun, 0.6)
+	elif c == g.me and not c.bot and g.hud.move_vec().dot(dir) > 0.3 and g.dist(c.position, got.position) > 80: h.do = "zip"; h.n = 160.0; g.play("dash")      # walk towards it to be pulled over
+	else: h.do = "home"
+## a small rat comes to you, through every trap on the way
+static func reel(g, h: Dictionary, dt: float) -> void:
+	if not alive(h.r): h.do = "home"; return
+	var c: Actor = h.by; var r: Actor = h.r; var way: Vector2 = c.position - r.position; var d := way.length()
+	h.p = r.position + Vector2(0, -12); r.stun = maxf(r.stun, 0.6)
+	if d < 32 or h.n <= 0 or g.traps.any(func(t): return is_same(t.v, r)) or Arsenal.own.any(func(t): return is_same(t.held, r)): h.do = "home"; return
+	var s := minf(640 * dt, d - 30); r.push = Vector2.ZERO; r.position += way / d * s; h.n -= s
+	if g.collide(r, false): h.do = "home"
+## a big one stays where it is, so you go
+static func zip(g, h: Dictionary, dt: float) -> void:
+	if not alive(h.r): h.do = "home"; return
+	var c: Actor = h.by; var r: Actor = h.r; var way: Vector2 = r.position - c.position; var d := way.length(); var gap := 40.0 + r.radius
+	h.p = r.position + Vector2(0, -40 if r is Boss else -14); c.safe = maxf(c.safe, 0.2)
+	if d < gap + 1 or h.n <= 0: h.do = "home"; return
+	var s := minf(600 * dt, d - gap); c.position += way / d * s; h.n -= s
+	if g.collide(c, true): h.do = "home"
+# ---------------------------------------------------------------- scrap turret
+static func build(g, t: Dictionary) -> void:
+	for o in Arsenal.own.duplicate(): if o.kind == "turret" and o.by == t.by: Arsenal.remove(g, o)      # one per cat
+	t.node = Art.sprite("t_turret"); var gun := Art.sprite("t_turret_gun"); gun.scale = Vector2.ONE; gun.position = Vector2(0, -24 * Art.Z); t.node.add_child(gun); t["gun"] = gun
+static func turret(g, t: Dictionary, dt: float) -> void:
+	for r in g.rats:
+		if (r is Boss or r.kind == "brute") and g.dist(r.position, t.p) < 20 + r.radius: g.play("clang"); g.puff(t.p, 8, "smoke", 90); g.say(t.p + Vector2(0, -40), "Smashed", Color("ff9c86"), 14); t.t = 0; return
+	t.n -= dt
+	if t.n > 0: return
+	t.n = 0.2; var b: Actor = null; var bd := RANGE
+	for r in g.rats:
+		var d: float = g.dist(r.position, t.p) - (25.0 if r is Boss else 0.0)
+		if d < bd and g.clear_shot(t.p, r.position): bd = d; b = r
+	if b == null: return
+	var m: Vector2 = t.p + Vector2(0, -24); var to: Vector2 = b.position + Vector2(0, -40 if b is Boss else -12); var dir := (to - m).normalized(); t.gun.rotation = dir.angle(); t.gun.scale.y = -1.0 if dir.x < 0 else 1.0
+	tracers.append({"a": m + dir * 24, "b": to, "t": 0.07}); g.play("shoot", -13, 0.1); var el: String = t.el if t.el else g.core; var front: bool = b.kind == "shield" and b.stun <= 0 and -dir.dot(b.aim) > 0.3
+	if el: Elements.apply(g, b, el, t.by, 0.12)
+	if not b.dead: g.hurt_rat(b, 10.0 * Arsenal.power(g, t) * (0.15 if front else 1.0), t.by, dir, 12, true)
+	if b.dead: Arsenal.refund(g, t)
+# ---------------------------------------------------------------- drawing
+static func draw_top(g, c: CanvasItem) -> void:
+	for q in tracers: c.draw_line(q.a, q.b, Color(1, 0.95, 0.75, 0.75), 1.8, true); c.draw_circle(q.a, 3.5, Color(1, 0.9, 0.6, 0.9))
+	for h in hooks:
+		if not is_instance_valid(h.by): continue
+		var m: Vector2 = g.muzzle(h.by) + h.by.aim * 6; c.draw_line(m, h.p, Color("0a1012"), 3.4, true); c.draw_line(m, h.p, Color("d8c48a"), 1.6, true)
+		c.draw_set_transform(h.p, h.v.angle() if h.do == "fly" else (h.p - m).angle(), Vector2.ONE); Art.blit(c, "t_hook", Vector2.ZERO, 0.8); c.draw_set_transform(Vector2.ZERO)

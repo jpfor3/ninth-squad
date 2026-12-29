@@ -26,7 +26,11 @@ func plan() -> void:
 		for i in 3: jobs.append(func(): if Station.pick: Station.act_wear(m, false))
 		jobs.append(func(): if Station.pick and Save.can_pay(Save.price(Station.pick)): Station.act_raise(m))
 		for i in 6: jobs.append(func(): Station.set_only(""); var a := Station.sorted(); if a: Station.set_pick(a[-1]); Station.act_scrap(m); Station.act_scrap(m))
-		for l in ["gun", "trap", "core", "spell"]: jobs.append(func(): Station.set_who("rook"); if Save.d.els or l in ["gun", "trap"]: Station.toggle(l))
+		for l in ["gun", "trap", "core", "spell"] + (["collar"] if q[0] > 1 else []): jobs.append(func(): Station.set_who("rook"); if Save.d.els or l in ["gun", "trap"]: Station.toggle(l))
+		if q[0] > 1:
+			for l in ["gun", "trap", "collar"]:
+				jobs.append(func(): Station.set_who("rook"); Station.list = ""; Station.toggle(l)); jobs.append(func(): Station.set_page(1)); jobs.append(func(): Station.set_page(0))
+			for k in Gear.COLLARS: jobs.append(func(): if k in Save.d.collars: Station.set_who(Save.d.heroes.pick_random()); Station.list = "collar"; Station.equip(m, k))
 		for i in 6: jobs.append(watch_one.bind(i))
 	for q in [[2, 0], [3, 5]]:
 		jobs.append(func(): Story.pretend(q[0], q[1]); Station.enter(m); Station.set_tab("stall"))

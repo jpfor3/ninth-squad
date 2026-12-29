@@ -1,10 +1,7 @@
 name: iPhone app
-# Builds an unsigned .ipa and attaches it to the "ios-latest" release.
+# Only runs when started by hand. Builds an unsigned .ipa and attaches it to the "ios-latest" release.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ["game/**", ".github/workflows/ios.yml"]
 permissions:
   contents: write
 concurrency: ios

@@ -8,4 +8,5 @@ func _init() -> void:
 	var old := ConfigFile.new(); old.set_value("run", "best", 7); Save.open(old); print("old save opens as new story: ", Save.d.done.is_empty(), " heroes ", Save.d.heroes)
 	var used := {}; for c in Story.CH: for m in c.missions: for o in m.opens: used[o[0] + ":" + str(o[1])] = 1; Story.opens_text(o)
 	print("unlocks: ", used.size(), "  all guns: ", Arsenal.GUNS.keys().all(func(k): return k == "shotgun" or used.has("gun:" + k)), "  all traps: ", Arsenal.TRAPS.keys().all(func(k): return k == "snap" or used.has("trap:" + k)), "  all heroes: ", Save.HEROES.keys().all(func(k): return k == "rook" or used.has("hero:" + k)))
+	print("all collars: ", Gear.COLLARS.keys().all(func(k): return used.has("collar:" + k)), "  pictures: ", Arsenal.GUNS.values().all(func(q): return q.icon != ""))
 	DirAccess.remove_absolute("user://test_save.cfg"); quit()

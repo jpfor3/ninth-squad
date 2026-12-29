@@ -26,7 +26,7 @@ static func quality() -> int:
 	return 2 if r < 0.35 else 1
 static func roll() -> void:
 	if not is_open() or Save.d.slots.is_empty(): return
-	var a := []; var lead: String = Save.pair(false)[0]; var worn := Save.worn(lead); var n := Save.sets(lead); var sets := Save.SETS.keys(); var best: String = sets.pick_random()
+	var a := []; var lead: String = Save.pair(false)[0]; var worn := Save.worn(lead); var n := Save.sets(lead); var sets := Save.kinds(); var best: String = sets.pick_random()
 	for k in n: if n[k] > n.get(best, 0): best = k
 	var gaps: Array = Save.d.slots.filter(func(s): return worn.get(s, {}).get("set", "") != best)      # one offer always continues the leader's set
 	if gaps.is_empty(): gaps = Save.d.slots.duplicate(); gaps.sort_custom(func(x, y): return worn[x].rar < worn[y].rar); gaps = [gaps[0]]      # or replaces its weakest piece

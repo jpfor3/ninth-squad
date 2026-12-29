@@ -141,6 +141,11 @@ static func squad(h, o: Vector2, tall: float) -> void:
 		if it: h.hits.append([r.grow(3), "slot" + k, set_pick.bind(it)])
 		elif k in d.slots: h.label(h, r.get_center() + Vector2(0, 5), Save.SLOTS[k], 13, SOFT, 1, false, h.semi); h.hits.append([r.grow(3), "slot" + k, set_only.bind(k)]); if only == k: Kit.frame(h, r, AMB, 2)
 		else: Kit.lock(h, r.get_center() + Vector2(0, -8)); h.label(h, r.get_center() + Vector2(0, 17), "After " + where("slot", k), 13 if Kit.wide(h, "After " + where("slot", k), 13, h.semi) < 48 else 12, Kit.DIM, 1, false, h.semi)
+	var cr := Rect2(a + Vector2(177, 17), Vector2(36, 36)); var col: String = d.collar.get(who, "")      # the collar sits in the corner of the portrait
+	if d.collars:
+		var dn := Kit.act(h, cr, "collar", "", toggle.bind("collar"), "on" if list == "collar" else "steel", 14, true, 4)
+		if col: Art.part(h, Gear.COLLARS[col].icon, cr.get_center() + Vector2(0, dn), 0.46, Color.WHITE, true)
+		else: Art.part(h, "collar_ninth", cr.get_center() + Vector2(0, dn), 0.42, Color(0.35, 0.42, 0.44, 0.8), true)
 	var b := a + Vector2(0, more); h.label(h, b + Vector2(16, 145), q.name, 20, BONE, 0, false, h.stencil); var nx := 25 + Kit.wide(h, q.name, 20, h.stencil); h.label(h, b + Vector2(nx, 145), "%s, level %d" % [q.role, Save.level(who)], 14, SOFT, 0, false, h.semi)
 	if Save.level(who) < 10: h.bar(b + Vector2(188, 136), 50, 6, Save.level_part(who), RIFT); h.label(h, b + Vector2(274, 145), "to %d" % (Save.level(who) + 1), 13, SOFT, 2, false, h.semi)
 	else: h.label(h, b + Vector2(274, 145), "Highest", 13, RIFT, 2)
@@ -157,7 +162,7 @@ static func squad(h, o: Vector2, tall: float) -> void:
 		h.label(h, r.position + Vector2(57, 23 + dn), c[2], 13, BONE if c[3] else Kit.DIM, 2, false, h.semi)
 	var lr := Rect2(b + Vector2(14, 280), Vector2(126, 33)); var rr := Rect2(b + Vector2(148, 280), Vector2(128, 33))
 	if pair[0] == who:
-		Kit.well(h, lr); Art.part(h, "collar_ninth", lr.position + Vector2(16, 16), 0.34, Color.WHITE, true); h.label(h, lr.position + Vector2(31, 22), "Leads the squad", 13, AMB)
+		Kit.well(h, lr); h.label(h, lr.get_center() + Vector2(0, 5), "Leads the squad", 14, AMB, 1)
 		if pair.size() > 1: Kit.act(h, rr, "swap", "Swap with " + Save.HEROES[pair[1]].name, put.bind(g, pair[1], 0), "steel", 14)
 	elif who in pair: Kit.well(h, lr); h.label(h, lr.get_center() + Vector2(0, 5), "Partner", 14, RIFT, 1); Kit.act(h, rr, "swap", "Make leader", put.bind(g, who, 0), "steel", 14)
 	else: Kit.act(h, lr, "lead", "Make leader", put.bind(g, who, 0), "steel", 14); Kit.act(h, rr, "mate", "Make partner", put.bind(g, who, 1), "steel", 14)
@@ -196,19 +201,26 @@ static func to_squad(g) -> void: enter(g); set_tab("squad")
 static func choose(i: int) -> void:
 	ch = i; mi = 0
 	for m in 6: if Story.is_open(i, m): mi = m
-static func toggle(k: String) -> void: list = "" if list == k else k; note = ""; pick = {}
+static func toggle(k: String) -> void: list = "" if list == k else k; note = ""; pick = {}; page = 0
 ## every choice with what it does, tap one to take it
 static func choices(h, a: Vector2, tall: float) -> void:
-	var g = h.g; var d := Save.d; Kit.plate(h, Rect2(a, Vector2(374, tall))); var ids: Array = (d.els if list in ["core", "spell"] else d[list + "s"]).duplicate(); var now: String = Save.gun(who) if list == "gun" else d[list]
+	var g = h.g; var d := Save.d; Kit.plate(h, Rect2(a, Vector2(374, tall))); var ids: Array = (d.els if list in ["core", "spell"] else d[list + "s"]).duplicate(); var now: String = Save.gun(who) if list == "gun" else d.collar.get(who, "") if list == "collar" else d[list]
 	if list == "gun" and Save.HEROES[who].gun not in ids: ids.push_front(Save.HEROES[who].gun)
-	Kit.head(h, a + Vector2(16, 30), {"gun": "Gun for " + Save.HEROES[who].name, "trap": "Trap for the squad", "core": "Element in every gun", "spell": "Spell for the squad"}[list]); Kit.act(h, Rect2(a + Vector2(290, 9), Vector2(70, 30)), "close", "Close", toggle.bind(list), "steel", 14, true, 6)
-	var st := minf(52, (tall - 60) / ids.size())
+	Kit.head(h, a + Vector2(16, 30), {"gun": "Gun for " + Save.HEROES[who].name, "trap": "Trap for the squad", "core": "Element in every gun", "spell": "Spell for the squad", "collar": "Collar for " + Save.HEROES[who].name}[list]); Kit.act(h, Rect2(a + Vector2(290, 9), Vector2(70, 30)), "close", "Close", toggle.bind(list), "steel", 14, true, 6)
+	var per := int((tall - 56) / 44); var pages := ceili(ids.size() / float(per)); page = clampi(page, 0, pages - 1); var st := minf(52, (tall - 60) / mini(per, ids.size()))
+	for i in 2 if pages > 1 else 0:
+		var on := page > 0 if i == 0 else page < pages - 1; var pr := Rect2(a + Vector2(206 + i * 41, 9), Vector2(37, 30)); var dn := Kit.act(h, pr, "cpage%d" % i, "", set_page.bind(page + (1 if i else -1)), "steel", 14, on, 3); var c := pr.get_center() + Vector2(0, dn); var s := -4.0 if i == 0 else 4.0
+		h.draw_polyline(PackedVector2Array([c + Vector2(-s, -7), c + Vector2(s, 0), c + Vector2(-s, 7)]), BONE if on else Kit.DIM, 2.6, true)
+	ids = ids.slice(page * per, (page + 1) * per)
 	for i in ids.size():
 		var k: String = ids[i]; var r := Rect2(a + Vector2(14, 48 + i * st), Vector2(346, st - 5)); var mid := r.get_center().y; Kit.act(h, r, "take" + k, "", equip.bind(g, k), "on" if k == now else "steel", 15, true, 2)
-		Art.part(h, Arsenal.GUNS[k].icon if list == "gun" else Arsenal.TRAPS[k].icon if list == "trap" else "el_" + k, Vector2(r.position.x + 24, mid), minf(0.56, st / 82.0), Color.WHITE, true); var tx := r.position.x + 48
+		Art.part(h, Gear.COLLARS[k].icon if list == "collar" else Arsenal.GUNS[k].icon if list == "gun" else Arsenal.TRAPS[k].icon if list == "trap" else "el_" + k, Vector2(r.position.x + 24, mid), minf(0.56, st / 82.0), Color.WHITE, true); var tx := r.position.x + 48
 		if list == "gun":
 			var u: Dictionary = Arsenal.GUNS[k]; h.label(h, Vector2(tx, mid - 2), u.name, 15); h.label(h, Vector2(tx, mid + 12), u.text, 13, SOFT, 0, false, h.semi)
 			h.label(h, Vector2(r.position.x + 164, mid - 3), "Damage", 13, SOFT, 0, false, h.semi); h.label(h, Vector2(r.position.x + 233, mid - 3), str(int(u.dps)), 14, BONE, 2); h.label(h, Vector2(r.position.x + 250, mid - 3), "Reach", 13, SOFT, 0, false, h.semi); h.bar(Vector2(r.position.x + 288, mid - 11), 44, 5, u.reach / 380.0, RIFT)
+		elif list == "collar":
+			h.label(h, Vector2(tx, mid - 2), Gear.COLLARS[k].name, 15); h.label(h, Vector2(tx, mid + 12), Gear.COLLARS[k].text, 13 if Kit.wide(h, Gear.COLLARS[k].text, 13, h.semi) < 292 else 12, SOFT, 0, false, h.semi); var by = d.collar.find_key(k)
+			if by: h.label(h, Vector2(r.end.x - 10, mid - 3), "Worn, tap to take off" if by == who else "On " + Save.HEROES[by].name, 13, AMB if by == who else SOFT, 2, false, h.semi)
 		else:
 			h.label(h, Vector2(tx, mid - 2), Arsenal.TRAPS[k].name if list == "trap" else k.capitalize(), 15); h.label(h, Vector2(tx, mid + 12), Arsenal.TRAPS[k].text if list == "trap" else TELL[list][k], 13, SOFT, 0, false, h.semi)
 			if k == now: Kit.tick(h, Vector2(r.end.x - 18, mid), 8, AMB)
@@ -216,6 +228,7 @@ const TELL := {"core": {"fire": "Rats burn, and the fire spreads.", "frost": "Ra
 	"spell": {"fire": "A jar that sets the ground on fire.", "frost": "A ring of cold around you.", "storm": "A jar of lightning.", "venom": "A jar with a poison cloud.", "gravity": "A jar that drags rats in.", "light": "A ring of light around you."}}
 static func equip(g, k: String) -> void:
 	if list == "gun": Save.d.gun[who] = k
+	elif list == "collar": Gear.wear(who, k)
 	else: Save.d[list] = k
 	g.play("reload"); g.save()
 # ---------------------------------------------------------------- after a boss

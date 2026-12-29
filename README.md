@@ -22,7 +22,7 @@ Armed cats, a drowned city, and something below it. A top-down action game for p
 
 **Quickest:** open the link above in Safari, then Share > Add to Home Screen. It starts full screen like an app.
 
-**As an app:** download `NinthSquad-unsigned.ipa` from the [release](https://github.com/jpfor3/ninth-squad/releases/tag/ios-latest). iPhones only accept signed apps, so sign it with your own Apple ID, for example with [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io). With a free Apple ID the app runs for 7 days, then you install it again.
+**As an app:** the app file is not updated with every change, the web version always is. To use it, download `NinthSquad-unsigned.ipa` from the [release](https://github.com/jpfor3/ninth-squad/releases/tag/ios-latest). iPhones only accept signed apps, so sign it with your own Apple ID, for example with [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io). With a free Apple ID the app runs for 7 days, then you install it again.
 
 **With Xcode:** run `mkdir -p dist/ios && ./game/gd.sh --headless --export-release iOS ../dist/ios/NinthSquad.ipa`, open `dist/ios/NinthSquad.xcodeproj`, pick your team under Signing & Capabilities, and press Run.
 

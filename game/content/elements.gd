@@ -45,6 +45,7 @@ static func near(g, p: Vector2, d: float, n: int, skip: Actor = null) -> Array: 
 static func apply(g, r: Actor, el: String, src: Actor, k: float) -> void:
 	if r == null or r.dead or not LAST.has(el): return
 	var e := info(r); var big := r is Boss; e.by = src
+	if src and src.charged and el == g.core: src.charged = false; k = maxf(k, 1.0); e.cd = 0.0      # Riftwalker, four pieces
 	if el == "fire": r.burn = maxf(r.burn, 1.8); r.burn_by = src
 	elif el == "frost" and not big: r.slow = maxf(r.slow, 1.6)
 	elif el == "venom": e.n = minf(10, e.n + maxf(1.0, k * 4)); e.s.venom = LAST.venom
@@ -72,7 +73,7 @@ static func react(g, r: Actor, e: Dictionary, el: String, src: Actor) -> bool:
 		if o == el or not (e.s.has(o) or (o == "fire" and r.burn > 0)): continue
 		var ks := LAST.keys(); var key: String = o + "+" + el if ks.find(o) < ks.find(el) else el + "+" + o
 		if gates.get(key, 0.0) > 0: continue
-		gates[key] = REACT[key][1]; e.cd = 2.5
+		gates[key] = REACT[key][1]; e.cd = 1.0 if src and "rift" in src.st.get("four", []) else 2.5
 		var n: float = e.n; e.s.erase(o); e.s.erase(el)
 		if "fire" in key: r.burn = 0
 		if "venom" in key: e.n = 0

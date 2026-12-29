@@ -16,22 +16,22 @@ const CH := [
 		{"name": "Wrecking Day", "type": "Boss", "kind": "boss", "boss": 0, "level": 5, "goal": "Stop The Foreman before he reaches the station.", "talk": [["boulder", "Hear that? That is a wrecking ball."], ["rook", "When it gets stuck, shoot the chain."]], "last": [["boulder", "He is down. There are blankets in his cab. Forty of them."], ["rook", "Who brings blankets to a war?"], ["ivory", "Good work. Do not look inside the machines. That is an order."]], "opens": [["slot", "feet"], ["trap", "glue"]]}]},
 	{"title": "Night Freight", "map": 1, "after": "The trains have stopped. Sable carried the last eggs out herself and sent them north, away from the noise below.", "plot": "Trains without drivers run every night. Ash has counted them from the signal tower, and the numbers do not fit an army: most wagons carry nests and young.", "missions": [
 		{"name": "Dead Timetable", "type": "Hold", "kind": "hold", "parts": 3, "level": 4, "goal": "Survive three waves in the rail yard.", "talk": [["ivory", "Their supplies come by rail. Break the line."], ["rook", "Who is driving the trains?"], ["ivory", "That is not your question to ask."]], "opens": [["gun", "smg"]]},
-		{"name": "Loose Couplings", "type": "Sabotage", "kind": "points", "pts": [W, N, E, S], "time": 4.0, "level": 5, "goal": "Cut the couplings at four places.", "talk": [["boulder", "Four couplings. You cut, I keep them off you."]], "opens": [["trap", "nails"]]},
+		{"name": "Loose Couplings", "type": "Sabotage", "kind": "points", "pts": [W, N, E, S], "time": 4.0, "level": 5, "goal": "Cut the couplings at four places.", "talk": [["boulder", "Four couplings. You cut, I keep them off you."]], "opens": [["trap", "nails"], ["collar", "ninth"]]},
 		{"name": "Signal Tower", "type": "Rescue", "kind": "points", "pts": [N], "time": 10.0, "friend": "ash", "level": 6, "goal": "Reach Ash before the tower is overrun.", "talk": [["ash", "Tower to anyone. I have counted ninety-one trains and I am out of tea."], ["rook", "Ninth Squad. Keep counting."]], "opens": [["hero", "ash"]]},
 		{"name": "Lines Down", "type": "Relay", "kind": "points", "pts": [S, W, E], "time": 7.0, "level": 6, "goal": "Power the three masts of the radio line.", "talk": [["ash", "Get the masts running and I can listen to them. The rats, I mean. They talk on our old frequency."]], "opens": [["core", "storm"], ["spells", ""]]},
 		{"name": "Sticky Fingers", "type": "Hunt", "kind": "hunt", "target": "brute", "level": 7, "goal": "Catch the brute who took your supplies.", "talk": [["tick", "Wasn't me! Well. It was me. But he has it now, the big one!"], ["rook", "Point at him and start running."]], "opens": [["bag", 6], ["trap", "cheese"], ["stall", ""]]},
-		{"name": "The Nursery", "type": "Boss", "kind": "boss", "boss": 2, "level": 8, "goal": "Face the Brood Mother in the yard.", "talk": [["sable", "I have treated cats and rats in this yard. In their fever they all say the same: the floor is gone."], ["rook", "And her?"], ["sable", "She is guarding children. So she will not stop."]], "last": [["sable", "She only wanted them to live. I will take the eggs north."], ["ash", "I translated their radio. It is one sentence, again and again: the floor is gone."], ["rook", "Then we find out what is under the floor."]], "opens": [["hero", "sable"], ["gun", "sprayer"]]}]},
+		{"name": "The Nursery", "type": "Boss", "kind": "boss", "boss": 2, "level": 8, "goal": "Face the Brood Mother in the yard.", "talk": [["sable", "I have treated cats and rats in this yard. In their fever they all say the same: the floor is gone."], ["rook", "And her?"], ["sable", "She is guarding children. So she will not stop."]], "last": [["sable", "She only wanted them to live. I will take the eggs north."], ["ash", "I translated their radio. It is one sentence, again and again: the floor is gone."], ["rook", "Then we find out what is under the floor."]], "opens": [["hero", "sable"], ["gun", "sprayer"], ["collar", "magnet"]]}]},
 	{"title": "Black Water", "map": 2, "after": "The ships still float. Flint made sure of it, whatever the report to Ivory says.", "plot": "The rats are building ships. Flint was forced to weld for them. The cargo lists show food, blankets and no weapons, and Ivory still orders the ships sunk.", "missions": [
-		{"name": "Low Tide", "type": "Siege", "kind": "points", "pts": [W, S, E], "time": 7.0, "level": 8, "goal": "Take the three piers.", "talk": [["ivory", "Sink everything that floats."], ["sable", "Has she seen what is on board?"]], "opens": [["slot", "head"]]},
+		{"name": "Low Tide", "type": "Siege", "kind": "points", "pts": [W, S, E], "time": 7.0, "level": 8, "goal": "Take the three piers.", "talk": [["ivory", "Sink everything that floats."], ["sable", "Has she seen what is on board?"]], "opens": [["slot", "head"], ["gun", "harpoon"]]},
 		{"name": "Wet Wires", "type": "Relay", "kind": "points", "pts": [N, W, S, E], "time": 5.0, "level": 9, "goal": "Bring power to the crane across the dock.", "talk": [["ash", "Water and current. Stand on the dry side of any plan."]], "opens": [["core", "frost"], ["trap", "shock"]]},
-		{"name": "Welder's Mark", "type": "Rescue", "kind": "points", "pts": [S], "time": 12.0, "friend": "flint", "level": 9, "goal": "Free Flint from the dry dock.", "talk": [["flint", "I left a wrench in every engine. They noticed the ninth one."], ["boulder", "We like nines."]], "opens": [["hero", "flint"], ["gun", "pistols"]]},
-		{"name": "Iron Shopping", "type": "Salvage", "kind": "carry", "pts": [Vector2(560, 560), N, E, S], "home": Vector2(230, 280), "to": "workshop", "level": 10, "goal": "Collect four engine parts.", "talk": [["flint", "Four parts and I can build you something nasty. Mind the containers."]], "opens": [["bag", 8], ["core", "venom"]]},
+		{"name": "Welder's Mark", "type": "Rescue", "kind": "points", "pts": [S], "time": 12.0, "friend": "flint", "level": 9, "goal": "Free Flint from the dry dock.", "talk": [["flint", "I left a wrench in every engine. They noticed the ninth one."], ["boulder", "We like nines."]], "opens": [["hero", "flint"], ["gun", "pistols"], ["trap", "turret"]]},
+		{"name": "Iron Shopping", "type": "Salvage", "kind": "carry", "pts": [Vector2(560, 560), N, E, S], "home": Vector2(230, 280), "to": "workshop", "level": 10, "goal": "Collect four engine parts.", "talk": [["flint", "Four parts and I can build you something nasty. Mind the containers."]], "opens": [["bag", 8], ["core", "venom"], ["collar", "twin"]]},
 		{"name": "Storm Watch", "type": "Hold", "kind": "hold", "parts": 3, "level": 10, "goal": "Hold the harbour wall for three waves.", "talk": [["sable", "The lists say blankets, flour and medicine. That is not an invasion."], ["rook", "Then what are they running from?"]], "opens": [["gun", "nailer"], ["trap", "saw"]]},
 		{"name": "Four Legs", "type": "Boss", "kind": "boss", "boss": 1, "level": 11, "goal": "Stop the Iron Colossus on the main pier.", "talk": [["flint", "I welded that thing. Four plates hold it shut. Take them off and the core is open."]], "last": [["flint", "Look at the cargo hold. Beds. It was never a warship, it was carrying families."], ["ivory", "Sink the ships, Rook."], ["rook", "No."]], "opens": [["slot", "paws"]]}]},
 	{"title": "The Crown", "map": 3, "after": "The Rift is held by cats and rats together. The Ninth takes the first watch, and for the first time in twelve years the street above is only a street.", "plot": "Ivory sealed the tunnel behind the Eighth and thousands of rats. That day the war began. Below the city, the Rat King has held the Rift shut for twelve years, and he is losing.", "missions": [
-		{"name": "White Flag", "type": "Escort", "kind": "escort", "pts": [W, E], "level": 12, "goal": "Walk Tick's cart to the citadel gate.", "talk": [["vesper", "I hunted whoever killed the Eighth. I found an order with Ivory's name on it."], ["tick", "Then walk with me. Somebody down there has to hear it from a cat."]], "opens": [["hero", "vesper"], ["gun", "railgun"]]},
-		{"name": "Their Own Traps", "type": "Siege", "kind": "points", "pts": [N, E, S, W], "time": 6.0, "level": 12, "goal": "Take the lower walls.", "talk": [["flint", "They copied my traps. Badly. I am a little hurt."]], "opens": [["trap", "cage"]]},
-		{"name": "Second Spine", "type": "Relay", "kind": "points", "pts": [W, N, E], "time": 9.0, "level": 13, "goal": "Rebuild three pylons.", "talk": [["ash", "The pylons were never weapons. They were holding something shut."], ["rook", "Then we put them back up."]], "opens": [["core", "gravity"]]},
+		{"name": "White Flag", "type": "Escort", "kind": "escort", "pts": [W, E], "level": 12, "goal": "Walk Tick's cart to the citadel gate.", "talk": [["vesper", "I hunted whoever killed the Eighth. I found an order with Ivory's name on it."], ["tick", "Then walk with me. Somebody down there has to hear it from a cat."]], "opens": [["hero", "vesper"], ["gun", "railgun"], ["collar", "blood"]]},
+		{"name": "Their Own Traps", "type": "Siege", "kind": "points", "pts": [N, E, S, W], "time": 6.0, "level": 12, "goal": "Take the lower walls.", "talk": [["flint", "They copied my traps. Badly. I am a little hurt."]], "opens": [["trap", "cage"], ["collar", "bell"]]},
+		{"name": "Second Spine", "type": "Relay", "kind": "points", "pts": [W, N, E], "time": 9.0, "level": 13, "goal": "Rebuild three pylons.", "talk": [["ash", "The pylons were never weapons. They were holding something shut."], ["rook", "Then we put them back up."]], "opens": [["core", "gravity"], ["collar", "gold"]]},
 		{"name": "Everyone Up", "type": "Salvage", "kind": "carry", "pts": [W, E, N, S], "to": "families", "level": 14, "goal": "Bring four supply crates to the families.", "talk": [["tick", "My sister is down there. Eleven children. Do not make it a sad story."]], "opens": [["core", "light"]]},
 		{"name": "What the Rift Remembers", "type": "Hold", "kind": "hold", "parts": 3, "level": 14, "goal": "Hold three waves of echoes.", "talk": [["sable", "They are not rats any more. They are what the Rift remembers of them."]], "opens": [["bag", 12]]},
 		{"name": "The Crown", "type": "Boss", "kind": "boss", "boss": -1, "level": 16, "goal": "Free the Rat King from the control ring.", "talk": [["king", "Hold... shut... Who are you?"], ["rook", "The Ninth. You can let go now."], ["king", "If we let go, it opens."], ["rook", "Then we hold it with you."]], "last": [["king", "Quiet... It is so quiet. We had forgotten that."], ["tick", "My sister is up on the street. All eleven children too. You did not make it a sad story."], ["ivory", "I closed that tunnel to save a city. I was wrong about who lived in it."], ["boulder", "Somebody has to hold the ring tonight."], ["rook", "Ninth Squad has the first watch."]], "opens": [["hard", ""]]}]}]
@@ -141,7 +141,7 @@ static func step(g, dt: float) -> void:
 		if is_instance_valid(cart): g.decoys.erase(cart); cart.hp = 1
 		for r in g.rats.duplicate(): g.kill(r, null, false)
 static func join(g, h: String, p: Vector2) -> void:
-	var c := Save.build(h); c.position = p; c.bot = true; c.traps = g.max_traps(); g.world.add_child(c); g.cats.append(c); g.say(p + Vector2(0, -64), Save.HEROES[h].name + " joins you", Color("ffcf7a"), 18)
+	var c := Save.build(h); c.position = p; c.bot = true; c.traps = g.max_traps(c); g.world.add_child(c); g.cats.append(c); g.say(p + Vector2(0, -64), Save.HEROES[h].name + " joins you", Color("ffcf7a"), 18)
 static func path(g, key: String, to: Vector2) -> PackedInt32Array:
 	if not lanes.has(key) or lanes[key][1].distance_to(to) > 25: lanes[key] = [g.fill(PackedInt32Array(), [to]), to]
 	return lanes[key][0]
@@ -216,6 +216,11 @@ static func finish(g) -> void:
 	for i in g.cats.size():
 		var h: String = g.cats[i].kind
 		if h in Save.d.heroes: Station.xp[h] = int((50 + 8 * now.level) * (1.0 if i == 0 else 0.6)); Save.d.xp[h] = Save.d.xp.get(h, 0) + Station.xp[h]
+## a save from before an update gets what its finished missions open now
+static func catch_up() -> void:
+	for k in Save.d.done:
+		var q: PackedStringArray = str(k).split("-"); if q.size() != 2: continue
+		for o in CH[int(q[0]) - 1].missions[int(q[1]) - 1].opens: if o[0] in ["gun", "trap", "collar"] and o[1] not in Save.d[o[0] + "s"]: unlock(o); fresh.pop_back()
 static func unlock(o: Array) -> void:
 	fresh.append(o); var d := Save.d
 	match o[0]:
@@ -224,6 +229,9 @@ static func unlock(o: Array) -> void:
 		"trap": if o[1] not in d.traps: d.traps.append(o[1])
 		"core": if o[1] not in d.els: d.els.append(o[1]); if d.core == "": d.core = o[1]
 		"slot": if o[1] not in d.slots: d.slots.append(o[1]); Save.keep({"set": "runner" if o[1] != "body" else "bulwark", "slot": o[1], "rar": 1, "lvl": 0})
+		"collar":
+			if o[1] not in d.collars: d.collars.append(o[1])
+			if d.collar.is_empty(): d.collar[Save.pair(false)[0]] = o[1]
 		"bag": d.bag = maxi(d.bag, o[1])
 		"spells":
 			d.spells = true
@@ -232,10 +240,11 @@ static func unlock(o: Array) -> void:
 static func opens_text(o: Array) -> Array:       # [icon, name, kind]
 	match o[0]:
 		"hero": return ["face_" + o[1], Save.HEROES[o[1]].name, "New cat"]
-		"gun": return ["gun_" + o[1], Arsenal.GUNS[o[1]].name, "New gun"]
-		"trap": return ["trap_" + o[1], Arsenal.TRAPS[o[1]].name, "New trap"]
+		"gun": return [Arsenal.GUNS[o[1]].icon, Arsenal.GUNS[o[1]].name, "New gun"]
+		"trap": return [Arsenal.TRAPS[o[1]].icon, Arsenal.TRAPS[o[1]].name, "New trap"]
 		"core": return ["el_" + o[1], o[1].capitalize() + " core", "New element"]
 		"slot": return ["gear_%s_%s" % ["bulwark" if o[1] == "body" else "runner", o[1]], Save.SLOTS[o[1]], "New armour slot"]
+		"collar": return [Gear.COLLARS[o[1]].icon, Gear.COLLARS[o[1]].name, "New collar"]
 		"bag": return ["mat_leather", "Backpack, %d places" % o[1], "Carry more armour home"]
 		"stall": return ["mat_scrap", "Tick's stall", "Buy, sell and swap"]
 		"spells": return ["el_light", "Spell slot", "Cast an element"]
@@ -245,6 +254,6 @@ static func pretend(c: int, m: int) -> void:
 	Save.d = Save.fresh()
 	for i in c * 6 + m: var q: Dictionary = CH[i / 6].missions[i % 6]; Save.d.done[id(i / 6, i % 6)] = 1; for o in q.opens: unlock(o)
 	for h in Save.d.heroes: Save.d.xp[h] = 45 * (c * 6 + m)
-	for h in Save.d.heroes: for s in Save.d.slots: Save.wear(h, {"set": ["runner", "bulwark", "storm", "plague", "night"][(h.length() + c) % 5], "slot": s, "rar": mini(3, c), "lvl": c})
+	for h in Save.d.heroes: for s in Save.d.slots: Save.wear(h, {"set": ["runner", "bulwark", "storm", "plague", "night", "rift"][(h.length() + c) % (6 if Save.d.spells else 5)], "slot": s, "rar": mini(3, c), "lvl": c})
 	for i in 4 + c * 5: var it := Save.loot(c * 5 + m); if it: Save.keep(it); if i > 2: it.erase("new")
 	Save.d.bank = {"scrap": 400 + 300 * c, "leather": 30, "powder": 30, "plate": 30}; fresh.clear(); Save.d.stock = {}; Stall.roll()

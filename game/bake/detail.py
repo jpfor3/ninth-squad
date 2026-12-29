@@ -297,6 +297,19 @@ add("acid", 20, 20, 10, 10, 1, 0, 0, draw(acid))
 def nut(): b("M-7 1L-4 -7H4L7 1L0 6Z", "#ffc93a", 2.5, 1.8, dk="#b57e14", lt="#fff0a8"); e(0, -1, 2, f="#7a5410"); s("M-3 -5L2 -5.500", "#fffbe0", 1)
 add("scrap", 22, 20, 11, 11, 1, 0, 0, draw(nut))
 
+# ---------------------------------------------------------------- gear update: harpoon in the hands, its hook, the scrap turret
+def g_harpoon():
+    b("M-24 -3L-6 -5V6L-22 9Z", WOOD, 3, 2.4); b("M-8 -8H22V6H-8Z", GUNM, 3.5, 2.6); be(4, 8, 7.5, 7, "#d9a441", 3, lw=2.2, lt="#ffe08a"); [e(4, 8, r, st="#7a5410", w=1.1) for r in (5, 2.6)]
+    b("M22 -5H46V1H22Z", STEEL, 2, 2.2); b("M18 -14L24 -14L27 9L21 9Z", "#c8432a", 2, 2.2, lt="#f08a6a"); s("M-4 -5H18", "#93a1a4", 1.2); sleeve(-5, 7); hold(-5, 7, 1); hold(29, 5, .9)
+def hook(): b("M-12 -1.6H6V1.6H-12Z", "#8a979a", 1, 1.6); b("M4 -6L15 0L4 6L6.500 0Z", "#e6ecea", 1.5, 1.8, lt="#ffffff"); s("M5 -5L-1 -8M5 5L-1 8", K, 3.6); s("M5 -5L-1 -8M5 5L-1 8", "#c5cfcd", 1.6)
+add("hand_harpoon", 72, 42, 24, 21, .5, 0, 2, draw(g_harpoon), "gun"); add("t_hook", 34, 24, 15, 12, 1, 0, 0, draw(hook))
+def turret():
+    for x0, x1, y in ((-3, -15, 4), (3, 15, 4), (0, 1, 8)): s(f"M{x0} -13L{x1} {y}", K, 6.4); s(f"M{x0} -13L{x1} {y}", "#6d7a7e", 3.2); be(x1, y, 3, 2, "#22292c", 0, lw=1.4)
+    b("M-8 -20H8L10 -11H-10Z", "#a05a3a", 3, 2.4, lt="#dba078"); bolt((-6, -14), (6, -14)); s("M-3 -19V-12", "#6c3a27", 1.2)
+def turret_gun():
+    b("M-13 -7H7V6H-13Z", "#8d9492", 4, 2.4, lt="#dfe6e2"); p("M-12 -1L6 -3V1L-12 3Z", "#e0a030"); b("M7 -5H22V-1.500H7ZM7 1H22V4.500H7Z", GUNM, 1.2, 2); b("M20 -6H25V5.500H20Z", STEEL, 1, 1.8); be(-4, -9, 4.5, 3.6, "#7ff5e6", 1.5, lw=1.8, lt="#ffffff"); bolt((-11, 4), (4, 4))
+add("t_turret", 46, 40, 23, 27, 1, 0, 0, draw(turret)); add("t_turret_gun", 52, 30, 20, 15, 1, 0, 0, draw(turret_gun))
+
 # ---------------------------------------------------------------- one picture
 W = 1360; x = y = row = 0; man = {}; body = ""
 for n, w, h, ax, ay, c in sorted(S, key=lambda q: -q[2]):

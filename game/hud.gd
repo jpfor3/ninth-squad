@@ -289,7 +289,7 @@ func battle() -> void:
 		var f := finger("stick"); var c: Vector2 = f.start if f else Vector2(84, size.y - 78); var a := 1.0 if f else 0.55; Art.part(self, "stick", c, 1, Color(1, 1, 1, a), true); Art.part(self, "knob", c + ((f.at - f.start).limit_length(40) if f else Vector2.ZERO), 1, Color(1, 1, 1, a), true)
 	dial("gun", Arsenal.GUNS[m.gun].icon, 58, m.mag, m.ammo, AMB, "%d / %d" % [m.ammo, m.mag] if m.reload <= 0 else "Reload")
 	if g.core: var q: Vector2 = dials().gun[0] + Vector2(33, -31); draw_circle(q, 12, Color("5b6869")); draw_circle(q, 10, INK); Art.part(self, "el_" + g.core, q, 0.26, Color.WHITE, true)
-	dial("trap", Arsenal.TRAPS[g.trap_kind].icon, 40, g.max_traps(), m.traps + (m.trap_t / 8 if m.traps < g.max_traps() else 0.0), RIFT, "%d / %d" % [m.traps, g.max_traps()])
+	dial("trap", Arsenal.TRAPS[g.trap_kind].icon, 40, g.max_traps(m), m.traps + (m.trap_t / 8 if m.traps < g.max_traps(m) else 0.0), RIFT, "%d / %d" % [m.traps, g.max_traps(m)])
 	dial("dash", "dash", 54, 1, clampf(1 - m.dash_cd / 1.7, 0, 1), BONE); dial("ult", "collar_ninth", 28, 9, m.ult * 9, AMB)
 	if g.spell: dial("spell", "el_" + g.spell, 32, 1, clampf(1 - g.spell_cd / 8.0, 0, 1), EL[g.spell], "%d s" % ceil(g.spell_cd) if g.spell_cd > 0 else "")
 	if m.ult >= 1: label(self, dials().ult[0] + Vector2(32, 4), "Ready", 13, AMB, 0, true)

@@ -20,16 +20,19 @@ const SETS := {
 	"plague": {"name": "Plaguewalker", "mat": "leather", "two": "Each kill heals 1 health", "four": "Rats you kill poison the rats around them",
 		"head": ["Filter mask", 16, "hp", 15.0, "Health +15"], "body": ["Rubber coat", 34, "hp", 25.0, "Health +25"], "paws": ["Tainted claws", 11, "dmg", 0.06, "Damage +6%"], "feet": ["Sludge waders", 15, "speed", 0.03, "Speed +3%"]},
 	"night": {"name": "Nightstalker", "mat": "powder", "two": "Critical chance +12%", "four": "A critical kill makes you untouchable for a second",
-		"head": ["Night goggles", 13, "crit", 0.04, "Critical chance +4%"], "body": ["Shadow cloak", 24, "dmg", 0.05, "Damage +5%"], "paws": ["Steady gloves", 9, "critd", 0.25, "Critical damage +25%"], "feet": ["Silent soles", 10, "speed", 0.03, "Speed +3%"]}}
+		"head": ["Night goggles", 13, "crit", 0.04, "Critical chance +4%"], "body": ["Shadow cloak", 24, "dmg", 0.05, "Damage +5%"], "paws": ["Steady gloves", 9, "critd", 0.25, "Critical damage +25%"], "feet": ["Silent soles", 10, "speed", 0.03, "Speed +3%"]},
+	"rift": {"name": "Riftwalker", "mat": "powder", "two": "Your dash swaps gun core and spell", "four": "After a swap, your next hit has full effect",
+		"head": ["Split visor", 14, "build", 0.2, "Elements build up 20% faster"], "body": ["Edge mantle", 27, "ult", 0.15, "Ultimate charges 15% faster"], "paws": ["Fault gloves", 11, "dmg", 0.05, "Damage +5%"], "feet": ["Offset boots", 12, "dash", 0.15, "Dash distance +15%"]}}
 const STASH := 40
 static var d := {}
 static var mute := false      # simulations never write
 static func fresh() -> Dictionary:
 	return {"done": {}, "heroes": ["rook"], "guns": ["shotgun"], "traps": ["snap"], "els": [], "slots": [], "spells": false, "bag": 0, "hard": false, "xp": {}, "eq": {}, "gun": {}, "trap": "snap", "core": "", "spell": "",
-		"stash": [], "bank": {"scrap": 0, "leather": 0, "powder": 0, "plate": 0}, "pair": ["rook", "boulder"], "taught": [], "stock": {}}
+		"stash": [], "bank": {"scrap": 0, "leather": 0, "powder": 0, "plate": 0}, "pair": ["rook", "boulder"], "taught": [], "stock": {}, "collars": [], "collar": {}}
 static func open(cf: ConfigFile) -> void:
 	d = fresh(); var s: Dictionary = cf.get_value("story", "data", {})
 	for k in s: if d.has(k) and typeof(s[k]) == typeof(d[k]): d[k] = s[k]
+	Story.catch_up()
 static func write(cf: ConfigFile) -> void: cf.set_value("story", "data", d)
 static func level(h: String) -> int: return mini(10, int(sqrt(d.xp.get(h, 0) / 60.0)) + 1)
 static func level_part(h: String) -> float:
@@ -43,7 +46,7 @@ static func sets(h: String) -> Dictionary:
 	return n
 ## all bonuses of a hero as numbers; missing keys count as 0
 static func stats(h: String) -> Dictionary:
-	var s := {"armour": 0, "hp": 0.0, "dmg": 0.03 * (level(h) - 1), "crit": 0.08, "critd": 0.0, "speed": 0.0, "reload": 0.0, "dash": 0.0, "build": 0.0, "ult": 0.0, "mag": 0.0, "nopush": 0.0, "two": [], "four": []}
+	var s := {"armour": 0, "hp": 0.0, "dmg": 0.03 * (level(h) - 1), "crit": 0.08, "critd": 0.0, "speed": 0.0, "reload": 0.0, "dash": 0.0, "build": 0.0, "ult": 0.0, "mag": 0.0, "nopush": 0.0, "two": [], "four": [], "collar": d.collar.get(h, "")}
 	s.hp += 4.0 * (level(h) - 1)
 	for k in worn(h):
 		var it: Dictionary = worn(h)[k]; var p: Array = SETS[it.set][it.slot]; s.armour += armour(it); s[p[2]] += p[3] * (1.0 if p[2] == "nopush" else 1 + 0.2 * it.rar)
@@ -52,6 +55,7 @@ static func stats(h: String) -> Dictionary:
 		if n[k] >= 2: s.two.append(k)
 		if n[k] >= 4: s.four.append(k)
 	if "night" in s.two: s.crit += 0.12
+	if s.collar == "gold": s.armour = int(s.armour * 0.75)
 	if h == "vesper": s.dmg += 0.12
 	return s
 static func soak(a: float) -> float: return a / (a + 260.0)      # share of damage that armour stops
@@ -69,12 +73,17 @@ static func bonus(it: Dictionary) -> String:
 	var rx := RegEx.create_from_string("\\d+"); var m := rx.search(p[4])
 	return rx.sub(p[4], str(roundi(int(m.get_string()) * (1 + 0.2 * it.rar)))) if m else p[4]
 static func name_of(it: Dictionary) -> String: return SETS[it.set][it.slot][0]
+## sets that can drop: Riftwalker needs a core and a spell. Half of all drops belong to a set your leader already wears.
+static func kinds() -> Array: return SETS.keys().filter(func(k): return k != "rift" or d.spells)
+static func pick_set() -> String:
+	var mine: Array = sets(pair(false)[0]).keys().filter(func(k): return k in kinds())
+	return mine.pick_random() if mine and randf() < 0.5 else kinds().pick_random()
 ## a random piece for an opened slot, or {} while no slot is open
 static func loot(lv: int, luck := 0) -> Dictionary:
 	if d.slots.is_empty(): return {}
 	var r := luck
 	while r < 4 and randf() < 0.16 + lv * 0.016: r += 1
-	return {"set": SETS.keys().pick_random(), "slot": d.slots.pick_random(), "rar": mini(r, 4), "lvl": 0}
+	return {"set": pick_set(), "slot": d.slots.pick_random(), "rar": mini(r, 4), "lvl": 0}
 static func keep(it: Dictionary) -> bool:
 	if d.stash.size() >= STASH: gain(scraps(it)); return false
 	it["new"] = true; d.stash.append(it); return true
