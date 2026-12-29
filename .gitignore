@@ -20,3 +20,5 @@ __pycache__/
 ideas/
 /game/bake/new/
 /game/bake/ui-review/
+# composed by game/bake/sound/music.mjs, build.sh does it once
+/game/sfx/music/*.wav

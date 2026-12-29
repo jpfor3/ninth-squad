@@ -88,8 +88,8 @@ var hud: Control
 var players: Array[AudioStreamPlayer] = []
 var sounds := {}
 var last_play := {}
-var music: AudioStreamPlayer
 var sound_on := true
+var music_on := true
 var sim := false
 var sim_end := 5
 var sim_from := 0
@@ -129,15 +129,13 @@ func _ready() -> void:
 	load_map(0)
 	for i in 12:
 		var p := AudioStreamPlayer.new(); add_child(p); players.append(p)
-	for n in ["shotgun", "launch", "boom", "snap", "set", "dash", "squeak", "hurt", "clang", "pick", "click", "reload", "swing", "horn", "win", "shoot"]: sounds[n] = load("res://sfx/%s.wav" % n)
-	music = AudioStreamPlayer.new(); add_child(music); var m: AudioStreamWAV = load("res://sfx/music.wav")
-	m.loop_mode = AudioStreamWAV.LOOP_FORWARD; m.loop_begin = 0; m.loop_end = int(m.get_length() * m.mix_rate); music.stream = m; music.volume_db = -15
+	for n in ["shotgun", "launch", "boom", "snap", "set", "dash", "squeak", "hurt", "clang", "pick", "click", "reload", "swing", "horn", "win", "shoot"] + Sound.LIST: sounds[n] = load("res://sfx/%s.wav" % n)
+	Sound.reset()
 	var layer := CanvasLayer.new(); add_child(layer)
 	hud = preload("res://hud.gd").new(); hud.g = self; layer.add_child(hud)
 	var cf := ConfigFile.new()
 	Save.d = Save.fresh()
-	if not sim and cf.load("user://save.cfg") == OK: Save.open(cf); best = cf.get_value("run", "best", 0); sound_on = cf.get_value("run", "sound", true); Book.catch_up(best)
-	AudioServer.set_bus_mute(0, not sound_on or sim)
+	if not sim and cf.load("user://save.cfg") == OK: Save.open(cf); best = cf.get_value("run", "best", 0); sound_on = cf.get_value("run", "sound", true); music_on = cf.get_value("run", "music", sound_on); Book.catch_up(best)
 	if OS.has_feature("web"):      # test links: #wave-7, #shop-4, add a cat (-sonjimon), -ready for a full ultimate, -wise for rank 4
 		var h: Array = str(JavaScriptBridge.eval("location.hash.slice(1)", true)).split("-")
 		if "notch" in h: hud.notch = 59.0
@@ -193,13 +191,13 @@ func load_map(i: int) -> void:
 			if r.grow(9).has_point(c): blocked[k] = 1
 func save() -> void:
 	if sim or Save.mute: return
-	var cf := ConfigFile.new(); Save.write(cf); cf.set_value("run", "best", best); cf.set_value("run", "sound", sound_on); cf.save("user://save.cfg")
+	var cf := ConfigFile.new(); Save.write(cf); cf.set_value("run", "best", best); cf.set_value("run", "sound", sound_on); cf.set_value("run", "music", music_on); cf.save("user://save.cfg")
 func play(n: String, db := 0.0, gap := 0.04) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
-	if sim or now - last_play.get(n, -1.0) < gap: return
+	if sim or not sound_on or now - last_play.get(n, -1.0) < gap: return
 	last_play[n] = now
 	for p in players:
-		if not p.playing: p.stream = sounds[n]; p.volume_db = db - 5.0; p.pitch_scale = randf_range(0.94, 1.07); p.play(); return
+		if not p.playing: p.stream = sounds[n]; p.volume_db = db - 5.0; p.pitch_scale = 1.0 if n in Sound.TUNED else randf_range(0.94, 1.07); p.play(); return
 # ---------------------------------------------------------------- run
 func start_run(h: String) -> void:
 	hero = h
@@ -220,7 +218,7 @@ func start_run(h: String) -> void:
 	for k in team:
 		var c := Save.build(k); c.position = start_at + Vector2(44 * cats.size(), 0); c.bot = cats.size() > 0 or sim
 		world.add_child(c); cats.append(c)
-	me = cats[0]; Watch.equip(self); cam.position = me.position; music.play(); wave = maxi(0, sim_from - 1); if sim_from > 1: up = {"gun": sim_from / 2, "vest": sim_from / 2, "trap": sim_from / 3}; street.map = (wave / 5) % Maps.LIST.size(); street.boss = (wave / 5) % 3; load_map(street.map)
+	me = cats[0]; Watch.equip(self); cam.position = me.position; wave = maxi(0, sim_from - 1); if sim_from > 1: up = {"gun": sim_from / 2, "vest": sim_from / 2, "trap": sim_from / 3}; street.map = (wave / 5) % Maps.LIST.size(); street.boss = (wave / 5) % 3; load_map(street.map)
 	if story: wave = Story.now.level - 1; Story.setup(self)
 	next_wave()
 func max_traps(c: Actor = null) -> int: return maxi(1, Arsenal.TRAPS[trap_kind].charges + (1 if up.get("trap", 0) >= 3 else 0) - (1 if Gear.has(c, "twin") else 0) + Skill.traps(c))
@@ -239,14 +237,15 @@ func next_wave() -> void:
 	if Story.now:
 		Story.fill(self); queue.shuffle(); Gear.bell(self)
 		if Story.now.kind == "boss": put_boss(Story.boss(self))
-		play("horn"); return
+		if boss == null: play("horn")
+		return
 	Watch.fill(self); Gear.bell(self)
-	play("horn")
+	if boss == null: play("horn")
 func put_boss(b: Boss) -> void:
 		met[b.kind] = met.get(b.kind, 0) + 1
 		if (Story.hard if Story.now else met[b.kind] > 1 or Rank.on(self, 4)): b.learn()
 		boss = b; boss.position = gates[1][0] + Vector2(-110, 0); boss.ball = boss.position; world.add_child(boss); if boss.ball_spr: world.add_child(boss.ball_spr)
-		rats.append(boss)
+		rats.append(boss); play("boss_in")
 func gate() -> Array:
 	return gates[one_gate] if one_gate >= 0 and Story.now.is_empty() else gates.pick_random()
 func spawn(kind: String, at: Vector2) -> Actor:
@@ -278,14 +277,14 @@ func end_wave() -> void:
 	traps.clear()
 	if Story.now:
 		if sim: print("mission %s part %d ok  t=%.0fs kills=%d hp=%s" % [Story.now.id, Story.part, run_time, kills, cats.map(func(c): return int(c.hp))])
-		if Story.part >= Story.now.get("parts", 1): play("win"); finish(true); state = "after" if Station.epilogue() else "won"
+		if Story.part >= Story.now.get("parts", 1): play("won", -4); finish(true); state = "after" if Station.epilogue() else "won"
 		else: open_break()
 		return
 	cleared += 1; if Watch.gift(self, "xp"): xp_more += 1
 	Rank.climb(self); if mode == "" and wave > best: best = wave; save()
 	if sim: print("wave %d ok  t=%.0fs kills=%d trapkills=%d hp=%s pouch=%s" % [wave, run_time, kills, trap_kills, cats.map(func(c): return int(c.hp)), pouch])
-	if mode == "day" and wave == 10 and not sim: full = true; state = "won"; finish(true); state = "over"; play("win")
-	elif wave == 5 and mode == "": won = true; state = "won"; play("win"); Watch.keep(self)
+	if mode == "day" and wave == 10 and not sim: full = true; state = "won"; finish(true); state = "over"; play("won", -4)
+	elif wave == 5 and mode == "": won = true; state = "won"; play("won", -4); Watch.keep(self)
 	else: open_break()
 func open_break() -> void:
 	state = "break"; picked = ""; crate = Arsenal.roll(self); roll_cores(); if Story.now: story_crate(); play("win", -6)
@@ -362,7 +361,7 @@ func arm(c: Actor, gun: String) -> void:
 func lose() -> void:
 	state = "over"; if Story.now.is_empty() and mode == "": best = maxi(best, wave - 1)
 	if sim and Story.now: print("LOST mission %s after %.0fs, kills %d, share %.2f" % [Story.now.id, run_time, kills, Story.share(self)])
-	finish(false); play("boom")
+	finish(false); play("lost", -4)
 	if sim: print("LOST in wave %d after %.0fs, kills %d, boss hp %s" % [wave, run_time, kills, int(boss.hp) if boss else "-"]); get_tree().quit()
 # ---------------------------------------------------------------- helpers
 func dist(a: Vector2, b: Vector2) -> float: return Vector2(a.x - b.x, (a.y - b.y) / TILT).length()
@@ -837,6 +836,7 @@ func tick_bullets(dt: float) -> void:
 			if b.k == "rocket" and core: for a in rats: if dist(a.position, b.p) < 60: Elements.apply(self, a, core, b.by, 1.0)
 # ---------------------------------------------------------------- frame
 func _process(dt: float) -> void:
+	Sound.step(self, dt)
 	dt = minf(dt, 0.05)
 	if freeze > 0: freeze -= dt; return
 	if state == "play" and not paused: step(dt)

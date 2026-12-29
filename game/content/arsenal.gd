@@ -70,14 +70,14 @@ static func pellet(g, c: Actor, m: Vector2, off: float, v: float, dmg: float) ->
 static func fire(g, c: Actor, m: Vector2, k: float, haste: float) -> bool:
 	match base(c.gun):
 		"pistols":
-			c.cool = 0.14 / haste; g.play("shoot", -3); c.kick = 3; var side := c.aim.orthogonal() * (3.0 if c.ammo % 2 else -3.0)
+			c.cool = 0.14 / haste; g.play("pistols", -11); c.kick = 3; var side := c.aim.orthogonal() * (3.0 if c.ammo % 2 else -3.0)
 			pellet(g, c, m + side, 0.03, 700, 20.0 * k * (2.0 if randf() < 0.25 else 1.0))
-		"smg": c.cool = 0.075 / haste; g.play("shoot", -6, 0.07); c.kick = 2; pellet(g, c, m, 0.09, 660, 14.0 * k)
-		"nailer": c.cool = 0.19 / haste; g.play("set", -5); c.kick = 3; pellet(g, c, m, 0.02, 600, 32.0 * k)["pin"] = true
-		"railgun": Signature.back(g, c, rail(g, c, m, k)); c.cool = 0.8 / haste; g.play("launch", -1); c.push -= c.aim * 45
-		"sprayer": Signature.care(g, c, acid(g, c, m, k)); c.cool = 0.07 / haste; g.play("swing", -12, 0.16); c.kick = 1
-		"harpoon": Gear.shoot(g, c, m, k); c.cool = 0.9 / haste; g.play("launch", -5, 0.05); c.push -= c.aim * 20
-		"siren": howl(g, c, m, k); c.cool = 0.55 / haste; g.play("horn", -13, 0.2); c.push -= c.aim * 22
+		"smg": c.cool = 0.075 / haste; g.play(Signature.voice(g, c, "smg"), -14, 0.07); c.kick = 2; pellet(g, c, m, 0.09, 660, 14.0 * k)
+		"nailer": c.cool = 0.19 / haste; g.play("nailer", -12); c.kick = 3; pellet(g, c, m, 0.02, 600, 32.0 * k)["pin"] = true
+		"railgun": Signature.back(g, c, rail(g, c, m, k)); c.cool = 0.8 / haste; g.play("railgun", -4); c.push -= c.aim * 45
+		"sprayer": Signature.care(g, c, acid(g, c, m, k)); c.cool = 0.07 / haste; g.play("sprayer", -16, 0.13); c.kick = 1
+		"harpoon": Gear.shoot(g, c, m, k); c.cool = 0.9 / haste; g.play("harpoon", -7, 0.05); c.push -= c.aim * 20
+		"siren": howl(g, c, m, k); c.cool = 0.55 / haste; g.play("siren", -12, 0.2); c.push -= c.aim * 22
 		_: return false
 	return true
 ## 1, or the factor of a critical hit; guns without bullets roll it here

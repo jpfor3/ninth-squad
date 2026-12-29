@@ -38,7 +38,7 @@ static func fired(g, c: Actor, m: Vector2, final: bool, was: float) -> void:
 			if final: shell(g, c, m)
 		"eleven_days": if q.n % SPLIT == 0: g.bullets[-1]["sig"] = "split"
 		"number_nine":
-			if q.n % NINE == 0: g.bullets[-1]["sig"] = "nine"; g.parts.append({"p": m + c.aim * 15, "v": Vector2.ZERO, "t": 0.0, "l": 0.12, "n": "muzzle", "k": 2.0}); g.play("launch", -9)
+			if q.n % NINE == 0: g.bullets[-1]["sig"] = "nine"; g.parts.append({"p": m + c.aim * 15, "v": Vector2.ZERO, "t": 0.0, "l": 0.12, "n": "muzzle", "k": 2.0}); g.play("number_nine", -5)
 		"night_shift":      # the pace of the normal gun in whole frames, then faster by the heat; the rest of a frame is not lost
 			var dt: float = q.get("dt", 0.016); c.cool = ceilf(c.cool / dt - 0.001) * dt / (1 + HEAT * q.heat) + (clampf(was, -dt, 0) if q.heat > 0 else 0.0)
 		"cold_case":      # after a kill the next round is up a little sooner
@@ -51,7 +51,7 @@ static func shell(g, c: Actor, m: Vector2) -> void:
 	for i in 16:
 		var b: Dictionary = all[i]; var at: float = i * 2 if i < 8 else (i - 8) * 2 + 1      # normal and extra pellets take turns
 		b.v = c.aim.rotated((at - 7.5) * 0.068 + randf_range(-0.03, 0.03)) * randf_range(560, 640); b["sig"] = "throw"; b["seen"] = seen; b.d *= HARD
-	g.parts.append({"p": m + c.aim * 26, "v": Vector2.ZERO, "t": 0.0, "l": 0.14, "n": "muzzle", "k": 2.8}); g.play("boom", -9); tell(g, c, "Last word"); c.push -= c.aim * 40
+	g.parts.append({"p": m + c.aim * 26, "v": Vector2.ZERO, "t": 0.0, "l": 0.14, "n": "muzzle", "k": 2.8}); g.play("last_word", -5); tell(g, c, "Last word"); c.push -= c.aim * 40
 ## a marked bullet touches a rat
 static func touch(b: Dictionary, r: Actor) -> void:
 	if b.sig != "throw" or r is Boss or b.seen.has(r): return
@@ -76,10 +76,13 @@ static func split(g, p: Vector2, b: Dictionary) -> void:
 		var d: float = g.dist(r.position, p)
 		if to.size() < SPLIT and not r is Boss and d > 62 and d < 125 and not to.any(func(q): return g.dist(q, r.position) < 40) and g.clear_shot(from, r.position): to.append(r.position)
 	for i in SPLIT - to.size(): var q: Vector2 = from + Vector2.from_angle(b.v.angle() + TAU * i / SPLIT) * Vector2(38, 27); to.append(from if g.in_wall(q) else q)
+	g.play("eleven_days", -7)
 	for q in to: small.append({"a": from, "b": q, "t": 0.0, "l": randf_range(0.36, 0.48), "d": b.d * SMALL, "by": b.by, "crit": b.get("crit", 1.0)})
 ## Slow Sunday: a small rat falls asleep. Elites, brutes and bosses never do
 static func doze(c: Actor, r: Actor) -> void:
 	r.nap = maxf(r.nap, DOZE * (1.5 if Skill.on(c, "sleep") else 1.0)); r.stun = maxf(r.stun, r.nap); r.t = maxf(r.t, r.nap + 0.5); r.vel = Vector2.ZERO; r.set_meta("sunday", 1); ring(r.position, 26, COL.slow_sunday)
+## Night Shift sounds rougher once it is warm
+static func voice(g, c: Actor, n: String) -> String: return "night_shift" if has(c, "night_shift") and of(g, c).heat > 0.6 else n
 static func dream(r: Actor) -> float: return DREAM if r.nap > 0 and r.has_meta("sunday") else 1.0
 ## the hook lands: the four nearest small rats beside it nod off, also when the hooked one dies
 static func lull(g, c: Actor, got: Actor) -> void:
@@ -87,6 +90,7 @@ static func lull(g, c: Actor, got: Actor) -> void:
 	var by: Array = g.rats.filter(func(r): return r != got and not r.dead and not Gear.heavy(r) and r.nap <= 0 and g.dist(r.position, got.position) < BESIDE)
 	by.sort_custom(func(a, b): return g.dist(a.position, got.position) < g.dist(b.position, got.position))
 	for r in by.slice(0, 4): doze(c, r)
+	if by: g.play("slow_sunday", -8, 0.3)
 ## auto aim leaves sleepers for last
 static func later(c: Actor, r: Actor) -> float: return 400.0 if r.nap > 0.3 and has(c, "slow_sunday") else 0.0
 ## her hook flies over sleepers while somebody in reach is awake
@@ -106,12 +110,12 @@ static func care(g, c: Actor, hits: int) -> void:
 		a.shield = minf(30.0 if Skill.on(c, "over") else 15.0, a.shield + n * k)
 	else: a.hp = minf(a.max_hp, a.hp + n * k)
 	q.bank -= n; q.to = a; q.link = 0.2; q.sum += n * k
-	if q.sum >= 5: q.sum -= 5; g.say(a.position + Vector2(0, -50), "Shield" if guard else "+5", COL.house_call, 15); ring(a.position, 22, COL.house_call)
+	if q.sum >= 5: q.sum -= 5; g.play("house_call", -13, 0.35); g.say(a.position + Vector2(0, -50), "Shield" if guard else "+5", COL.house_call, 15); ring(a.position, 22, COL.house_call)
 ## Cold Case: one round per shot, and every round of a magazine only once
 static func back(g, c: Actor, killed: bool) -> void:
 	if not killed or not has(c, "cold_case") or c.over > 0: return
 	var q := of(g, c); if q.back >= c.mag or c.ammo >= c.mag: return
-	q.back += 1; c.ammo += 1; q.quick = true; q.link = 0.35; g.play("reload", -6); ring(c.position, 26, COL.cold_case); tell(g, c, "Round back")
+	q.back += 1; c.ammo += 1; q.quick = true; q.link = 0.35; g.play("cold_case", -8); ring(c.position, 26, COL.cold_case); tell(g, c, "Round back")
 static func step(g, dt: float) -> void:
 	for c in g.cats:
 		if not mine(c): continue

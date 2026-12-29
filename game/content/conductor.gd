@@ -40,14 +40,14 @@ func beat(g) -> void:
 		var c: Actor = up[i % up.size()]; var a: float = (c.position - position).angle() + [0.0, 0.34, -0.34, 0.68, -0.68][i] * (1.0 if pattern % 2 else -1.0)
 		beats.append({"a": position, "b": position + Vector2.from_angle(a) * LONG, "t": 0.85 + 0.38 * i})
 func express(g, tg: Actor) -> void:
-	g.play("horn"); trains.append(train(tg.position, 1.0 if randf() < 0.5 else -1.0, 1.25))
+	g.play("train", -2); trains.append(train(tg.position, 1.0 if randf() < 0.5 else -1.0, 1.25))
 	if wise: trains.append(train(g.cats[-1].position if not g.cats[-1].down else tg.position, -trains[0].dir, 2.25))
 func train(p: Vector2, dir: float, wait: float) -> Dictionary: return {"y": clampf(p.y, 280, 800), "dir": dir, "t": wait, "x": -260.0 if dir > 0 else 1860.0, "hit": []}
 func run(g, dt: float) -> void:
 	for q in beats.duplicate():
 		var was: float = q.t; q.t -= dt
 		if was > 0 and q.t <= 0:
-			g.shake(4); g.play("snap", -4)
+			g.shake(4); g.play("strike", -7)
 			for c in g.cats + g.decoys: if not c.down and near(g, c.position, q) < WIDE + 4: g.hurt_cat(c, 19, (c.position - position).normalized())
 			for r in g.rats.duplicate(): if r != self and near(g, r.position, q) < WIDE: g.hurt_rat(r, 60, null)
 			if g.state != "play": return

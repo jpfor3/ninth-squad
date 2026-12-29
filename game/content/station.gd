@@ -21,7 +21,7 @@ static var sure := false      # second tap takes a piece apart
 static var xp := {}           # experience of the last mission
 static var maps := {}         # chapter pictures, kept so they stay loaded while drawn
 static func enter(g) -> void:
-	JobPage.back(Story.now.get("id", "")); Story.leave(); list = ""; sure = false; g.state = "home"; g.music.stop(); note = ""; pick = {}
+	JobPage.back(Story.now.get("id", "")); Story.leave(); list = ""; sure = false; g.state = "home"; note = ""; pick = {}
 	var n := Story.next_up(); ch = n[0]; mi = n[1]
 ## stretchable plate cut from a big one
 static func plate(h, r: Rect2, col := Color.WHITE, tex := "p_big", m := 22.0) -> void:

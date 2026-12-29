@@ -53,7 +53,10 @@ function show(p,cur,all){p=shown=Math.max(shown,Math.min(1,p));sh.forEach((s,i)=
  rats.forEach(q=>q.classList.toggle('on',p>=+q.dataset.at));$('pct').textContent=Math.floor(p*100)+'%';$('load').setAttribute('aria-valuenow',Math.floor(p*100));
  $('what').textContent=p>=1?'Waking the squad':all?'Loading, '+Math.round(cur/1e6)+' of '+Math.round(all/1e6)+' MB':'Loading'}
 window.NS={show,done(){clearInterval(turn);show(1);load.classList.add('go');setTimeout(()=>load.remove(),800)},bad(m){clearInterval(turn);load.classList.add('bad');$('what').textContent='The game could not start. Check your connection, then reload the page.';$('tip').style.opacity=1;$('tip').textContent=m}};
-show(0)})();</script><script src="$GODOT_URL"></script><script>// width of the camera cut-out as a share of the page, read by hud.gd
+show(0)})();</script><script>// silence while the game is in the background, and sound again after a phone was locked
+(function(){const A=window.AudioContext;if(!A)return;const all=[],set=()=>all.forEach(c=>{if(document.hidden)c.suspend();else if(c.state!=='running')c.resume().catch(()=>{})});
+window.AudioContext=class extends A{constructor(o){super(o);all.push(this)}};
+document.addEventListener('visibilitychange',set);addEventListener('pageshow',set);for(const e of ['touchend','pointerup','keydown'])addEventListener(e,set,true)})();</script><script src="$GODOT_URL"></script><script>// width of the camera cut-out as a share of the page, read by hud.gd
 const edge=document.createElement('div');edge.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)';document.body.append(edge);
 window.nsInset=()=>{const s=getComputedStyle(edge);return Math.max(parseFloat(s.paddingLeft)||0,parseFloat(s.paddingRight)||0)/innerWidth+','+(window.orientation===90?-1:window.orientation===-90?1:0)};
 // Safari on the iPhone keeps its bars, only a Home Screen app gets the whole screen

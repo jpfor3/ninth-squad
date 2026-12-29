@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://bt08evr0yomn4"
-path="res://.godot/imported/music.wav-39b05839b7dbf8445fae0e671cddf7ab.sample"
+uid="uid://bpfh404k6qow4"
+path="res://.godot/imported/harpoon.wav-f9398e7cf1e2301ccf3e067f0f678256.sample"
 
 [deps]
 
-source_file="res://sfx/music.wav"
-dest_files=["res://.godot/imported/music.wav-39b05839b7dbf8445fae0e671cddf7ab.sample"]
+source_file="res://sfx/harpoon.wav"
+dest_files=["res://.godot/imported/harpoon.wav-f9398e7cf1e2301ccf3e067f0f678256.sample"]
 
 [params]
 

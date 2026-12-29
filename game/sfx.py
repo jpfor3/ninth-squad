@@ -1,4 +1,4 @@
-"""python3 sfx.py -> writes the sound effects and the music loop into sfx/ (all generated, no samples)."""
+"""python3 sfx.py -> writes the first sound effects into sfx/ (all generated, no samples)."""
 import math,random,struct,wave,os
 os.chdir(os.path.dirname(os.path.abspath(__file__))); R=22050; rn=random.Random(1)
 def save(n,s,g=.8):
@@ -26,17 +26,4 @@ save('swing',lp(mk(.45,lambda t:nz()*math.sin(math.pi*t/.45)**2),.08),.6)
 save('horn',mk(.9,lambda t:sum(sn(f,t)/(i+1) for i,f in enumerate((196,294,392,588)))*min(1,t*12)*ex(-t*2.6)),.45)
 save('win',mk(1.3,lambda t:sum(sn(f,t-k*.14)*ex(-(t-k*.14)*4) for k,f in enumerate((294,370,440,587)) if t>k*.14)),.5)
 save('shoot',mk(.1,lambda t:(nz()*.8+sn(340-1500*t,t))*ex(-t*38)),.3)
-B=60/112; N=int(R*B*32); s=[0]*N
-def put(t0,sec,f,g):
-    a=int(t0*R)
-    for i in range(int(sec*R)): s[(a+i)%N]+=g*f(i/R)
-for b in range(32):
-    if b%4 in(0,) or b%8==6: put(b*B,.3,lambda t:sn(95*ex(-t*16)+38,t)*ex(-t*11),1)
-    if b%4==2: put(b*B,.18,lambda t:nz()*ex(-t*22),.32)
-    for h in(0,.5): put((b+h)*B,.05,lambda t:nz()*ex(-t*110),.12 if h else .07)
-roots=[73.4,73.4,87.3,65.4]
-for bar in range(8):
-    r=roots[bar//2]
-    for k,m in((0,1),(1.5,1),(2,1.5),(3,1),(3.5,1.2)): put((bar*4+k)*B,.4,lambda t,f=r*m:(sn(f,t)+.45*sn(2*f,t)+.2*sn(3*f,t))*ex(-t*5),.42)
-    for m in(4,4.8,6): put(bar*4*B,B*3.8,lambda t,f=r*m:sn(f,t)*sn(.13,t+.4)*min(1,t*2)*ex(-t*.7),.045)
-save('music',lp(s,.6),.6); print('ok',len(os.listdir('sfx')))
+print('ok',len(os.listdir('sfx')))

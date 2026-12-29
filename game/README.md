@@ -45,6 +45,8 @@
 | `content/station.gd` | story map, squad, stash, dialogue and mission results |
 | `content/` | also rats, bosses, guns, traps, elements, Instincts and maps |
 | `bake/` | Python and web pages that draw all pictures from the concept |
-| `sfx.py` | makes the sounds and the music loop |
+| `sfx.py` | makes the first sounds |
+| `sound/sfx.mjs` | makes the sounds of the guns, the bosses and the endings (`node bake/sound/sfx.mjs`) |
+| `sound/music.mjs` | composes the music: the station, five districts, five bosses. Not in git, `build.sh` does it once |
 
 Fonts: Saira Condensed and Saira Stencil One, SIL Open Font License (`fonts/OFL.txt`).

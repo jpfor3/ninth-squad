@@ -1,0 +1,10 @@
+// node bake/sound/preview.mjs out.wav: a few seconds of every track (drums join halfway), then the gun sounds
+import fs from 'node:fs'; import path from 'node:path'; import { wav, SR } from './synth.mjs';
+const D = path.join(import.meta.dirname, '../../sfx/'), rd = f => { const b = fs.readFileSync(D + f), c = b.readUInt16LE(22), n = (b.length - 44) / 2 / c; return Array.from({ length: c }, (_, k) => Float32Array.from({ length: n }, (_, i) => b.readInt16LE(44 + (i * c + k) * 2) / 32000)) };
+const L = [], R = [], add = (l, r) => { for (let i = 0; i < l.length; i++) { L.push(l[i]); R.push(r[i]) } }, gap = s => add(new Float32Array(s * SR | 0), new Float32Array(s * SR | 0));
+const mark = []; for (const n of ['station', 'street', 'yard', 'harbour', 'citadel', 'line', 'boss_foreman', 'boss_colossus', 'boss_brood', 'boss_king', 'boss_conductor']) {
+  const b = rd('music/' + n + '.wav'), f = 'music/' + n + '_drive.wav', d = fs.existsSync(D + f) ? rd(f)[0] : null, N = (d ? 14 : 10) * SR; mark.push([n, L.length / SR | 0]);
+  const o = b.map(c => Float32Array.from({ length: N }, (_, i) => { const t = i / SR; return (c[i % c.length] + (d ? d[i % d.length] * Math.min(1, Math.max(0, t - 5)) : 0)) * Math.min(1, (N - i) / SR) * .9 })); add(o[0], o[1]); gap(.3) }
+const G = [['pistols', 5, .14], ['smg', 10, .075], ['nailer', 5, .19], ['sprayer', 8, .13], ['railgun', 2, .8], ['harpoon', 2, .9], ['siren', 3, .55], ['last_word', 1, 1], ['eleven_days', 1, 1], ['slow_sunday', 1, 1.2], ['night_shift', 12, .06], ['house_call', 1, 1], ['number_nine', 1, 1], ['cold_case', 1, .8], ['train', 1, 2.5], ['strike', 3, .38], ['boss_in', 1, 2.4], ['won', 1, 2.8], ['lost', 1, 3.7]];
+for (const [n, k, st] of G) { mark.push([n, L.length / SR | 0]); const s = rd(n + '.wav')[0], N = Math.ceil((k - 1) * st * SR) + s.length, o = new Float32Array(N); for (let j = 0; j < k; j++) { const a = j * st * SR | 0; for (let i = 0; i < s.length; i++) o[a + i] += s[i] * .6 } add(o, o); gap(.35) }
+wav(process.argv[2], [L, R]); console.log(mark.map(([n, t]) => `${t / 60 | 0}:${String(t % 60).padStart(2, '0')} ${n}`).join(', '));
