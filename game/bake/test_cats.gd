@@ -1,5 +1,5 @@
 extends SceneTree
-## Ash fires faster in a crowd, Vesper's hits spoil the aim around them, everyone else is as before
+## Ash fires faster in a crowd, Vesper heals with every kill, everyone else is as before
 var ok := 0; var bad := 0
 func want(s: String, b: bool) -> void:
 	if b: ok += 1
@@ -16,9 +16,8 @@ func run() -> void:
 	want("two near", is_equal_approx(Skill.pace(g, ash), 1.1 + 2 * Skill.EACH))
 	for i in 30: put.call(ash.position + Vector2(20, 0))
 	want("at most", is_equal_approx(Skill.pace(g, ash), 1.1 + Skill.MOST))
-	for r in [a, b, far]: r.state = "aim"; r.t = 0.5; r.slow = 0
-	g.hurt_rat(a, 1, ash); want("ash does not spoil aim", a.state == "aim")
-	ash.kind = "vesper"; g.hurt_rat(a, 1, ash, Vector2.ZERO, 0, true); want("traps do not", a.state == "aim")
-	g.hurt_rat(a, 1, ash); want("hit and neighbour", a.state == "" and b.state == "" and a.slow > 1 and b.slow > 1); want("far one still aims", far.state == "aim" and far.slow <= 0)
-	a.state = "aim"; g.hurt_rat(a, 1, ash); want("not again at once", a.state == "aim")
+	var shoot := func(r: Actor, trap: bool) -> float: ash.hp = 40; g.hurt_rat(r, 9999, ash, Vector2.ZERO, 0, trap); return ash.hp
+	want("no healing for ash", shoot.call(a, false) == 40)
+	ash.kind = "vesper"; want("a kill heals vesper", shoot.call(b, false) == 40 + Skill.HEAL); want("a trap does not", shoot.call(far, true) == 40)
+	ash.hp = ash.max_hp - 1; g.hurt_rat(g.rats[-1], 9999, ash); want("never above full", ash.hp == ash.max_hp)
 	print("%d fine, %d FAILED" % [ok, bad]); quit()

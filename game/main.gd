@@ -463,7 +463,6 @@ func hurt_rat(r: Actor, dmg: float, src: Actor, dir := Vector2.ZERO, knock := 0.
 	dmg = Skill.damage(self, r, dmg, src, trap) * Signature.dream(r)
 	if dmg <= 0: return
 	if not r.was_hit and "Weak Knees" in owned: r.slow = 2.0
-	Skill.touch(self, r, src, trap)
 	r.was_hit = true; r.hp -= dmg; r.flash = 0.07; Feel.hit(self, r, dmg, src, dir)
 	if not (r is Boss): r.push += dir * knock * (0.4 if r.elite or r.kind in ["shield", "brute"] else 1.0)
 	if not (r is Colossus and r.left() > 0): tally(str(r.get_instance_id()), r.position + Vector2(0, -38 if not r is Boss else -92), dmg, Color("ffe07a") if trap else Feel.HOT if Feel.hot else Color.WHITE)      # plates count their own hits

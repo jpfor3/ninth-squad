@@ -7,7 +7,7 @@ const HEROES := {
 	"ash": {"name": "Ash", "role": "Attacker", "gun": "smg", "hp": 95.0, "speed": 134.0, "passive": "Fires faster the more rats are near.", "ult": "Overclock", "ult_text": "Five seconds of fast fire without reloading."},
 	"sable": {"name": "Sable", "role": "Medic", "gun": "sprayer", "hp": 105.0, "speed": 120.0, "passive": "The squad heals slowly.", "ult": "Second Wind", "ult_text": "Brings back the fallen and heals everyone."},
 	"flint": {"name": "Flint", "role": "Engineer", "gun": "pistols", "hp": 110.0, "speed": 122.0, "passive": "Traps come back twice as fast.", "ult": "Scrapstorm", "ult_text": "A ring of eight mousetraps."},
-	"vesper": {"name": "Vesper", "role": "Sniper", "gun": "railgun", "hp": 90.0, "speed": 124.0, "passive": "12% more damage. Hits spoil the aim of rats.", "ult": "Dead Silence", "ult_text": "Time slows down for the rats."}}
+	"vesper": {"name": "Vesper", "role": "Sniper", "gun": "railgun", "hp": 90.0, "speed": 124.0, "passive": "12% more damage. Every kill heals 3 health.", "ult": "Dead Silence", "ult_text": "Time slows down for the rats."}}
 const SLOTS := {"head": "Helmet", "body": "Vest", "paws": "Gloves", "feet": "Boots"}
 const RAR := [["Worn", Color("9aa5a6")], ["Solid", Color("7fc46a")], ["Rare", Color("4fa8e8")], ["Epic", Color("c07af0")], ["Relic", Color("ff9a3c")]]
 ## each piece: name, armour, one bonus [key, value, text]

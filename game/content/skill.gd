@@ -48,15 +48,7 @@ const TIGHT := 220.0
 const EACH := 0.05
 const MOST := 0.5
 static func pace(g, c: Actor) -> float: return 1.0 if c.kind != "ash" else 1.1 + minf(MOST, EACH * g.rats_in(c.position, TIGHT))
-## where Vesper hits, everyone flinches: the rat and those beside it limp and lose their aim; bosses do not
-const LIMP := 1.2
-const FLINCH := 80.0
-static func touch(g, r: Actor, src, trap: bool) -> void:
-	if trap or not is_instance_valid(src) or src not in g.cats or src.kind != "vesper": return
-	for a in g.rats:
-		if a is Boss or a.dead or (a != r and g.dist(a.position, r.position) > FLINCH): continue
-		if a.slow <= 0 and a.state in ["aim", "burst"]: a.state = ""; a.t = maxf(a.t, LIMP)
-		a.slow = maxf(a.slow, LIMP)
+const HEAL := 3.0       # Vesper: health for every kill, traps do not count
 static func damage(g, r: Actor, dmg: float, src, trap: bool) -> float:
 	if r.nap > 0 and g.cats.any(func(a): return on(a, "dream")): dmg *= 1.4
 	if trap or not is_instance_valid(src) or src not in g.cats: return dmg
@@ -68,6 +60,7 @@ static func damage(g, r: Actor, dmg: float, src, trap: bool) -> float:
 	return dmg
 static func on_kill(g, src, trap: bool) -> void:
 	if not is_instance_valid(src) or src not in g.cats: return
+	if src.kind == "vesper" and not trap and not src.down: src.hp = minf(src.max_hp, src.hp + HEAL)
 	if on(src, "streak") and src.reload <= 0: src.ammo = mini(src.mag, src.ammo + 2)
 	if trap and on(src, "again") and randf() < 0.34: src.traps = mini(g.max_traps(src), src.traps + 1)
 static func saved(g, c: Actor) -> bool:
