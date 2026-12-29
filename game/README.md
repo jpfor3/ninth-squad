@@ -41,6 +41,7 @@
 | `content/skill.gd` | personal upgrades: two to choose from at levels 3, 6 and 9 for every cat |
 | `content/drill.gd` | the practice round before the first mission |
 | `content/more.gd` | web only: picks up the second file with most of the music, see `shell.html` and the preset "More" |
+| `content/feel.gd` | hit effects, slow motion, vibration and the danger sign; never changes a rule |
 | `content/rank.gd` | the ten ranks of the endless mode |
 | `content/book.gd` | the field book: pages, counts and rewards |
 | `content/stall.gd` | Tick's stall: stock, prices, buying, selling and swapping |

@@ -12,6 +12,7 @@ var art_face := 1.0        # which way the drawing looks
 var aim := Vector2.RIGHT
 var walk := 0.0
 var flash := 0.0
+var squash := 0.0          # flattened by a hit, only for the eye
 var stun := 0.0
 var slow := 0.0
 var nap := 0.0            # asleep, see main.gd nap()
@@ -65,13 +66,13 @@ func setup(k: String, health: float, spd: float, r: float) -> Actor:
 func add_gun() -> void:
 	arm = Art.sprite(kind + "_gun" if Art.man.has(kind + "_gun") else "hand_smg"); arm.position = Vector2(5, -17); add_child(arm)
 func animate(dt: float) -> void:
-	flash = maxf(0, flash - dt); kick = move_toward(kick, 0, dt * 30)
+	flash = maxf(0, flash - dt); squash = maxf(0, squash - dt * 8); kick = move_toward(kick, 0, dt * 30)
 	var v := vel.length()
 	if v > 8 and stun <= 0: walk += dt * v * 0.11
 	else: walk = 0
 	Art.put(body, "%s_w%d" % [kind, int(walk * 1.5) % 6] if walk > 0 and Art.man.has(kind + "_w0") else kind + "_1")
 	var s := 1.0 / Art.Z * (1.18 if elite else 1.0)
-	body.scale = Vector2(s * face * art_face, s)
+	body.scale = Vector2(s * face * art_face * (1 + 0.16 * squash), s * (1 - 0.18 * squash))
 	body.position.y = -absf(sin(walk * PI * 0.5)) * 2.0
 	if down: body.rotation = lerpf(body.rotation, -1.45 * face, 0.2)
 	elif nap > 0: body.rotation = lerpf(body.rotation, 0.5 * face * art_face + sin(t * 3) * 0.04, 0.15)

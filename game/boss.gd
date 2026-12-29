@@ -100,18 +100,20 @@ func hurt_chain(g, dmg: float) -> void:
 func danger(g, p: Vector2) -> Vector2:
 	var b := self
 	if b.state in ["wind_swing", "swing"] and g.dist(p, b.position) < 150: return (p - b.position).normalized()
-	if b.state in ["wind_slam"] and g.dist(p, b.to) < 90: return (p - b.to).normalized()
+	if b.state in ["wind_slam"] and g.dist(p, b.to) < 90: return (p - b.to).normalized() if p != b.to else Vector2.UP
 	if b.state in ["wind_throw", "throw", "wind_charge", "charge"]:
 		var q := Geometry2D.get_closest_point_to_segment(p, b.from, b.from + (b.to - b.from) * 1.2)
 		if g.dist(p, q) < 56: return (p - q).normalized() if p != q else Vector2.UP
 	return Vector2.ZERO
+const WINDS := {"wind_swing": 0.95, "wind_throw": 0.85, "wind_charge": 0.7, "wind_slam": 0.6}
 func draw_ground(g, c: CanvasItem) -> void:
-	var b := self; var red := Color(1, 0.23, 0.12); var pulse := 0.28 + 0.12 * sin(g.run_time * 18)
+	var b := self; var k := 1 - clampf(phase_t / WINDS.get(state, 1.0), 0, 1) if state in WINDS else 0.0; var red := Color(1, 0.23, 0.12); var pulse := 0.28 + 0.12 * sin(g.run_time * 18)
 	match b.state:
-		"wind_swing", "swing": g.oval(c, b.position, 130, Color(red, pulse)); g.oval(c, b.position, 130, Color("ffe3d6"), 2.5)
+		"wind_swing", "swing": g.oval(c, b.position, 130, Color(red, pulse)); g.oval(c, b.position, 130 * k, Color(red, 0.26)); g.oval(c, b.position, 130, Color("ffe3d6"), 2.5 + 2 * k)
 		"wind_throw", "wind_charge":
-			var d := (b.to - b.from).normalized(); var n := d.orthogonal() * 27; var q := PackedVector2Array([b.from + n, b.to + n, b.to - n, b.from - n]); c.draw_colored_polygon(q, Color(red, pulse)); q.append(q[0]); c.draw_polyline(q, Color("ffe3d6"), 2.2, true)
-		"wind_slam": g.oval(c, b.to, 74, Color(red, pulse)); g.oval(c, b.to, 74, Color("ffe3d6"), 2.5)
+			var d := (b.to - b.from).normalized(); var n := d.orthogonal() * 27; var e: Vector2 = b.from + d * (345 if b.state == "wind_throw" else 325); var q := PackedVector2Array([b.from + n, e + n, e - n, b.from - n]);      # as far as it really gets
+			c.draw_colored_polygon(q, Color(red, pulse)); var m: Vector2 = b.from.lerp(e, maxf(k, 0.02)); c.draw_colored_polygon(PackedVector2Array([b.from + n, m + n, m - n, b.from - n]), Color(red, 0.28)); q.append(q[0]); c.draw_polyline(q, Color("ffe3d6"), 2.2 + 2 * k, true)
+		"wind_slam": g.oval(c, b.to, 74, Color(red, pulse)); g.oval(c, b.to, 74 * k, Color(red, 0.26)); g.oval(c, b.to, 74, Color("ffe3d6"), 2.5 + 2 * k)
 func draw_top(g, c: CanvasItem) -> void:
 	if chain:
 		var a := position + Vector2(45 * face, -78); var b := ball; var hot := state == "stuck"

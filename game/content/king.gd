@@ -42,7 +42,7 @@ func danger(g, p: Vector2) -> Vector2:
 	return Vector2.ZERO
 func draw_ground(g, c: CanvasItem) -> void:
 	var rift := Color("7ff5e6"); var red := Color(1, 0.23, 0.12); var pulse: float = 0.28 + 0.12 * sin(g.run_time * 18)
-	if state == "wind_ring": g.oval(c, position, 60, Color(red, pulse)); g.oval(c, position, 60, Color("ffe3d6"), 2.5)
+	if state == "wind_ring": g.oval(c, position, 60, Color(red, pulse)); g.oval(c, position, 60 * (1 - clampf(phase_t / 0.8, 0, 1)), Color(red, 0.28)); g.oval(c, position, 60, Color("ffe3d6"), 2.5)
 	if state == "wind_light": g.oval(c, position, 48, Color(rift, 0.3)); g.oval(c, position, 48, rift, 2.5)
 	for r in rings: g.oval(c, r.p, r.r, Color(red, 0.35), 18); g.oval(c, r.p, r.r, Color("ffe3d6"), 3)
 	for p in pillars: g.oval(c, p.p, 50, Color(red, pulse)); g.oval(c, p.p, 50, Color("ffe3d6"), 2); g.oval(c, p.p, 50 * clampf(1 - p.t, 0, 1), Color(rift, 0.5))

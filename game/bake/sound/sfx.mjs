@@ -20,6 +20,11 @@ const S = {
   house_call: () => notes([76, 83], .09, f => fm(f, .6, { ratio: 2, index: .8, dec: .22, id: .1 }), .6),
   number_nine: () => sum([bell(hz(81), .9), .5], [bell(hz(93), .5), .25], [sweep(.25, 420, 60, 20, { dec: 12, dr: 2 }), .8], [hiss(.2, 20, .3), .5]),
   cold_case: () => sum([ring(.05, [2300, 3700], 80, .4), .6], [ring(.06, [1500, 2900], 70, .4), .7, .07], [fm(hz(86), .5, { ratio: 2, index: .6, dec: .18, id: .06 }), .3, .08]),
+  // feel: every hit, a critical hit, danger, the end of a boss
+  hit: () => sum([sweep(.06, 300, 120, 70, { n: .45, cut: .4, dec: 55 }), .9], [hiss(.025, 130, .4), .3]),
+  crit: () => sum([sweep(.1, 520, 130, 55, { n: .3, cut: .6, dec: 34, dr: 2 }), .9], [ring(.16, [1870, 2790], 30), .35]),
+  warn: () => sum(...[0, .1].map(t => [voice(740, .055, { w: 'square', det: [0, 702], a: .003, d: .03, s: .8, r: .05, cut: 2600 }), .5, t])),
+  boss_down: () => sum([sweep(1.3, 120, 28, 5, { dec: 2.6, dr: 2.2 }), 1], [hiss(1.4, 2.8, .1, { lp: .35 }), .6], [crash(), .3, .05], ...[0, .16, .3, .52].map((t, i) => [clank(.45 + .12 * i), .32, .12 + t])),
   // moments
   train: () => { const d = 2.3, w = voice(311, 1.1, { w: 'square', det: [0, 386, 702], a: .06, s: .9, r: .5, cut: 1500, env: 400 }); return sum([w, .3], [w, .16, .28], [hiss(d, .5, .04, { lp: .16, a: 1.2 }), 1.5], ...Array.from({ length: 11 }, (_, i) => [clank(.42), .12 + .025 * i, .5 + i * .15 + (i % 2) * .04])) },
   strike: () => sum([hiss(.05, 90, .4), .9], [sweep(.22, 900, 95, 45, { dec: 14, dr: 1.4 }), .8], [ring(.3, [1650, 2480], 18), .16]),

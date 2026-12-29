@@ -16,7 +16,7 @@ func _process(_d) -> bool:
 	if n < 4: return false
 	m.set_process(false); Save.mute = true; Twist.force = "none"; m.music_on = true; m.sound_on = true
 	m.start_run("rook"); var all := names(); t("found the sounds", all.size() > 25); for k in all: t("sound %s in %s" % [k, all[k]], m.sounds.has(k) and m.sounds[k] != null)
-	for k in Sound.LIST: t("%s is used" % k, all.has(k) or k in ["smg", "night_shift"]); t("%s is short" % k, m.sounds[k].get_length() < 4)
+	for k in Sound.LIST: t("%s is used" % k, all.has(k) or k in ["smg", "night_shift", "hit", "crit"]); t("%s is short" % k, m.sounds[k].get_length() < 4)
 	for k in Arsenal.GUNS: if Arsenal.GUNS[k].has("own"): t("own sound " + k, k in Sound.LIST)
 	for k in ["station"] + Sound.STREET + ["boss_foreman", "boss_colossus", "boss_brood", "boss_king", "boss_conductor"]:
 		var a := Sound.file(k); var b := Sound.file(k + "_drive"); t("track " + k, a != null and a.stereo and a.get_length() > 25); t("loops whole " + k, a.loop_end > 25 * a.mix_rate and a.format == AudioStreamWAV.FORMAT_QOA)

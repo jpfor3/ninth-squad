@@ -135,7 +135,7 @@ func _ready() -> void:
 	hud = preload("res://hud.gd").new(); hud.g = self; layer.add_child(hud)
 	var cf := ConfigFile.new()
 	Save.d = Save.fresh()
-	if not sim and cf.load("user://save.cfg") == OK: Save.open(cf); best = cf.get_value("run", "best", 0); sound_on = cf.get_value("run", "sound", true); music_on = cf.get_value("run", "music", sound_on); Book.catch_up(best)
+	if not sim and cf.load("user://save.cfg") == OK: Save.open(cf); best = cf.get_value("run", "best", 0); sound_on = cf.get_value("run", "sound", true); music_on = cf.get_value("run", "music", sound_on); Feel.shaking = cf.get_value("run", "shake", true); Book.catch_up(best)
 	if OS.has_feature("web"):      # test links: #wave-7, #shop-4, add a cat (-sonjimon), -ready for a full ultimate, -wise for rank 4
 		var h: Array = str(JavaScriptBridge.eval("location.hash.slice(1)", true)).split("-")
 		if "notch" in h: hud.notch = 59.0
@@ -191,7 +191,7 @@ func load_map(i: int) -> void:
 			if r.grow(9).has_point(c): blocked[k] = 1
 func save() -> void:
 	if sim or Save.mute: return
-	var cf := ConfigFile.new(); Save.write(cf); cf.set_value("run", "best", best); cf.set_value("run", "sound", sound_on); cf.set_value("run", "music", music_on); cf.save("user://save.cfg")
+	var cf := ConfigFile.new(); Save.write(cf); cf.set_value("run", "best", best); cf.set_value("run", "sound", sound_on); cf.set_value("run", "music", music_on); cf.set_value("run", "shake", Feel.shaking); cf.save("user://save.cfg")
 func play(n: String, db := 0.0, gap := 0.04) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	if sim or not sound_on or now - last_play.get(n, -1.0) < gap: return
@@ -209,7 +209,7 @@ func start_run(h: String) -> void:
 	best_was = best; cleared = 0; Station.xp.clear()
 	var story := not Story.now.is_empty(); bag = []; banked = false; did = {}; left = false; still_t = 0; naps.clear(); sim_t = 0
 	for s in Story.spots: if s.node: s.node.queue_free()
-	core = Save.d.core if story else ""; spell = Save.d.spell if story and Save.d.spells else ""; spell_cd = 0; crate = {}; trap_kind = Save.d.trap if story else "snap"; RatPack.reset(self); Arsenal.reset(self); Elements.reset(self); Watch.prepare(self); load_map(Story.now.map if story else street.map)
+	core = Save.d.core if story else ""; spell = Save.d.spell if story and Save.d.spells else ""; spell_cd = 0; crate = {}; trap_kind = Save.d.trap if story else "snap"; RatPack.reset(self); Arsenal.reset(self); Elements.reset(self); Feel.reset(); Watch.prepare(self); load_map(Story.now.map if story else street.map)
 	var team: Array = Save.pair(not story); if h not in team: team = [h, team[0]]
 	team.erase(h); team.push_front(h)
 	if story and Story.now.get("friend", "") in team: team.erase(Story.now.friend)
@@ -432,7 +432,7 @@ func rats_in(p: Vector2, r: float) -> int:
 	var n := 0
 	for a in rats: if dist(a.position, p) < r: n += 1
 	return n
-func shake(v: float) -> void: trauma = maxf(trauma, v)
+func shake(v: float) -> void: if Feel.shaking: trauma = maxf(trauma, v)
 func say(p: Vector2, t: String, c := Color.WHITE, z := 15) -> void:
 	if words.size() < 40: words.append({"p": p + Vector2(randf_range(-5, 5), 0), "t": 0.0, "s": t, "c": c, "z": z})
 ## damage numbers: quick hits on one target add up, new numbers stack upwards, small ones stay hidden until they add up to 20
@@ -458,12 +458,12 @@ func hurt_rat(r: Actor, dmg: float, src: Actor, dir := Vector2.ZERO, knock := 0.
 	dmg = Skill.damage(self, r, dmg, src, trap) * Signature.dream(r)
 	if dmg <= 0: return
 	if not r.was_hit and "Weak Knees" in owned: r.slow = 2.0
-	r.was_hit = true; r.hp -= dmg; r.flash = 0.07
+	r.was_hit = true; r.hp -= dmg; r.flash = 0.07; Feel.hit(self, r, dmg, src, dir)
 	if not (r is Boss): r.push += dir * knock * (0.4 if r.elite or r.kind in ["shield", "brute"] else 1.0)
-	if not (r is Colossus and r.left() > 0): tally(str(r.get_instance_id()), r.position + Vector2(0, -38 if not r is Boss else -92), dmg, Color("ffe07a") if trap else Color.WHITE)      # plates count their own hits
+	if not (r is Colossus and r.left() > 0): tally(str(r.get_instance_id()), r.position + Vector2(0, -38 if not r is Boss else -92), dmg, Color("ffe07a") if trap else Feel.HOT if Feel.hot else Color.WHITE)      # plates count their own hits
 	if r.hp <= 0: kill(r, src, trap)
 func kill(r: Actor, src: Actor, trap: bool) -> void:
-	r.dead = true; rats.erase(r); kills += 1; Book.count(self, r); play("squeak", -4)
+	r.dead = true; rats.erase(r); kills += 1; Book.count(self, r); play("squeak", -4); Feel.kill(self, r, src)
 	if trap: trap_kills += 1
 	Skill.on_kill(self, src, trap)
 	if "Red Mist" in owned and src and dist(src.position, r.position) < 95: mist += 0.02
@@ -476,7 +476,7 @@ func kill(r: Actor, src: Actor, trap: bool) -> void:
 	if r is Boss: find(Save.loot(wave, 2 + fine), r.position)
 	elif r.elite and not Twist.special(r) and randf() < (0.5 if Gear.any(self, "bell") else 0.35) + 0.15 * fine: find(Save.loot(wave, fine), r.position)
 	puff(r.position + Vector2(0, -8), 4)
-	var tw := create_tween(); tw.tween_property(r, "rotation", 1.5 * signf(r.push.x + 0.01), 0.18); tw.parallel().tween_property(r, "position", r.position + r.push * 0.12, 0.18); tw.tween_property(r, "modulate:a", 0.0, 0.5); tw.tween_callback(r.queue_free)
+	var tw := create_tween(); tw.tween_property(r, "rotation", 1.5 * signf(r.push.x + 0.01), 0.18); tw.parallel().tween_property(r, "position", r.position + r.push * 0.2, 0.18); tw.tween_property(r, "modulate:a", 0.0, 0.5); tw.tween_callback(r.queue_free)
 	Perks.on_kill(self, r, src); RatPack.on_death(self, r, src); Twist.on_kill(self, r, src); Elements.on_death(self, r, src)
 	drop("scrap", r.position, 3 if r.elite else 1)
 	if randf() < (1.0 if r.elite else 0.42): drop({"runner": "leather", "trooper": "powder", "shield": "plate"}.get(r.kind, RatPack.KINDS.get(r.kind, {}).get("drop", "plate")), r.position, 3 if r.elite else 1)
@@ -501,15 +501,15 @@ func hurt_cat(c: Actor, dmg: float, dir := Vector2.ZERO) -> void:
 	if c.shield > 0:
 		var cut := minf(c.shield, dmg); c.shield -= cut; dmg -= cut
 		if c.shield <= 0 and "bulwark" in c.st.get("four", []): boom(c.position, 105, 90 * power(c), c)
-	c.hp -= dmg; c.flash = 0.1; if not c.st.get("nopush", 0.0): c.push += dir * 90
+	Feel.ouch(self, c, dmg, dir); c.hp -= dmg; c.flash = 0.1; if not c.st.get("nopush", 0.0): c.push += dir * 90
 	c.safe = 0.12
 	if c == me: shake(4)
 	play("hurt")
 	if c.hp <= 0 and not Gear.saved(self, c) and not Skill.saved(self, c):
-		c.hp = 0; c.down = true; c.revive = 0; c.vel = Vector2.ZERO; say(c.position + Vector2(0, -50), "Down!", Color("ff9c86"), 18)
+		c.hp = 0; c.down = true; c.revive = 0; c.vel = Vector2.ZERO; say(c.position + Vector2(0, -50), "Down!", Color("ff9c86"), 18); Feel.fell(self, c)
 		if cats.all(func(a): return a.down): lose()
 func boom(p: Vector2, r: float, dmg: float, src: Actor, trap := false, burning := false) -> void:
-	shake(5 if r > 50 else 3); play("boom", -2)
+	shake(5 if r > 50 else 3); play("boom", -2); Feel.boom(self, p, r)
 	parts.append({"p": p + Vector2(0, -6), "v": Vector2.ZERO, "t": 0.0, "l": 0.2, "n": "burst", "k": r / 30.0}); parts.append({"p": p, "v": Vector2.ZERO, "t": 0.0, "l": 0.3, "n": "glow_fire", "k": r / 18.0}); puff(p, 6, "smoke", 90, 1.3)
 	for a in rats.duplicate():
 		var d: float = dist(a.position, p) - a.radius
@@ -825,19 +825,19 @@ func tick_bullets(dt: float) -> void:
 				var dmg: float = b.d * (1 + (dist(b.o, r.position) / 260.0 if "Long Night Eyes" in owned else 0.0)) 
 				var crit: bool = randf() < b.by.st.get("crit", 0.08); if crit: dmg *= 2.0 + b.by.st.get("critd", 0.0)
 				if core: Elements.apply(self, r, core, b.by, 0.34 * (1 + b.by.st.get("build", 0.0)))
-				hurt_rat(r, dmg, b.by, dir, 34)
+				Feel.hot = crit; hurt_rat(r, dmg, b.by, dir, 34); Feel.hot = false
 				if crit and r.dead and "night" in b.by.st.get("four", []): b.by.safe = maxf(b.by.safe, 1.0)
 				break
 			if not gone and boss and b.k != "rocket" and boss.on_pellet(self, b): puff(b.p, 1, "muzzle", 30, 0.5); play("clang", -4, 0.06); gone = true
 		if gone:
 			bullets.remove_at(i)
 			if b.has("sig"): Signature.land(self, b)
-			if b.k == "rocket": var k0 := kills; boom(b.p + Vector2(0, 12), 60, b.d, b.by, false, core == "fire"); if kills > k0: Arsenal.night(b.by, b.crit)
+			if b.k == "rocket": var k0 := kills; Feel.hot = b.crit > 1; boom(b.p + Vector2(0, 12), 60, b.d, b.by, false, core == "fire"); Feel.hot = false; if kills > k0: Arsenal.night(b.by, b.crit)
 			if b.k == "rocket" and core: for a in rats: if dist(a.position, b.p) < 60: Elements.apply(self, a, core, b.by, 1.0)
 # ---------------------------------------------------------------- frame
 func _process(dt: float) -> void:
 	Sound.step(self, dt); More.step(dt)
-	dt = minf(dt, 0.05)
+	dt = minf(dt, 0.05) * Feel.pace(dt)
 	if freeze > 0: freeze -= dt; return
 	if state == "play" and not paused: step(dt)
 	elif sim and Story.now and state in ["won", "over", "after"]: print("END %s %s t=%.0f bag=%d" % [Story.now.id, state, run_time, bag.size()]); get_tree().quit(); return
@@ -880,7 +880,7 @@ func step(dt: float) -> void:
 		d.t -= dt; d.animate(dt); if d.t <= 0 or d.hp <= 0: puff(d.position, 8); decoys.erase(d); d.queue_free(); if is_instance_valid(d.loaded): boom(d.position, 120, 160 * power(d.loaded), d.loaded)
 	Story.step(self, dt); Drill.step(self, dt)
 	if state != "play": return
-	RatPack.step(self, dt); Arsenal.step(self, dt); Gear.step(self, dt); Twist.step(self, dt); Elements.step(self, dt); spread(); tick_bullets(dt); tick_traps(dt); tick_drops(dt)
+	RatPack.step(self, dt); Arsenal.step(self, dt); Gear.step(self, dt); Twist.step(self, dt); Elements.step(self, dt); Feel.step(self, dt); spread(); tick_bullets(dt); tick_traps(dt); tick_drops(dt)
 	if state != "play": return
 	for p in pools:
 		p.t -= dt
@@ -925,17 +925,17 @@ func draw_decals() -> void:
 		if hold_t > 0 and not a.down: oval(c, a.position, 26, Color(1, 0.8, 0.4, 0.22)); oval(c, a.position, 26, Color("ffcf7a"), 2)
 	if me and state == "play" and not me.down and hud.throwing():
 		var to: Vector2 = landing(me, hud.throw_point()); oval(c, to, 16, Color(rift, 0.3)); oval(c, to, 16, rift, 2); oval(c, me.position, 170 , Color(rift, 0.25), 1)
-	for r in rats: if r.state == "aim": var m := r.position + Vector2(16 * r.face, -16); c.draw_line(m, m + r.aim * 230, Color(1, 0.25, 0.12, 0.75), 1.6)
+	for r in rats: if r.state == "aim": var m := r.position + Vector2(16 * r.face, -16); var k := clampf(1 - r.t / 0.65, 0, 1); c.draw_line(m, m + r.aim * 230, Color(1, 0.25, 0.12, 0.45 + 0.5 * k), 1.4 + 2.4 * k * k); c.draw_line(m, m + r.aim * 230 * k, Color(1, 0.9, 0.82, 0.8 * k), 1.2)
 	if Story.now and state == "play": Story.draw_ground(self, c)
 	if boss: boss.draw_ground(self, c); boss.draw_waves(self, c)
-	Twist.draw_ground(self, c); RatPack.draw_ground(self, c); Arsenal.draw_ground(self, c); Elements.draw_ground(self, c)
+	Twist.draw_ground(self, c); RatPack.draw_ground(self, c); Arsenal.draw_ground(self, c); Elements.draw_ground(self, c); Feel.draw_ground(self, c)
 func draw_top() -> void:
 	var c := top
 	if boss and not boss.dead: boss.draw_top(self, c)
 	for r in rats: if r.nap > 0: for i in 2:
 		var u := fmod(r.nap * 0.7 + i * 0.5 + r.position.x * 0.01, 1.0); var z := 2.5 + 2.5 * (1 - u); var q: Vector2 = r.position + Vector2(6 + 12 * (1 - u), -30 - r.radius - 20 * (1 - u))
 		for w in [[4.0, Color(0.06, 0.09, 0.1, minf(1, u * 3))], [1.8, Color(1, 0.93, 0.7, minf(1, u * 3))]]: c.draw_polyline(PackedVector2Array([q + Vector2(-z, -z), q + Vector2(z, -z), q + Vector2(-z, z), q + Vector2(z, z)]), w[1], w[0], true)
-	RatPack.draw_top(self, c); Twist.draw_top(self, c); Arsenal.draw_top(self, c); Gear.draw_top(self, c); Elements.draw_top(self, c)
+	RatPack.draw_top(self, c); Twist.draw_top(self, c); Arsenal.draw_top(self, c); Gear.draw_top(self, c); Elements.draw_top(self, c); Feel.draw_top(self, c)
 	for b in bullets:
 		if b.k == "rocket": c.draw_line(b.p - b.v.normalized() * 26, b.p, Color(1, 0.9, 0.75, 0.35), 5); c.draw_line(b.p - b.v.normalized() * 10, b.p, Color("c8432a"), 6); c.draw_circle(b.p, 3.2, Color("ffcf5a"))
 		else: var col := Color("ffcf7a") if core else Color("fff3c4"); c.draw_line(b.p - b.v.normalized() * (9 if b.k == "pellet" else 7), b.p, col if b.k == "pellet" else Color("ff6a4a"), 2.4 if b.k == "pellet" else 3.4, true)

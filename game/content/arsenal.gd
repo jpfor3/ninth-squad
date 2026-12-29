@@ -91,7 +91,7 @@ static func rail(g, c: Actor, m: Vector2, k: float) -> bool:      # did it kill
 		var big: bool = r is Boss; var at: Vector2 = r.position + Vector2(0, -40 if big else -12); var s: Vector2 = Geometry2D.get_closest_point_to_segment(at, m, q)
 		if s.distance_to(at) > (32.0 if big else r.radius + 7.0): continue
 		if g.core: Elements.apply(g, r, g.core, c, 1.0)
-		var cr := crit(c); g.hurt_rat(r, 66.0 * k * cr, c, c.aim, 130); if r.dead: got = true; night(c, cr)
+		var cr := crit(c); Feel.hot = cr > 1; g.hurt_rat(r, 66.0 * k * cr, c, c.aim, 130); Feel.hot = false; if r.dead: got = true; night(c, cr)
 	charge(g, m + Vector2(0, 14), q + Vector2(0, 14)); return got
 ## a wave of sound: everything in the cone, no matter what it hides behind
 static func howl(g, c: Actor, m: Vector2, k: float) -> void:

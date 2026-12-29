@@ -2,6 +2,7 @@
 cd "$(dirname "$0")"; OUT="${1:-web}"; mkdir -p "$OUT"; cp app.webmanifest "$OUT/"; cp fonts/SairaStencilOne-Regular.ttf "$OUT/load-title.ttf"; cp fonts/SairaCondensed-SemiBold.ttf "$OUT/load-text.ttf"
 # the music is not in git (43 MB): the first build composes it
 [ -f sfx/music/station.wav ] || { mkdir -p sfx/music; node bake/sound/music.mjs; ./gd.sh --headless --import > /dev/null 2>&1; }
+BAD=$(./check.sh 2>&1 | grep "Parse Error\|SCRIPT ERROR" | head -5); [ -z "$BAD" ] || { echo "not built, a script is broken:"; echo "$BAD"; exit 1; }
 ./gd.sh --headless --export-pack More "$PWD/$OUT/index.more.pck" 2>&1 | grep -A3 "SCRIPT\|Parse Error\|ERROR" | head
 ./gd.sh --headless --export-release Web "$OUT/index.html" 2>&1 | grep -A3 "SCRIPT\|Parse Error\|export" | head -20; python3 - "$OUT" <<'PY'
 import os, sys; o = sys.argv[1]; f = o + "/index.html"; s = open(f).read().replace("$MORE_SIZE", str(os.path.getsize(o + "/index.more.pck"))); open(f, "w").write(s)

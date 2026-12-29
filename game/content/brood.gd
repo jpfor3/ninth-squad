@@ -135,7 +135,9 @@ func draw_ground(g, c: CanvasItem) -> void:
 	if state in ["wind_spray", "spray"]:
 		var fan := PackedVector2Array([position])
 		for i in 11: fan.append(position + spray.rotated(CONE * (i / 5.0 - 1)) * REACH)
-		c.draw_colored_polygon(fan, Color(red, pulse)); fan.append(position); c.draw_polyline(fan, edge, 2.2, true)
+		c.draw_colored_polygon(fan, Color(red, pulse))
+		if state == "wind_spray": var k := maxf(0.03, 1 - clampf(phase_t / 0.9, 0, 1)); var part := PackedVector2Array(); for q in fan: part.append(position.lerp(q, k)); c.draw_colored_polygon(part, Color(red, 0.28))
+		fan.append(position); c.draw_polyline(fan, edge, 2.2, true)
 	for e in eggs:
 		if not dead and e.t < 3.0: c.draw_line(e.p, position, Color(0.72, 0.88, 0.29, 0.25 + 0.2 * sin(g.run_time * 8)), 2)
 		var hot: bool = e.t < 2.5; var k: float = e.in * (1 + (0.07 * sin(g.run_time * 24) if hot else 0.0)); g.oval(c, e.p, 17, Color(1, 0.35, 0.2, 0.7), 1.6, -PI / 2, -PI / 2 + TAU * clampf(1 - e.t / HATCH, 0.02, 1))
