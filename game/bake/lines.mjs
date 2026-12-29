@@ -7,7 +7,7 @@ const all=[];let port=9600+Math.floor(Math.random()*200);
 const VW=1280,VH=720,FRAME=VW*VH*3/2,HEAD=Buffer.from(`YUV4MPEG2 W${VW} H${VH} F10:1 Ip A1:1 C420mpeg2\n`),MARK=Buffer.from('FRAME\n');
 export function picture(m,{side=460,turn=0,skew=0,blur=0,dark=1,noise=0,x=VW/2,y=VH/2}={}){
  const Y=new Float32Array(VW*VH).fill(70*dark);if(m){const n=m.length+8,c=Math.cos(turn),s=Math.sin(turn),z=side/n;
-  for(let j=0;j<VH;j++)for(let i=0;i<VW;i++){let v=0;for(let q=0;q<4;q++){const px=i+(q&1)*.5-x,py=j+(q>>1)*.5-y,w=1+skew*px/side,u=(px*c+py*s)*w/z+n/2,t=(-px*s+py*c)*w/z+n/2;const a=Math.floor(u)-4,b=Math.floor(t)-4;v+=u<0||t<0||u>=n||t>=n?70:m[b]&&m[b][a]?28:225}Y[j*VW+i]=v/4*dark}}
+  for(let j=0;j<VH;j++)for(let i=0;i<VW;i++){let v=0;for(let q=0;q<4;q++){const px=i+(q&1)*.5-x,py=j+(q>>1)*.5-y,w=1/(1-skew*px/side),u=(px*c+py*s)*w/z+n/2,t=(-px*s+py*c)*w/z+n/2;const a=Math.floor(u)-4,b=Math.floor(t)-4;v+=u<0||t<0||u>=n||t>=n?70:m[b]&&m[b][a]?28:225}Y[j*VW+i]=v/4*dark}}
  for(let k=0;k<blur;k++){const o=Y.slice();for(let j=1;j<VH-1;j++)for(let i=1;i<VW-1;i++){const p=j*VW+i;Y[p]=(o[p]*2+o[p-1]+o[p+1]+o[p-VW]+o[p+VW])/6}}
  const f=Buffer.alloc(FRAME,128);for(let p=0;p<VW*VH;p++)f[p]=Math.max(16,Math.min(235,Y[p]+(noise?(Math.random()-.5)*noise:0)));return f}
 export async function chrome(name,{camera=true,allow=true,w=844,h=390,scale=2,touch=false,open=false,url}={}){

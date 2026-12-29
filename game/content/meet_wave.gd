@@ -30,4 +30,4 @@ static func draw(h) -> void:
 	var l := o + Vector2(12, 58); Kit.plate(h, Rect2(l, Vector2(820, 200))); Kit.head(h, l + Vector2(18, 30), "Who is here", Link.debug()); Meet.places(h, l + Vector2(180, 52)); h.label(h, l + Vector2(410, 150), note, 17, Kit.RIFT, 1)
 	Kit.big(h, l + Vector2(290, 216), 240, "wave", "Send a wave", wave); if Link.role == "host" and Link.open.size() < Link.MOST - 1: Kit.act(h, Rect2(l + Vector2(560, 217), Vector2(240, 46)), "more", "Add a friend", more.bind(h.g), "steel", 17)
 static func more(g) -> void: on = false; Meet.more(g)
-static func leave() -> void: on = false; note = ""; Link.close(); Meet.leave()
+static func leave() -> void: on = false; note = ""; Link.close(); Meet.side = 0; Meet.leave()

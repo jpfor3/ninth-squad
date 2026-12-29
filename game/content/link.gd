@@ -55,18 +55,22 @@ static func trouble() -> bool: return _js == null and str(JavaScriptBridge.eval(
 static func again() -> void: JavaScriptBridge.eval("nsLinkAt=0", true)
 static func _take() -> void:
 	var o = _js.take(); if o == null: return
-	var b := JavaScriptBridge.js_buffer_to_packed_byte_array(o); var i := 0
+	read(JavaScriptBridge.js_buffer_to_packed_byte_array(o), str(_js.role()), int(_js.slot()), str(_js.who()))
+## what the script has gathered since the last frame, see take() in page/link.js
+static func read(b: PackedByteArray, r: String, me: int, all: String) -> void:
+	var i := 0
 	while i + 6 <= b.size():
 		var s: int = b[i]; var k: int = b[i + 1]; var n := b.decode_u32(i + 2); i += 6
+		if i + n > b.size(): break
 		match k:
 			0: inbox.append({"from": s, "data": b.slice(i, i + n)})
-			1: role = str(_js.role()); slot = int(_js.slot()); open[s] = true; inbox.append({"from": s, "new": true})
+			1: role = r; slot = me; open[s] = true; inbox.append({"from": s, "new": true})
 			2: open.erase(s); away.erase(s); inbox.append({"from": s, "gone": true})
-			3:
+			3 when n == 1:
 				if b[i]: away[s] = true
 				else: away.erase(s)
 		i += n
-	who.clear(); for q in str(_js.who()).split(",", false): who[q.get_slice(":", 0).to_int()] = q.get_slice(":", 1)
+	who.clear(); for q in all.split(",", false): who[q.get_slice(":", 0).to_int()] = q.get_slice(":", 1)
 ## there and back in milliseconds, -1 if not known
 static func ping(s := 0) -> float: return float(_js.rtt(s)) if _js and open.has(s) else -1.0
 static func debug() -> String:
