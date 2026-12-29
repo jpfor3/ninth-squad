@@ -168,6 +168,7 @@ static func squad(h, o: Vector2, tall: float) -> void:
 		else: Art.part(h, "collar_ninth", cr.get_center() + Vector2(0, dn), 0.42, Color(0.35, 0.42, 0.44, 0.8), true)
 	Skill.button(h, Rect2(a + Vector2(77, 17), Vector2(36, 36)), who, list == "skill")
 	if d.heroes.size() > 1: Orders.button(h, Rect2(a + Vector2(77, 87 + more), Vector2(58, 30)), who, list == "habit")
+	if d.slots or d.collars: Wear.button(h, Rect2(a + Vector2(171, 87 + more), Vector2(42, 30)), a + Vector2(145, 74 + more))
 	var b := a + Vector2(0, more); h.label(h, b + Vector2(16, 145), q.name, 20, BONE, 0, false, h.stencil); var nx := 25 + Kit.wide(h, q.name, 20, h.stencil); h.label(h, b + Vector2(nx, 145), "%s, level %d" % [q.role, Save.level(who)], 14, SOFT, 0, false, h.semi)
 	if Save.level(who) < 10: h.bar(b + Vector2(188, 136), 50, 6, Save.level_part(who), RIFT); h.label(h, b + Vector2(274, 145), "to %d" % (Save.level(who) + 1), 13, SOFT, 2, false, h.semi)
 	else: h.label(h, b + Vector2(274, 145), "Highest", 13, RIFT, 2)

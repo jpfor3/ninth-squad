@@ -24,15 +24,27 @@ static func of(h: String) -> Dictionary:
 	return l
 ## what is left of it with the player's switch
 static func seen(look: Dictionary) -> Dictionary:
-	var l := look.duplicate(); if Save.d.show == 2: l.clear()
-	elif Save.d.show == 1: l.erase("head")
+	var l := look.duplicate(); if mode() == 2: l.clear()
+	elif mode() == 1: l.erase("head")
 	return l
 ## the same with a piece put on for a look, the squad page shows it before it is worn
 static func trying(h: String, it: Dictionary) -> Dictionary:
 	var l := of(h); if it: l[it.slot] = it.set
 	return l
 static var want: Array = []      # test links: #wave-9-rook-bulwark, #station-3-4-storm-night: the cats look like these sets, one after the other
-static func turn(g) -> void: Save.d.show = (int(Save.d.show) + 1) % 3; g.save(); again(g)
+static func mode() -> int: return clampi(Save.d.show, 0, 2)
+static func turn(g) -> void: Save.d.show = (mode() + 1) % 3; g.save(); again(g)
+## the switch in the corner of the squad picture: helmet over vest, what is not shown is struck out. After a tap it says in words what it does now
+static var told := -9999
+static func button(h, r: Rect2, middle: Vector2) -> void:
+	var show := mode(); var c := r.get_center() + Vector2(0, Kit.act(h, r, "show", "", tap.bind(h.g), "steel", 14, true, 4))
+	for i in 2:
+		var on := show == 0 or show == 1 and i == 1; var col := Kit.BONE if on else Kit.DIM; var p := c + (Vector2(-8.5, 0) if i == 0 else Vector2(8.5, 0))
+		if i == 0: h.draw_colored_polygon(PackedVector2Array([p + Vector2(-6.5, 2.5), p + Vector2(-6.5, -8.5), p + Vector2(-2.5, -5), p + Vector2(2.5, -5), p + Vector2(6.5, -8.5), p + Vector2(6.5, 2.5)]), col); h.draw_rect(Rect2(p + Vector2(-8, 4), Vector2(16, 3)), col)
+		else: h.draw_colored_polygon(PackedVector2Array([p + Vector2(-6.5, -7), p + Vector2(-3, -7), p + Vector2(0, -3), p + Vector2(3, -7), p + Vector2(6.5, -7), p + Vector2(4.8, 0), p + Vector2(6, 7), p + Vector2(-6, 7), p + Vector2(-4.8, 0)]), col)
+		if not on: for q in [[Kit.INK, 4.5], [Kit.DOWN, 2.0]]: h.draw_line(p + Vector2(-7, -8), p + Vector2(7, 8), q[0], q[1], true)
+	if Time.get_ticks_msec() - told < 1800: var t: String = "Equipment: " + MODES[show]; var w := Kit.wide(h, t, 14) + 16; h.draw_rect(Rect2(middle - Vector2(w / 2, 11), Vector2(w, 22)), Color(Kit.INK, 0.86)); h.label(h, middle + Vector2(0, 5), t, 14, Kit.BONE, 1)
+static func tap(g) -> void: told = Time.get_ticks_msec(); turn(g)
 static func again(g) -> void: for c in g.cats: dress(c)
 ## a cat in the fight; called again after a change it is seen at once
 static func dress(c: Actor) -> void:
@@ -43,7 +55,8 @@ static func gun_skin(n: String, l: Dictionary) -> String:
 	var q := {}; for s in ["paws", "body"]: if l.get(s, "") and (s == "paws" or l[s] in SLEEVES): q[s] = l[s]
 	if q.is_empty() or DisplayServer.get_name() == "headless" and not force or not read().guns.has(n): return n
 	var m := name_of(n, q)
-	if not arms.has(m):
+	if arms.has(m): var tx: Texture2D = arms[m]; arms.erase(m); arms[m] = tx
+	else:
 		var im := draw_gun(n, q); if im == null: return n
 		if arms.size() >= 24: var old: String = arms.keys()[0]; arms.erase(old); Art.man.erase(old); Art.tex.erase(old)
 		arms[m] = ImageTexture.create_from_image(im); var g: Array = read().guns[n]; Art.man[m] = [0, 0, g[0] * 3, 126, g[1], 21, arms[m]]
@@ -59,7 +72,8 @@ static func bare(l: Dictionary, small: bool) -> bool: return l.keys().all(func(s
 static func skin(k: String, l: Dictionary) -> String:
 	if DisplayServer.get_name() == "headless" and not force or not Save.HEROES.has(k) or bare(l, true): return ""
 	l = l.duplicate(); l.erase("paws"); var n := name_of(k, l)
-	if not made.has(n):
+	if made.has(n): var tx: Texture2D = made[n]; made.erase(n); made[n] = tx      # the oldest is thrown away first, never one that is worn now
+	else:
 		var im := draw_fight(k, l); if im == null: return ""
 		if made.size() >= KEEP: forget(made.keys()[0])
 		made[n] = ImageTexture.create_from_image(im)
