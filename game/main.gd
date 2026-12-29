@@ -271,7 +271,6 @@ func spawn(kind: String, at: Vector2) -> Actor:
 	if kind == "core": r.state = "core"
 	elif e: Twist.grow(self, r)
 	elif kind != base: Twist.dress(self, r, kind)
-	if Recruits.KINDS.has(kind): Recruits.meet(self, kind)
 	if Watch.on(self, "fast"): r.speed *= 1.2
 	if Rank.on(self, 5): r.speed *= 1.08
 	if Rank.on(self, 3): r.max_hp *= 1.1; r.hp = r.max_hp

@@ -195,7 +195,7 @@ func dial(key: String, icon: String, iz: float, n: int, k: float, col: Color, cn
 	Art.part(self, "dial_%d" % r, p + Vector2(0, 2), s, tint, true); ring(p + Vector2(0, -1), r - 3.4, n, k, Color(col, see))
 	Art.part(self, icon, p, iz / 64.0 * s, tint if k >= 1 or n == 1 and k > 0.99 else Color(1, 1, 1, 0.45 * see), true)
 	if cnt: Art.part(self, "count", p + Vector2(0, r), 1, Color.WHITE, true); label(self, p + Vector2(0, r + 4), cnt, tz(12), Color("182022"), 1)
-	if not touch: label(self, p + Vector2(0, -r - 8), {"gun": "Mouse", "trap": "E", "dash": "Space", "ult": "Q", "spell": "F"}[key], 13, SOFT, 1, true)
+	if not touch: label(self, p + (Vector2(-r - 11, 5) if key == "spell" else Vector2(0, -r - 8)), {"gun": "Mouse", "trap": "E", "dash": "Space", "ult": "Q", "spell": "F"}[key], 13, SOFT, 1, true)
 func bar(p: Vector2, w: float, h: float, v: float, col: Color, n := 0, l := 0.0) -> void:
 	var k := h * 0.6; var q := func(x: float, y: float, a: float, b: float): return PackedVector2Array([p + Vector2(x + k, y), p + Vector2(x + k + a, y), p + Vector2(x + a, y + b), p + Vector2(x, y + b)])
 	draw_colored_polygon(q.call(-2.0, -1.6, w + 4, h + 3.2), INK)
@@ -312,7 +312,9 @@ func battle() -> void:
 	if g.intro_t > 0:
 		var a := clampf(g.intro_t * 2, 0, 1); var s: String = (Story.now.name if Story.now and Story.part < 2 else "Wave %d" % (Story.part if Story.now else g.wave)) if g.boss == null else g.boss.title; label(self, Vector2(x, 96 if Story.goal_mode() else 88), s, 32, Color(BONE, a), 1, true, stencil)
 		label(self, Vector2(x, 116 if Story.goal_mode() else 108), Story.now.goal if Story.now and not g.boss else Watch.line(g) if Watch.line(g) else {1: "Hold the street outside the fire station.", 2: "Troopers shoot. Watch for the red line.", 3: "Shields stop most bullets, but not mousetraps or rockets.", 4: "One more before the boss.", }.get(g.wave, g.boss.hint if g.boss else "They keep coming."), 16, Color(BONE, a), 1, true, semi)
-	elif ban: var a := clampf(ban.t, 0, 1); label(self, Vector2(x, 88), ban.a, 30, Color(Color("ff9a5a"), a), 1, true, stencil); label(self, Vector2(x, 108), ban.b, 15, Color(BONE, a), 1, true, semi)
+	elif ban:
+		var a := clampf(ban.t, 0, 1); var y := 88 + (43 if Story.goal_mode() and Story.now.kind == "escort" else 24 if Story.goal_mode() or b and b.note() or b is Colossus else 0); var bw := maxf(Kit.wide(self, ban.a, 28, stencil), Kit.wide(self, ban.b, 15, semi)) + 32
+		draw_rect(Rect2(x - bw / 2, y - 25, bw, 54), Color(INK, 0.74 * a)); label(self, Vector2(x, y), ban.a, 28, Color(Color("ff9a5a"), a), 1, false, stencil); label(self, Vector2(x, y + 20), ban.b, 15, Color(BONE, a), 1, false, semi)
 	elif Twist.ev and Twist.note(g): strip(Vector2(x, 72), Twist.note(g), tz(14), VIO)
 	if m.down:
 		draw_rect(Rect2(x - 150, 92, 300, 72), Color(INK, 0.78)); label(self, Vector2(x, 122), "You are down", 30, BONE, 1, false, stencil); label(self, Vector2(x, 141), ("%s is helping you" if m.revive > 0 else "%s is coming to get you") % o.kind.capitalize() if o and not o.down else "Nobody can help", 14, SOFT, 1, false, semi); bar(Vector2(x - 80, 149), 156, 7, m.revive, Color("a8ec84"))
@@ -370,8 +372,9 @@ func boss_arrow(p: Vector2) -> void:
 func goal_arrow(aim: Vector2) -> void:
 	var t := view(); var p: Vector2 = t * aim; var bob := 4 * sin(Time.get_ticks_msec() / 160.0); var safe := Rect2(24, 74, size.x - 48, size.y - 98)
 	if safe.has_point(p) and not (p.x < 215 and p.y < 175):
-		var q := p + Vector2(0, -62 + bob); q.y = maxf(q.y, (98 if absf(p.x - size.x / 2) < 130 else 66) + bob); draw_colored_polygon(PackedVector2Array([q + Vector2(-17, -15), q + Vector2(17, -15), q + Vector2(0, 11)]), INK); draw_colored_polygon(PackedVector2Array([q + Vector2(-12, -12), q + Vector2(12, -12), q + Vector2(0, 6)]), VIO); return
-	var c := size / 2; var d := (p - c).normalized(); var k := minf((size.x / 2 - 200) / maxf(absf(d.x), 0.001), (size.y / 2 - 96) / maxf(absf(d.y), 0.001)); var a := aside(c + d * (k + bob), 34); var n := d.orthogonal()
+		var q := p + Vector2(0, -62 + bob); q.y = maxf(q.y, (108 if absf(p.x - size.x / 2) < 130 else 66) + bob); draw_colored_polygon(PackedVector2Array([q + Vector2(-17, -15), q + Vector2(17, -15), q + Vector2(0, 11)]), INK); draw_colored_polygon(PackedVector2Array([q + Vector2(-12, -12), q + Vector2(12, -12), q + Vector2(0, 6)]), VIO); return
+	var c := size / 2; var d := (p - c).normalized(); var k := minf((size.x / 2 - 200) / maxf(absf(d.x), 0.001), (size.y / 2 - 96) / maxf(absf(d.y), 0.001)); var a := aside(c + d * (k + bob), 34); if absf(a.x - c.x) < 130: a.y = maxf(a.y, 112 + bob)
+	var n := d.orthogonal()
 	draw_colored_polygon(PackedVector2Array([a + d * 25, a + n * 21 - d * 13, a - d * 5, a - n * 21 - d * 13]), INK); draw_colored_polygon(PackedVector2Array([a + d * 19, a + n * 15 - d * 9, a - d * 2, a - n * 15 - d * 9]), VIO)
 	label(self, a - d * 32 + Vector2(0, 6), "%d m" % maxi(1, int(g.me.position.distance_to(aim) / 20)), 16, VIO, 1, true)
 func arrows() -> void:
@@ -380,7 +383,8 @@ func arrows() -> void:
 	var t := view(); var n := 0; var list: Array = []; var drawn: Array = []
 	if g.boss and not full().grow(-4).has_point(t * (g.boss.mark() + Vector2(0, -34))): boss_arrow(t * (g.boss.mark() + Vector2(0, -34)))
 	var aim := Story.aim_for(g) if Story.now else Twist.aim(g)
-	if aim != Vector2.INF and not g.me.down: goal_arrow(aim)
+	var to: Vector2 = t * aim if aim != Vector2.INF else Vector2.ZERO; var hid := not ban.is_empty() and to.y < 175 and absf(to.x - size.x / 2) < maxf(230, absf(to.y - size.y / 2) * 1.1)      # never across an explanation
+	if aim != Vector2.INF and not g.me.down and not hid: goal_arrow(aim)
 	if g.cats.size() > 1 and g.cats[1].down: list.append([g.cats[1].position, AMB])
 	elif g.cats.size() > 1 and Orders.now != "follow": list.append([g.cats[1].position, RIFT])
 	if g.rats.size() < 7: for r in g.rats: if not r is Boss: list.append([r.position, RED])

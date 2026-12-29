@@ -193,7 +193,9 @@ static func panel(h, q: Rect2) -> void:
 	elif k == "kitchen" and lv: var r := Rect2(t + Vector2(-2, 194), Vector2(228, 34)); var dn := Kit.act(h, r, "menu", "", toggle, "steel", 14, true, 0); plate_of(h, r.position + Vector2(0, dn), 170, true)
 	else: h.para(t + Vector2(0, y), "For missions, side jobs and the weekly watch. Not in Endless or the Night Order." if d.has("fight") else {"shop": "You save scrap and material each time you raise armour.", "dorm": "After every run except the Night Order.", "radio": "Streets: in Endless and the weekly watch. Never in the Night Order."}[k], 13, 224, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	if lv > 2: speech(h, Rect2(t + Vector2(-2, 234), Vector2(228, tall - 248)), d.say); return
-	if open: var c := price(k); Station.price(h, q.position + Vector2(128, 249), c, Save.d.bank, 15)
+	if open:
+		var c := price(k); var w := -10.0; for m in c: w += 19 + Kit.wide(h, str(c[m]), 15)
+		var p: Vector2 = q.position + Vector2(128 - w / 2, 249); for m in c: p.x += Kit.mat(h, p, m, str(c[m]), BONE if Save.d.bank[m] >= c[m] else Kit.DOWN, 15, 0.25) + 10
 	Kit.big(h, q.position + Vector2(14, tall - 68), 228, "build", WORDS[lv] if open else "Closed", build.bind(g, k), can_build(k))
 ## a finished room: somebody says something about it
 static func speech(h, r: Rect2, say: Array) -> void:

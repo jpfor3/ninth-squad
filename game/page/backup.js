@@ -31,7 +31,7 @@ function show(){const b=[button('Copy',copy,true)];if(navigator.share)b.push(but
 const check=()=>{if(field)say('text',field.value)};
 function paste(){const no=()=>{if(field){field.focus();note('Hold the field and choose Paste.')}};
  try{navigator.clipboard.readText().then(t=>{if(field){field.value=t;check()}},no)}catch(e){no()}}
-function ask(){const b=[];if(navigator.clipboard&&navigator.clipboard.readText)b.push(button('Paste',paste,true));b.push(button('Look at it',check,!b.length),button('Cancel',shut));
+function ask(){const b=[];if(navigator.clipboard&&navigator.clipboard.readText)b.push(button('Paste',paste,true));b.push(button('Check the code',check,!b.length),button('Cancel',shut));
  panel('Put progress back',b);field.placeholder='The code goes here. It starts with NS1.';field.addEventListener('paste',()=>setTimeout(check,50));if(!matchMedia('(pointer:coarse)').matches)field.focus()}
 // lids: [[name, x, y, w, h], ...] as shares of the page; what is not in the list goes
 function lay(list,text){code=text;const keep={};for(const [n,x,y,w,h] of list){keep[n]=1;let b=lids[n];

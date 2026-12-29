@@ -13,6 +13,7 @@ const GRATES := [[Vector2(515, 394), 0.0], [Vector2(1095, 602), 0.0], [Vector2(5
 const RAILS := [470.0, 590.0]
 const ROW := 590.0         # the track of the freight train
 const HALF := 28.0
+const NEAR := 40.0         # this close pulls a lever
 const LONG := 812.0
 const WARN := 2.4          # before the train
 const BANG := 82.0
@@ -112,6 +113,7 @@ static func away(g, p: Vector2, m := 0.0) -> Vector2:
 	return Vector2.ZERO
 # ---------------------------------------------------------------- a frame
 static func step(g, dt: float) -> void:
+	clear_signs(g, dt)
 	if g.wave != wave:
 		wave = g.wave; next = Watch.dice(g.run_seed, 4100 + wave).randf_range(8.0, 18.0)
 		if train: stop()
@@ -173,9 +175,12 @@ static func counts(g, c) -> bool: return is_instance_valid(c) and c in g.cats an
 static func knock(g, l: Dictionary, dmg: float, by) -> void:      # one stray pellet is not enough
 	if not counts(g, by) or not ready(g, l): return
 	l.hurt += dmg; if l.hurt >= 60: pull(g, l, by)
+## a crossing sign lets a cat behind it show through
+static func clear_signs(g, dt: float) -> void:
+	for s in lights: s.modulate.a = move_toward(s.modulate.a, 0.35 if g.cats.any(func(c): return absf(c.position.x - s.position.x) < 26 and c.position.y < s.position.y + 2 and c.position.y > s.position.y - 58) else 1.0, dt * 5)
 static func tick_lever(g, l: Dictionary, dt: float) -> void:
 	l.cd -= dt; l.hurt = maxf(0, l.hurt - dt * 60); var ok := ready(g, l); var by: Actor = null
-	for c in g.cats: if counts(g, c) and g.dist(c.position, l.p) < 28: by = c
+	for c in g.cats: if counts(g, c) and g.dist(c.position, l.p) < NEAR: by = c
 	if by == null: l.left = true
 	if force and ok and g.intro_t < 0: pull(g, l, g.me); return
 	l.hold = l.hold + dt if by and ok and l.left else 0.0
@@ -345,9 +350,9 @@ static func draw_ground(g, c: CanvasItem) -> void:
 	if rail and (rail.warn > 0 or rail.live > 0): for y in RAILS: strip(c, Rect2(-60, y - 34, 1720, 68), 1 - rail.warn / 1.4 if rail.warn > 0 else 0.0, 0.2 if rail.warn > 0 else 0.3)
 	for l in levers:      # stand here
 		if g.me == null or g.dist(g.me.position, l.p) > 150: continue
-		var ok := ready(g, l); g.oval(c, l.p, 28, Color(Kit.RIFT if ok else Color("8e9b99"), 0.14)); g.oval(c, l.p, 28, Color(Kit.RIFT if ok else Color("8e9b99"), 0.75 if ok else 0.4), 1.8)
-		if l.hold > 0: g.oval(c, l.p, 28, Kit.RIFT, 5, -PI / 2, -PI / 2 + TAU * l.hold / 0.45)
-		elif l.cd > 0: g.oval(c, l.p, 28, Color("c5cfcd", 0.8), 3, -PI / 2, -PI / 2 + TAU * (1 - l.cd / REST[l.k]))
+		var ok := ready(g, l); g.oval(c, l.p, NEAR, Color(Kit.RIFT if ok else Color("8e9b99"), 0.14)); g.oval(c, l.p, NEAR, Color(Kit.RIFT if ok else Color("8e9b99"), 0.75 if ok else 0.4), 1.8)
+		if l.hold > 0: g.oval(c, l.p, NEAR, Kit.RIFT, 5, -PI / 2, -PI / 2 + TAU * l.hold / 0.45)
+		elif l.cd > 0: g.oval(c, l.p, NEAR, Color("c5cfcd", 0.8), 3, -PI / 2, -PI / 2 + TAU * (1 - l.cd / REST[l.k]))
 static func draw_top(g, c: CanvasItem) -> void:
 	if g.state != "play": return
 	for k in kegs: if k.lit > 0: for i in 3: var a := -PI / 2 + randf_range(-1.1, 1.1); var p: Vector2 = k.p + Vector2(4, -42); c.draw_line(p, p + Vector2.from_angle(a) * randf_range(6, 17), Color("fff0a8"), 1.8, true)

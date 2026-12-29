@@ -32,6 +32,7 @@ static var last := {}         # the line it used before
 static var goals := {}        # cat -> {r, t, f}: whom an attacker is after, and the way there
 static var home := {}         # the way to the spot to hold: p, map, f
 static var hint_t := 0.0
+static var rest_t := 0.0
 static var always := ""       # bots: --order=attack, --habit=bold, --ult=call
 static var habit := -1
 static var asks := -1
@@ -59,7 +60,8 @@ static func ready(g) -> Actor:      # who could use an ultimate now
 	return null
 static func call_ult(g) -> void:
 	if not heard(g): return
-	var c := ready(g); if c: g.ultimate(c)
+	var c := ready(g); if c == null: return
+	g.ultimate(c); if "call" not in Save.d.taught: Save.d.taught.append("call"); g.save()
 static func speak(g) -> void:
 	if quiet > 0 or g.sim: return
 	for c in mates(g):
@@ -175,20 +177,26 @@ static func draw(h) -> void:
 	if h.touch or h.fades.get("p_squad", 0.0) < 0.5: h.hits.append([BOX, "order", next.bind(g)])      # a mouse that shoots at a rat behind the panel gives no orders
 	var u := ready(g)
 	if u:
-		Kit.act(h, CALL, "call", "", call_ult.bind(g), "steel", 13, true, 4); Art.part(h, "collar_ninth", CALL.get_center(), 0.44, Color.WHITE, true); Kit.frame(h, CALL, Kit.AMB, 2.0)
+		Kit.act(h, CALL, "call", "", call_ult.bind(g), "steel", 13, true, 4); Art.part(h, "face_" + u.kind, CALL.get_center(), 0.62, Color.WHITE, true); Kit.frame(h, CALL, Kit.AMB, 2.0)
 		if not h.touch: h.label(h, CALL.position + Vector2(46, 25), "V", 13, Kit.SOFT)
 	if line: say(h, g)
-	elif "order" not in Save.d.taught and h.lesson() == "" and not o.down and g.intro_t <= 0 and h.hint_box == Rect2() and g.rats_in(g.me.position, 70) < 2: teach(h, g)
-static func say(h, g) -> void:
-	var s: String = line.s; var w := Kit.wide(h, s, 14) + 18; var a := clampf(line.t * 4, 0, 1); var p: Vector2 = h.view() * (line.who.position + Vector2(0, -88)); var seen: bool = h.full().grow(-10).has_point(p + Vector2(0, 20))
-	var r := Rect2(Vector2(clampf(p.x - w / 2, 8, h.size.x - w - 8), p.y - 12) if seen else Vector2(16, 118), Vector2(w, 24))      # too far away to be seen: under its panel
-	if r.position.y < 116 and r.position.x < 200 or r.position.y < 82: r.position = Vector2(16, 118) if r.position.x < 200 else Vector2(r.position.x, 82)
-	h.draw_rect(r, Color(Kit.INK, 0.82 * a)); if seen and absf(p.y - 12 - r.position.y) < 1: h.draw_colored_polygon(PackedVector2Array([Vector2(p.x - 5, r.end.y), Vector2(p.x + 5, r.end.y), Vector2(p.x, r.end.y + 6)]), Color(Kit.INK, 0.82 * a))
-	h.label(h, Vector2(r.get_center().x, r.position.y + 17), s, 14, Color(Kit.BONE, a), 1)
-static func teach(h, g) -> void:      # until it was used once, or seen for ten seconds
-	hint_t += h.get_process_delta_time(); if hint_t > 10: Save.d.taught.append("order"); hint_t = 0; g.save(); return
-	var s: String = "Tap: %s follows you, holds a spot or attacks" % g.cats[1].kind.capitalize() if h.touch else "C: %s follows you, holds a spot or attacks" % g.cats[1].kind.capitalize()
-	h.hint_box = Rect2(Vector2(16, 118), Vector2(Kit.wide(h, s, 15) + 26, 32)); Kit.box(h, h.hint_box, Color(Kit.INK, 0.94), Color(Kit.INK, 0.88), h.VIO, 2.0); h.label(h, Vector2(29, 139), s, 15)
+	elif h.lesson() == "" and not o.down and not g.me.down and g.boss == null and g.intro_t <= 0 and not h.ban and h.hint_box == Rect2() and g.rats_in(g.me.position, 70) < 2:
+		var who: String = o.kind.capitalize()
+		if u and "call" not in Save.d.taught: teach(h, g, "call", "%s's ultimate is ready. %s" % [who, "Tap to call it" if h.touch else "V calls it"], CALL, call_ult.bind(g))
+		elif "order" not in Save.d.taught: teach(h, g, "order", ("Tap here to give %s orders" if h.touch else "C gives %s orders") % who, BOX, next.bind(g))
+## always in the same place under its panel, so that it covers nobody
+static func say(h, _g) -> void:
+	var s: String = line.s; var a := clampf(line.t * 4, 0, 1); var r := Rect2(16, 118, Kit.wide(h, s, 14) + 18, 24)
+	h.draw_rect(r, Color(Kit.INK, 0.82 * a)); h.draw_colored_polygon(PackedVector2Array([Vector2(24, 118), Vector2(34, 118), Vector2(29, 112)]), Color(Kit.INK, 0.82 * a)); h.label(h, Vector2(r.get_center().x, r.position.y + 17), s, 14, Color(Kit.BONE, a), 1)
+## the violet box with a ring around what it talks about. A tap on the box does the same. It comes back after a while, three times at the most.
+static func teach(h, g, k: String, s: String, ring: Rect2, f: Callable) -> void:
+	if rest_t > 0: rest_t -= h.get_process_delta_time(); return
+	hint_t += h.get_process_delta_time()
+	if hint_t > 10:
+		hint_t = 0; rest_t = 25; var n := k + "_1" if k + "_1" not in Save.d.taught else k + "_2" if k + "_2" not in Save.d.taught else k
+		Save.d.taught.append(n); g.save(); return
+	h.hint_box = Rect2(Vector2(16, 120), Vector2(Kit.wide(h, s, 15) + 26, 32)); Kit.box(h, h.hint_box, Color(Kit.INK, 0.94), Color(Kit.INK, 0.88), h.VIO, 2.0); h.label(h, Vector2(29, 141), s, 15)
+	Kit.frame(h, ring.grow(2 + 1.5 * sin(Time.get_ticks_msec() / 130.0)), h.VIO, 3); if h.touch: h.hits.append([h.hint_box.grow(4), "hint_" + k, f])
 # ---------------------------------------------------------------- the page in the squad tab
 static func page(h, a: Vector2, tall: float, who: String) -> void:
 	var g = h.g; Kit.plate(h, Rect2(a, Vector2(374, tall))); Kit.head(h, a + Vector2(16, 30), "Habits", "as your partner"); Kit.act(h, Rect2(a + Vector2(290, 9), Vector2(70, 30)), "close", "Close", Station.toggle.bind("habit"), "steel", 14, true, 6)
@@ -204,4 +212,4 @@ static func tile(h, r: Rect2, t: Array, on: bool, n: String, f: Callable) -> voi
 	if on: Kit.tick(h, Vector2(r.end.x - 13, r.position.y + 13 + dn), 6, Kit.AMB)
 ## the button on the portrait: the mark of a follower, amber once a habit was changed
 static func button(h, r: Rect2, who: String, on_now: bool) -> void:
-	var dn := Kit.act(h, r, "habit", "", Station.toggle.bind("habit"), "on" if on_now else "steel", 14, true, 4); icon(h, r.get_center() + Vector2(-1, dn), "follow", Kit.AMB if of(who) != [BALANCED, 0] else Kit.BONE, 1.6)
+	var new: bool = of(who) != [BALANCED, 0]; Kit.act(h, r, "habit", "Habits", Station.toggle.bind("habit"), "on" if on_now else "steel", 14, true, 4); if new: Kit.dot(h, Vector2(r.end.x - 5, r.position.y + 5), Kit.AMB)

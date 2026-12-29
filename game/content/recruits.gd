@@ -33,8 +33,9 @@ static var now := 0.0
 static var quick := {}     # id of a rat -> how long it still sprints
 static var nets: Array[Dictionary] = []      # from, p, t
 static var loads: Array[Dictionary] = []     # p, t, l, ours
+static var told := 0.0
 static var held := {}      # cat -> how long the net holds it
-static func clear() -> void: quick.clear(); nets.clear(); loads.clear(); held.clear(); now = 0
+static func clear() -> void: quick.clear(); nets.clear(); loads.clear(); held.clear(); now = 0; told = 0
 ## into the queue of an endless wave, for runners
 static func fill(g, q: Array[String]) -> void:
 	if g.edition < 1: return
@@ -45,7 +46,11 @@ static func fill(g, q: Array[String]) -> void:
 			q.append(k)
 			for j in 2: if q.count("runner") > 6: q.erase("runner")
 	if want in KINDS: q.clear(); for i in 16: q.append(want if i % 2 else "runner")
-## explained once
+## explained once, when the first one is well inside the picture and nothing else is being said
+static func present(g) -> void:
+	if g.sim or g.hud.ban or g.intro_t > 0 or g.me == null or g.me.down: return
+	var seen: Rect2 = Rect2(Vector2.ZERO, g.hud.size).grow(-30); var t: Transform2D = g.hud.view()
+	for r in g.rats: if KINDS.has(r.kind) and "rat_" + r.kind not in Save.d.taught and not under(r) and seen.has_point(t * r.position): meet(g, r.kind); return
 static func meet(g, k: String) -> void:
 	if g.sim or g.hud.ban or "rat_" + k in Save.d.taught: return
 	Save.d.taught.append("rat_" + k); g.hud.banner(MEET[k][0], MEET[k][1])
@@ -81,7 +86,7 @@ static func on_hurt(g, r: Actor, dmg: float, dir: Vector2, trap: bool) -> float:
 		"digger": if r.state == "open": return dmg * 1.5
 		"umbrella": if not trap and front(r, dir): g.play("clang", -9, 0.1); return dmg * 0.2
 		"drummer":
-			if r.revive <= 0 or r.state == "roll": g.say(r.position + Vector2(0, -58), "Off the beat", Kit.RIFT, 14)
+			if (r.revive <= 0 or r.state == "roll") and now > told: told = now + 0.8; g.say(r.position + Vector2(0, -58), "Off the beat", Kit.RIFT, 14)
 			r.revive = 2.0; r.state = ""; r.t = maxf(r.t, 2.0)
 	return dmg
 static func on_death(g, r: Actor) -> void:
@@ -89,7 +94,7 @@ static func on_death(g, r: Actor) -> void:
 	if r.kind == "glider" and r.ammo == 0: loads.append({"p": r.position, "t": 0.4, "l": 0.4, "ours": true})
 # ---------------------------------------------------------------- every frame
 static func step(g, dt: float) -> void:
-	now += dt
+	now += dt; present(g)
 	for i in quick.keys():
 		quick[i] -= dt
 		if quick[i] <= 0: quick.erase(i)

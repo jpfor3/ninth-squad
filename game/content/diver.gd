@@ -130,7 +130,7 @@ func on_die(_g) -> void: hooked = null; dry.clear()
 func on_boom(_g, _p: Vector2, _r: float, _dmg: float) -> void: pass
 func on_pellet(_g, _b: Dictionary) -> bool: return false
 func aim_point(_g) -> Vector2: return position + Vector2(0, -44 if state != "open" else -30)
-func note() -> String: return "He is open for %d s" % ceili(phase_t) if state == "open" else "His suit holds while the pump runs" if shut else ""
+func note() -> String: return "He is open for %d s" % ceili(phase_t) if state == "open" else "Flood! Stand in a turquoise ring" if state == "wind_flood" else "Break the air pump to open his suit" if shut else ""
 func danger(g, p: Vector2) -> Vector2:
 	match state:
 		"wind_anchor", "anchor":
