@@ -44,6 +44,7 @@ static func near(g, p: Vector2, d: float, n: int, skip: Actor = null) -> Array: 
 # ---------------------------------------------------------------- build-up
 static func apply(g, r: Actor, el: String, src: Actor, k: float) -> void:
 	if r == null or r.dead or not LAST.has(el): return
+	Street.wet(r.position, 0, el, src)
 	var e := info(r); var big := r is Boss; e.by = src
 	if src and src.charged and el == g.core: src.charged = false; k = maxf(k, 1.0); e.cd = 0.0      # Riftwalker, four pieces
 	if el == "fire": r.burn = maxf(r.burn, 1.8); r.burn_by = src
@@ -114,7 +115,7 @@ static func cast(g, c: Actor, el: String) -> void:
 	if zones.size() < 24: zones.append({"k": "jar" if q[0] == "Jar" else "ring", "p": to, "from": c.position, "r": q[1], "t": fly, "l": fly, "el": el, "by": c, "core": core, "tick": 0.0})
 static func land(g, z: Dictionary) -> void:
 	var src := who(z.by); var d: float = 90.0 * (g.power(src) if src else 1.0)
-	arcs.append({"a": z.p, "b": z.p, "c": COL[z.el], "t": 0.35, "k": "wave", "r": z.r}); snd(g, "el_" + z.el, 0); g.shake(4)
+	arcs.append({"a": z.p, "b": z.p, "c": COL[z.el], "t": 0.35, "k": "wave", "r": z.r}); snd(g, "el_" + z.el, 0); g.shake(4); Street.wet(z.p, z.r, z.el, src)
 	g.puff(z.p, 6, "flame" if z.el == "fire" else "smoke", 90)
 	if z.el == "fire" and g.pools.size() < 24: g.pools.append({"p": z.p, "r": z.r * 0.6, "t": 2.5, "src": src})
 	for a in g.rats.duplicate():

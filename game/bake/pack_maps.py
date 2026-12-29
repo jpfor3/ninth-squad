@@ -73,7 +73,6 @@ for y in TR:  # plank crossing
     for i in range(3): o+=R(690,y-23+i*16,220,13,0,'#7b6248',K,1.2)+S(f'M700 {y-17+i*16}h200','#5b4632',1)
     o+=S(f'M690 {y-14}h220M690 {y+14}h220','#c9a284',2)+''.join(P(f'M{x} {y-34}h16l-10 8h-16Z','#c98f2c') for x in(700,730,760,790,820,850,880))
 o+=stains(46,'#2a211c',.38)+stains(24,'#8a4a28',.28)+cracks(24,'#352c26')+bits(200,('#9a8a70','#3f362f','#a8613a'))
-for x in(120,560,1010,1480): o+=R(x,388,30,18,1,'#4b5150',K,1.6)+S(f'M{x+15} 397l12 -16','#c98f2c',3)+E(x+27,380,3.5,3.5,'#c8432a',K,1)
 arch=lambda x,l=0: P(f'M{x} 232V150Q{x+55} 96 {x+110} 150V232Z','#17191a','#a5907a',5)+S(f'M{x+38} 232V128M{x+72} 232V128M{x} 172h110','#2f2b28',3)+(E(x+55,170,40,30,'url(#go)') if l else '')+S(f'M{x+38} 232v16M{x+72} 232v16','#a8613a',4)
 o+=bld(0,450,234,130,'#7a4a35','#84492f',0,arch(24)+arch(168,1)+arch(312)+R(0,104,450,12,0,'#c7b394'))+S(''.join(f'M{x} 0V96' for x in range(30,450,30)),'#5a3426',2)
 o+=bld(450,220,228,92,'#6b655a','#57504a',1,lit=.4)+vents(450,220,20,70,'#857c6e',3)
@@ -90,8 +89,8 @@ o+=R(700,0,200,800,0,'#3c5355')+S('M704 0V400M896 0V400','#93a69c',3)+R(0,430,W,
 for u in range(0,W,96): o+=R(u,512,50,6,0,'#c9a04a',e='opacity=".65"')
 for x in range(1000,1500,125): o+=R(x,262,112,128,0,'none','#c9a04a',3,'opacity=".5"')+txt(x+56,376,20,f'B{(x-1000)//125+1}','#c9a04a')
 for y in(752,772): o+=R(0,y,W,3.5,0,'#22393b')+R(0,y+3,W,1.4,0,'#8fb0a8')
-for _ in range(34):  # puddles with sky light
-    x,y=rn.randint(20,1580),rn.randint(250,730); a,b=rn.randint(20,62),rn.randint(7,19); o+=E(x,y,a,b,'#1f3d42',e='opacity=".7"')+E(x+a*.15,y+b*.1,a*.72,b*.62,'#5d9a9b',e='opacity=".38"')+S(f'M{x-a*.4:.0f} {y-b*.2:.0f}h{a*.6:.0f}','#c4e6dc',1.4,'opacity=".6"')
+for _ in range(34):  # wet patches; the real puddles lie on top, see pack_street.py
+    x,y=rn.randint(20,1580),rn.randint(250,730); a,b=rn.randint(20,62),rn.randint(7,19); o+=E(x,y,a,b,'#1f3d42',e='opacity=".3"')
 o+=cracks(46,'#24393b')+bits(130,('#8fa8a0','#263c3e','#a89468'))
 def water(x,y,w,h):
     s=R(x,y,w,h,0,'#123f49')+R(x,y,w,24,0,'#2c4142')+S(''.join(f'M{q} {y+1}v22' for q in range(x+20,x+w,40)),'#1c2f31',2)+R(x,y+24,w,22,0,'#0a2830',e='opacity=".8"')

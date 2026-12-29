@@ -77,7 +77,7 @@ static func fly(g, h: Dictionary, dt: float) -> void:
 		var big: bool = r is Boss; var at: Vector2 = r.position + Vector2(0, -40 if big else -12); var s: Vector2 = Geometry2D.get_closest_point_to_segment(at, a, b)
 		if s.distance_to(at) < (34.0 if big else r.radius + 7.0) and s.distance_to(a) < bd: bd = s.distance_to(a); got = r
 	if got == null:
-		h.p = b; h.l -= a.distance_to(b); Arsenal.charge(g, a + Vector2(0, 14), b + Vector2(0, 14))
+		h.p = b; h.l -= a.distance_to(b); Street.beam(g, c, a + Vector2(0, 14), b + Vector2(0, 14), 60); Arsenal.charge(g, a + Vector2(0, 14), b + Vector2(0, 14))
 		if h.l <= 0: h.do = "home"
 		elif g.in_wall(b + Vector2(0, 14)): h.do = "home"; g.play("clang", -8); g.puff(b, 2, "muzzle", 30, 0.4)
 		return

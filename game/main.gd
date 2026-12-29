@@ -120,7 +120,7 @@ func _ready() -> void:
 		if a.begins_with("--event="): Twist.force = a.substr(8)
 		if a.begins_with("--hero="): hero = a.substr(7)
 		if a.begins_with("--seed="): seed(int(a.substr(7)))
-	for q in ["pack_arsenal", "pack_elements", "pack_story", "pack_detail", "pack_gear", "pack_crew"]: Art.load_pack(q)
+	for q in ["pack_arsenal", "pack_elements", "pack_story", "pack_detail", "pack_gear", "pack_crew", "pack_street"]: Art.load_pack(q)
 	ground = Sprite2D.new(); ground.centered = false; ground.scale = Vector2(0.5, 0.5); ground.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR; ground.region_enabled = true; ground.region_rect = Rect2(-500, -400, 4200, 2800); ground.position = Vector2(-250, -200); add_child(ground)
 	decal = Node2D.new(); add_child(decal); decal.draw.connect(draw_decals)
 	world = Node2D.new(); world.y_sort_enabled = true; add_child(world)
@@ -139,6 +139,7 @@ func _ready() -> void:
 	if OS.has_feature("web"):      # test links: #wave-7, #shop-4, add a cat (-sonjimon), -ready for a full ultimate, -wise for rank 4
 		var h: Array = str(JavaScriptBridge.eval("location.hash.slice(1)", true)).split("-")
 		if "notch" in h: hud.notch = 59.0
+		Street.force = "live" in h      # #wave-9-live, #mission-2-2-live: the levers of the street pull themselves
 		for k in Twist.EVENTS.keys() + ["elites"]: if k in h: Twist.force = k      # #wave-8-shells
 		if h.size() > 2 and h[0] in ["mission", "station", "result"] and h[1].is_valid_int() and h[2].is_valid_int():      # #mission-2-3, #station-3-1 with everything before it finished, never saved
 			Save.mute = true; Story.pretend(clampi(int(h[1]), 1, Story.CH.size()) - 1, clampi(int(h[2]), 1, 6) - 1); sim_with = PackedStringArray(h.slice(3)); give()
@@ -189,6 +190,7 @@ func load_map(i: int) -> void:
 		var c := Vector2(k % GW + 0.5, k / GW + 0.5) * CELL
 		for r in rects:
 			if r.grow(9).has_point(c): blocked[k] = 1
+	Street.build(self)
 func save() -> void:
 	if sim or Save.mute: return
 	var cf := ConfigFile.new(); Save.write(cf); cf.set_value("run", "best", best); cf.set_value("run", "sound", sound_on); cf.set_value("run", "music", music_on); cf.set_value("run", "shake", Feel.shaking); cf.save("user://save.cfg")
@@ -247,7 +249,7 @@ func put_boss(b: Boss) -> void:
 		boss = b; boss.position = gates[1][0] + Vector2(-110, 0); boss.ball = boss.position; world.add_child(boss); if boss.ball_spr: world.add_child(boss.ball_spr)
 		rats.append(boss); play("boss_in")
 func gate() -> Array:
-	return gates[one_gate] if one_gate >= 0 and Story.now.is_empty() else gates.pick_random()
+	return gates[one_gate] if one_gate >= 0 and Story.now.is_empty() else Street.open(self).pick_random()
 func spawn(kind: String, at: Vector2) -> Actor:
 	var k := 1.0 + 0.08 * (wave - 1); var e := kind in ["core", "elite"]; var base := kind
 	if kind in ["tip", "hoard"]: base = "thief"
@@ -510,7 +512,7 @@ func hurt_cat(c: Actor, dmg: float, dir := Vector2.ZERO) -> void:
 		if cats.all(func(a): return a.down): lose()
 func boom(p: Vector2, r: float, dmg: float, src: Actor, trap := false, burning := false) -> void:
 	shake(5 if r > 50 else 3); play("boom", -2); Feel.boom(self, p, r)
-	parts.append({"p": p + Vector2(0, -6), "v": Vector2.ZERO, "t": 0.0, "l": 0.2, "n": "burst", "k": r / 30.0}); parts.append({"p": p, "v": Vector2.ZERO, "t": 0.0, "l": 0.3, "n": "glow_fire", "k": r / 18.0}); puff(p, 6, "smoke", 90, 1.3)
+	parts.append({"p": p + Vector2(0, -6), "v": Vector2.ZERO, "t": 0.0, "l": 0.2, "n": "burst", "k": r / 30.0}); parts.append({"p": p, "v": Vector2.ZERO, "t": 0.0, "l": 0.3, "n": "glow_fire", "k": r / 18.0}); puff(p, 6, "smoke", 90, 1.3); Street.on_boom(self, p, r, src)
 	for a in rats.duplicate():
 		var d: float = dist(a.position, p) - a.radius
 		if d < r:
@@ -604,6 +606,7 @@ func muzzle(c: Actor) -> Vector2: return c.position + Vector2(5 * signf(c.aim.x 
 func aim_at(c: Actor, p: Vector2) -> Vector2: return (p - (c.position + Vector2(0, -17))).normalized()
 func lock(c: Actor) -> Vector2:          # where auto aim points, or zero
 	if boss and dist(boss.position, c.position) < reach(c) and (boss.state == "stuck" or randf() < 0.0): return boss.aim_point(self)
+	var keg := Street.mark(self, c); if keg != Vector2.ZERO: return keg
 	var r: Actor = null; var seen: Array = []; var far := reach(c) + 20
 	for a in rats:
 		var d := dist(a.position, c.position)
@@ -729,6 +732,7 @@ func think(c: Actor) -> Vector2:      # the bot: stay with the squad, keep dista
 	if boss: 
 		var d2 := danger(c.position)
 		if d2 != Vector2.ZERO: go = d2 * 3
+	var hot := Street.away(self, c.position, 14); if hot != Vector2.ZERO: go = hot * 3      # off the tracks
 	if fallen: go = go * 0.4 + steer(c, fallen.position, mate_field) * 1.4 if c.position.distance_to(fallen.position) > 26 else go * 0.2
 	elif lead and dist(lead.position, c.position) > 105: go += steer(c, lead.position, mate_field) * (1.0 if r == null or dist(lead.position, c.position) > 210 else 0.6)
 	var aim := Story.aim_for(self) if lead == null and Story.now else Vector2.INF
@@ -880,7 +884,7 @@ func step(dt: float) -> void:
 		d.t -= dt; d.animate(dt); if d.t <= 0 or d.hp <= 0: puff(d.position, 8); decoys.erase(d); d.queue_free(); if is_instance_valid(d.loaded): boom(d.position, 120, 160 * power(d.loaded), d.loaded)
 	Story.step(self, dt); Drill.step(self, dt)
 	if state != "play": return
-	RatPack.step(self, dt); Arsenal.step(self, dt); Gear.step(self, dt); Twist.step(self, dt); Elements.step(self, dt); Feel.step(self, dt); spread(); tick_bullets(dt); tick_traps(dt); tick_drops(dt)
+	RatPack.step(self, dt); Arsenal.step(self, dt); Gear.step(self, dt); Twist.step(self, dt); Street.step(self, dt); Elements.step(self, dt); Feel.step(self, dt); spread(); tick_bullets(dt); tick_traps(dt); tick_drops(dt)
 	if state != "play": return
 	for p in pools:
 		p.t -= dt
@@ -908,7 +912,7 @@ func oval(c: CanvasItem, p: Vector2, r: float, col: Color, w := 0.0, a0 := 0.0, 
 	else: c.draw_circle(Vector2.ZERO, r, col)
 	c.draw_set_transform(Vector2.ZERO)
 func draw_decals() -> void:
-	var c := decal; var rift := Color("7ff5e6")
+	var c := decal; var rift := Color("7ff5e6"); Street.draw_ground(self, c)
 	for n in naps: var k: float = 1 - pow(1 - n.t / 0.9, 3); oval(c, n.p, 210 * k, Color(1, 0.85, 0.5, 0.16 * (1 - n.t / 0.9))); oval(c, n.p, 210 * k, Color(1, 0.88, 0.6, 0.9 * (1 - n.t / 0.9)), 3)
 	for p in pools:
 		var a: float = minf(1, p.t); oval(c, p.p, p.r, Color(0.95, 0.75, 0.4, 0.11 * a)); oval(c, p.p, p.r, Color(0.95, 0.75, 0.4, 0.22 * a), 1.2)      # our own fire stays quiet, red is for danger
@@ -935,7 +939,7 @@ func draw_top() -> void:
 	for r in rats: if r.nap > 0: for i in 2:
 		var u := fmod(r.nap * 0.7 + i * 0.5 + r.position.x * 0.01, 1.0); var z := 2.5 + 2.5 * (1 - u); var q: Vector2 = r.position + Vector2(6 + 12 * (1 - u), -30 - r.radius - 20 * (1 - u))
 		for w in [[4.0, Color(0.06, 0.09, 0.1, minf(1, u * 3))], [1.8, Color(1, 0.93, 0.7, minf(1, u * 3))]]: c.draw_polyline(PackedVector2Array([q + Vector2(-z, -z), q + Vector2(z, -z), q + Vector2(-z, z), q + Vector2(z, z)]), w[1], w[0], true)
-	RatPack.draw_top(self, c); Twist.draw_top(self, c); Arsenal.draw_top(self, c); Gear.draw_top(self, c); Elements.draw_top(self, c); Feel.draw_top(self, c)
+	RatPack.draw_top(self, c); Twist.draw_top(self, c); Street.draw_top(self, c); Arsenal.draw_top(self, c); Gear.draw_top(self, c); Elements.draw_top(self, c); Feel.draw_top(self, c)
 	for b in bullets:
 		if b.k == "rocket": c.draw_line(b.p - b.v.normalized() * 26, b.p, Color(1, 0.9, 0.75, 0.35), 5); c.draw_line(b.p - b.v.normalized() * 10, b.p, Color("c8432a"), 6); c.draw_circle(b.p, 3.2, Color("ffcf5a"))
 		else: var col := Color("ffcf7a") if core else Color("fff3c4"); c.draw_line(b.p - b.v.normalized() * (9 if b.k == "pellet" else 7), b.p, col if b.k == "pellet" else Color("ff6a4a"), 2.4 if b.k == "pellet" else 3.4, true)

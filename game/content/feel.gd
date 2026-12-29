@@ -72,6 +72,7 @@ static func danger(g, p: Vector2) -> bool:
 	if g.boss and not g.boss.dead and g.boss.stun <= 0:
 		if g.boss.danger(g, p) != Vector2.ZERO: return true
 		for w in g.boss.waves + (g.boss.rings if g.boss is King else []): var d: float = g.dist(p, w.p) - w.r; if d > -10 and d < 45: return true
+	if Street.away(g, p) != Vector2.ZERO: return true
 	for b in RatPack.globs: if g.dist(p, b.p) < 38: return true
 	for s in Twist.shells: if g.dist(p, s.p) < Twist.SHELL: return true
 	for r in g.rats:
