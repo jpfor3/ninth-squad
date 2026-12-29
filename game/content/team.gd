@@ -156,7 +156,7 @@ static func bundle(n: int, hs: Array, ks: Array, os: Array) -> PackedByteArray:
 static func unbundle(b: PackedByteArray) -> Dictionary:
 	var s := StreamPeerBuffer.new(); s.data_array = b; if b.size() < 6: return {}
 	s.get_u8(); var q := {"tick": s.get_u32(), "hands": [], "keys": [], "orders": []}; var n := s.get_u8()
-	if n != seats.size(): return {}
+	if n < 1 or n > MOST: return {}
 	for i in n:
 		if s.get_available_bytes() < 7: return {}
 		q.hands.append(read_hand(s.get_data(6)[1])); q.keys.append(read_keys(s))
@@ -350,7 +350,7 @@ static func play(b: Dictionary) -> void:
 	for n in grave: if is_instance_valid(n): n.free()
 	grave.clear(); before.clear(); for n in movers(): before[n] = n.position
 	seed(hash([seed0, tick])); for o in b.orders: order(o)
-	hands = b.hands
+	hands = b.hands; while hands.size() < seats.size(): hands.append(IDLE); b.keys.append([])      # a friend may just have come in
 	for i in seats.size(): for e in b.keys[i]: act(i, KEYS[e[0]], e[1], e[2])
 	if not hold and not closing:
 		if g.state == "play": g.step(TICK)
@@ -443,7 +443,7 @@ static func quit(gg) -> void:      # the button "End the run"
 static func pause_all(v: bool) -> void: if Link.role != "guest": orders.append({"do": "hold", "on": v})
 # ---------------------------------------------------------------- tests on this computer, see bake/team.sh
 static func arg(a: String) -> void:
-	if a.begins_with("--") and a.get_slice("=", 0) in ["--host", "--join", "--players", "--drive", "--trace", "--dump", "--every", "--hero", "--team", "--wave", "--boss", "--event", "--rat", "--until", "--kill", "--jitter", "--save", "--warm", "--seed", "--bots", "--sleep", "--back", "--spoil", "--god", "--say", "--build", "--key", "--gun", "--speed", "--fps", "--view", "--trap", "--core", "--spell", "--balance", "--patient", "--late"]: args[a.get_slice("=", 0).substr(2)] = a.get_slice("=", 1) if "=" in a else "1"
+	if a.begins_with("--") and a.get_slice("=", 0) in ["--host", "--join", "--players", "--drive", "--trace", "--dump", "--every", "--hero", "--team", "--wave", "--boss", "--event", "--rat", "--until", "--kill", "--jitter", "--save", "--warm", "--seed", "--bots", "--sleep", "--back", "--spoil", "--god", "--say", "--build", "--key", "--gun", "--speed", "--fps", "--view", "--trap", "--core", "--spell", "--balance", "--patient", "--late", "--run"]: args[a.get_slice("=", 0).substr(2)] = a.get_slice("=", 1) if "=" in a else "1"
 static func booted(gg) -> void:
 	g = gg
 	if OS.has_feature("web"):      # #team-drive=bot&seed=3&until=4&trace: pages in real browsers, see bake/test_lines.mjs

@@ -28,7 +28,7 @@ func words() -> void:
 	t("hands", true); Team.seats = [seat(0, "rook"), seat(1, "ash")]
 	var b := Team.bundle(77, [Team.idle(), Team.idle()], [[[1, 2, -3]], []], [{"do": "bot", "seat": 1}]); var u := Team.unbundle(b); t("bundle", u.tick == 77 and u.keys[0] == [[1, 2, -3]] and u.orders.size() == 1 and u.hands.size() == 2)
 	for i in b.size(): var c := b.slice(0, i); Team.unbundle(c)      # half a message must not hurt
-	t("too few hands are refused", Team.unbundle(Team.bundle(1, [Team.idle()], [[]], [])).is_empty()); t("too short", Team.unbundle(PackedByteArray([23, 1])).is_empty())
+	t("no hands, or too many, are refused", Team.unbundle(Team.bundle(1, [], [], [])).is_empty() and Team.unbundle(Team.bundle(1, [Team.idle(), Team.idle(), Team.idle(), Team.idle(), Team.idle()], [[], [], [], [], []], [])).is_empty()); t("too short", Team.unbundle(PackedByteArray([23, 1])).is_empty())
 func cards() -> void:
 	for v in [null, 5, "x", [], {}, {"xp": "a", "eq": 7, "skill": [1], "habit": {}, "slots": 3, "done": null}, {"xp": -5, "eq": {"head": {"set": "runner", "slot": "head", "rar": 99, "lvl": 999}}, "gun": "bfg", "skill": [9, null, "q"], "collar": 4, "bag": 1e9, "has": 1}]:
 		var c := Purse.tidy(v); t("a card from anywhere: %s" % str(v).left(30), c.xp >= 0 and c.xp <= 999999 and c.gun == "" and c.skill.all(func(x): return x >= -1 and x <= 1) and c.bag <= 40 and (c.eq.is_empty() or c.eq.head.rar <= 4 and c.eq.head.lvl <= 5))

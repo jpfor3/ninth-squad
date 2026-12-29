@@ -73,7 +73,7 @@ static func go() -> void:
 	folk[0].cards = cards(); keys = {}; var list := []
 	for f in folk: keys[list.size()] = f.key; list.append({"slot": f.slot, "hero": f.hero, "card": f.cards.get(f.hero, Purse.tidy({})), "bot": false})
 	for h in [EXTRA] + Save.HEROES.keys(): if list.size() < folk.size() + bots and not list.any(func(q): return q.hero == h): list.append({"slot": -1, "hero": h, "card": Purse.tidy(Purse.card(h)), "bot": true})
-	Team.call_start(list); tell()
+	Team.call_start(list, int(Team.args.get("run", randi()))); tell()
 # ---------------------------------------------------------------- a guest
 static func folk_in(v) -> void:
 	if not v is Dictionary or not v.get("folk") is Array: return

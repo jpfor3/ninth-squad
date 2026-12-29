@@ -32,7 +32,7 @@ static func worn(c: Dictionary) -> Dictionary:
 static func seats(a: Array) -> Array:
 	var out := []
 	for q in a.slice(0, 8):
-		if out.size() < Team.MOST and q is Dictionary and q.get("hero") is String and Save.HEROES.has(q.hero) and not out.any(func(o): return o.hero == q.hero): out.append({"slot": Backup.whole(q.get("slot"), -1, Team.MOST - 1, -1), "hero": q.hero, "card": tidy(q.get("card")), "bot": Purse.yes(q.get("bot")), "had": had(q.get("had"))})
+		if out.size() < Team.MOST and q is Dictionary and q.get("hero") is String and Save.HEROES.has(q.hero) and not out.any(func(o): return o.hero == q.hero): out.append({"npc": Backup.whole(q.get("slot"), -1, Team.MOST - 1, -1) < 0, "slot": Backup.whole(q.get("slot"), -1, Team.MOST - 1, -1), "hero": q.hero, "card": tidy(q.get("card")), "bot": Purse.yes(q.get("bot")), "had": had(q.get("had"))})
 	return out
 static func wishes(v) -> Dictionary:      # test links and tests
 	if not v is Dictionary: return {}
@@ -56,7 +56,7 @@ static func kinds(c: Dictionary) -> Array: return Save.SETS.keys().filter(func(k
 ## a piece of armour lies there: everybody finds one of this quality, made for what they have opened
 static func find(g, it: Dictionary, p: Vector2) -> void:
 	for i in Team.seats.size():
-		var c: Dictionary = Team.seats[i].card; if c.slots.is_empty() or Team.seats[i].slot < 0 and Team.seats[i].bot: continue
+		var c: Dictionary = Team.seats[i].card; if c.slots.is_empty() or Team.seats[i].npc: continue
 		var a := kinds(c); var worn: Array = c.eq.values().map(func(e): return e.set).filter(func(k): return k in a); var mine: bool = worn and randf() < 0.5; var q := {"set": (worn if mine else a).pick_random(), "slot": c.slots.pick_random(), "rar": it.rar, "lvl": 0}
 		var bag: Array = Breaks.bags[i]; var here := i == Team.mine
 		if bag.size() >= maxi(2, c.bag):
