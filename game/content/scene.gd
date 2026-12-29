@@ -18,7 +18,7 @@ const WARN := 2.4          # before the train
 const BANG := 82.0
 const FUSE := 1.1
 const REST := {"train": 28.0, "volt": 16.0, "gate": 24.0, "rail": 26.0}
-const SHUT := 9.0          # seconds a gate stays shut
+const SHUT := 8.0          # seconds a gate stays shut
 const LIVE := 4.0          # seconds the rails stay live
 const BEAT := 5.6          # the rhythm of the spikes: quiet, 1 s warning, 0.8 s up
 const TEACH := {
@@ -283,7 +283,7 @@ static func tick_grates(g, dt: float) -> void:      # they rest while a boss is 
 		if fmod(was + q.at, BEAT) < BEAT - 0.8 and g.me and g.dist(g.me.position, q.p) < 330: g.play("spikes", -9, 0.1)
 		for c in g.cats: if not c.down and c not in q.hit and on_grate(c.position, q): q.hit.append(c); g.hurt_cat(c, 14, Vector2(signf(c.position.x - q.p.x + 0.1), 0))
 		if g.state != "play": return
-		for r in g.rats.duplicate(): if r not in q.hit and on_grate(r.position, q): q.hit.append(r); r.stun = maxf(r.stun, 0.4); g.hurt_rat(r, 42.0 * power(g), null)
+		for r in g.rats.duplicate(): if r not in q.hit and on_grate(r.position, q): q.hit.append(r); r.stun = maxf(r.stun, 0.4); g.hurt_rat(r, 34.0 * power(g), null)
 # ---------------------------------------------------------------- the third rail
 static func on_rail(p: Vector2) -> bool: return RAILS.any(func(y): return absf(p.y - y) < 34)
 static func tick_rail(g, dt: float) -> void:
@@ -294,7 +294,7 @@ static func tick_rail(g, dt: float) -> void:
 	rail.live -= dt; rail.tick -= dt
 	if rail.tick > 0: return
 	rail.tick = 0.45; if rail.live > 1.0: g.play("current", -9, 0.8)
-	for c in g.cats: if not c.down and on_rail(c.position): g.hurt_cat(c, 12, Vector2(0, 0.6 if c.position.y > 530 else -0.6))
+	for c in g.cats: if not c.down and on_rail(c.position): g.hurt_cat(c, 9, Vector2(0, 0.6 if c.position.y > 530 else -0.6))
 	if g.state != "play": return
 	for r in g.rats.duplicate():
 		if r.dead or not on_rail(r.position): continue

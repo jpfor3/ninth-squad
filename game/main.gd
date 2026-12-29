@@ -769,7 +769,7 @@ func tick_rat(r: Actor, dt: float) -> void:
 						r.t = 0.13; r.revive -= 1; play("shoot", -7); var m := r.position + Vector2(16 * r.face, -16); bullets.append({"p": m, "v": r.aim.rotated(randf_range(-0.05, 0.05)) * 250, "l": 330.0, "d": 7.0, "by": r, "k": "rat", "o": r.position})
 						if r.revive <= 0: r.state = ""; r.t = randf_range(1.8, 2.8)
 				else:
-					if d > 200: want = steer(r, tg.position)
+					if d > 200 or r.position.y < 10: want = steer(r, tg.position)
 					elif d < 95: want = -dir
 					elif r.t <= 0 and not clear_shot(r.position, tg.position): want = steer(r, tg.position); r.t = 0.0
 					elif r.t <= 0 and r.position.x > 10 and r.position.x < MAP.x - 10: r.state = "aim"; r.t = 0.65; r.aim = (tg.position + Vector2(0, -14) - r.position - Vector2(16 * r.face, -16)).normalized()

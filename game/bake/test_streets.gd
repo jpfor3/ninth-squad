@@ -79,6 +79,10 @@ func words() -> void:      # explained once, in few words
 	for k in ["fuse", "lever", "crossing", "freight", "current", "gate", "spikes"]: t("sound " + k, m.sounds.get(k) != null)
 	m.sim = true; go(1, 3); m.cats[-1].bot = true; m.me.bot = true; m.sim = false; m.me.position = Street.levers[0].p; run(1); t("the partner leaves levers alone", Street.levers[0].cd <= 0)
 func missions() -> void:      # goals can always be reached, with a gate shut as well
+	go(1); m.me.position = Vector2(822, 60); var late: Actor = rat("trooper", Vector2(822, -69)); late.speed = 60
+	for i in 100:
+		m.me.position = Vector2(822, 60); m.me.hp = m.me.max_hp; m.tick_rat(late, 0.02)
+	t("a trooper outside the entrance walks in", late.position.y > 4)
 	var all: Array = []; for c in 5: for i in 6: all.append([c, i])
 	for q in all:
 		Story.pretend(q[0], q[1]); Story.begin(m, q[0], q[1]); if m.state == "talk": m.start_run(m.hero)
