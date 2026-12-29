@@ -55,7 +55,9 @@ async function look(now){
  if(fresh||!now&&Date.now()-looked<600000)return;looked=Date.now();
  try{const r=await net('build.txt?t='+looked,{cache:'no-store'}),t=r.ok?(await r.text()).trim():'';if(/^[0-9a-f]{16}$/.test(t)&&t!==BUILD)fresh=true}catch(e){}
 }
-return{open,finish:()=>finish().then(ok=>{NSO.whole=ok},()=>{}),whole:false,isNew:()=>fresh,
+// a script that is only needed now and then (page/link.js): its address, once the right version of it is at hand
+async function part(n){const c=await room;if(c)await small(n,c);return at(n)}
+return{open,part,finish:()=>finish().then(ok=>{NSO.whole=ok},()=>{}),whole:false,isNew:()=>fresh,
  started(){
   try{sessionStorage.removeItem('nsAgain')}catch(e){}
   if(able)try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}

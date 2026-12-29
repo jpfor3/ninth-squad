@@ -2,7 +2,8 @@
 import hashlib, json, os, sys
 o = sys.argv[1]; here = os.path.dirname(os.path.abspath(__file__)); f = o + "/index.html"; s = open(f).read()
 read = lambda n: open(os.path.join(here, n)).read()
-names = ["index.wasm", "index.pck", "index.more.pck", "index.js", "index.audio.worklet.js", "index.audio.position.worklet.js", "load-title.ttf", "load-text.ttf", "app.webmanifest", "index.icon.png"]
+names = ["index.wasm", "index.pck", "index.more.pck", "index.js", "index.audio.worklet.js", "index.audio.position.worklet.js", "load-title.ttf", "load-text.ttf", "app.webmanifest", "index.icon.png", "link.js", "jsqr.js"]
+for n in names[-2:]: open(o + "/" + n, "w").write(read(n))      # loaded when somebody opens "Play together"
 files = {}
 for n in names:
     if os.path.exists(o + "/" + n): b = open(o + "/" + n, "rb").read(); files[n] = [hashlib.sha256(b).hexdigest()[:16], len(b)]
