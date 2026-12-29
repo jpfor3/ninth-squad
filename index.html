@@ -58,9 +58,11 @@ window.NS={show,done(){clearInterval(turn);show(1);load.classList.add('go');setT
 show(0)})();</script><script>// silence while the game is in the background, and sound again after a phone was locked
 (function(){const A=window.AudioContext;if(!A)return;const all=[],set=()=>all.forEach(c=>{if(document.hidden)c.suspend();else if(c.state!=='running')c.resume().catch(()=>{})});
 window.AudioContext=class extends A{constructor(o){super(o);all.push(this)}};
+// with music the game is heard although the iPhone's side switch is on silent; without, it stays silent then and lets other music play on
+window.nsSession=m=>{try{if(navigator.audioSession)navigator.audioSession.type=m?'playback':'ambient'}catch(e){}};nsSession(1);
 document.addEventListener('visibilitychange',set);addEventListener('pageshow',set);for(const e of ['touchend','pointerup','keydown'])addEventListener(e,set,true)})();</script><script>// Offline play. Every file has its content hash in its address, so files of two versions never mix and an unchanged one is never loaded again.
 // The page stores what it downloads anyway; when all files are there it stores itself, and only then the files of older versions go. See page/sw.js.
-const FILES={"index.wasm":["ff9a6dd128625680",32012415],"index.pck":["110b6f8b3b5a919e",9188968],"index.more.pck":["356710e9e323ed33",9226372],"index.js":["c430d0e8fbfdbb75",282807],"index.audio.worklet.js":["5b476a9c9ce642c0",7298],"index.audio.position.worklet.js":["9563a71ccf01e408",2968],"load-title.ttf":["781496fdaf8e04cf",109944],"load-text.ttf":["30f8ed4d07821100",96028],"app.webmanifest":["7c5645072966e931",356],"index.icon.png":["b81e2a133f9ba29f",54289]},BUILD='1252f026ac06f07c';
+const FILES={"index.wasm":["ff9a6dd128625680",32012415],"index.pck":["be1d9aa613767bb4",9400880],"index.more.pck":["f4b49852c499d9e8",9226372],"index.js":["c430d0e8fbfdbb75",282807],"index.audio.worklet.js":["5b476a9c9ce642c0",7298],"index.audio.position.worklet.js":["9563a71ccf01e408",2968],"load-title.ttf":["781496fdaf8e04cf",109944],"load-text.ttf":["30f8ed4d07821100",96028],"app.webmanifest":["7c5645072966e931",356],"index.icon.png":["b81e2a133f9ba29f",54289]},BUILD='11ee9c23f2655dd5';
 window.NSO=(()=>{
 const BIG=['index.wasm','index.pck','index.more.pck'],HOME=new URL('./',location.href).href,PAGE=HOME+'index.html',net=window.fetch.bind(window),jobs=[];
 const at=n=>HOME+n+'?v='+FILES[n][0];
@@ -176,7 +178,7 @@ function fullTip(){if(!/iPhone/.test(navigator.userAgent)||navigator.standalone|
 const b=document.createElement('button');b.textContent='For full screen: tap Share, then Add to Home Screen';
 b.style.cssText='position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:90vw;padding:12px 18px;border:2px solid #f0b13c;border-radius:6px;background:#0b1519;color:#efe6d2;font:600 16px/1.2 NS2,sans-serif;z-index:9';
 b.onclick=()=>b.remove();document.body.append(b);setTimeout(()=>b.remove(),10000)}
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9188968,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9400880,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 (function(){
 const lost=e=>fail(e.reason);
