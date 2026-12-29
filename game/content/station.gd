@@ -206,7 +206,7 @@ static func go_on(g, win: bool) -> void:
 	if win: enter(g)
 	elif job: JobPage.start(g, job[0], job[1], Story.hard)
 	else: Story.begin(g, ch, mi, Story.hard)
-static func set_tab(t: String) -> void: tab = t; note = ""; list = ""; sure = false; pick = {}; only = ""; page = 0; Stall.enter()
+static func set_tab(t: String) -> void: tab = t; note = ""; list = ""; sure = false; pick = {}; only = ""; page = 0; Rooms.menu = false; Stall.enter()
 static func set_mission(i: int) -> void: mi = i; note = ""
 ## a cat who has joined, but whose page was never opened
 static func fresh_cat(k: String) -> bool: return k != "rook" and k != who and not Save.d.xp.has(k) and "cat_" + k not in Save.d.taught
@@ -223,7 +223,7 @@ static func find(a: Array, it: Dictionary) -> int:
 	return -1
 static func set_page(i: int) -> void: page = i
 static func set_hard(on: bool) -> void: hard = on
-static func to_talk(g) -> void: line = 0; Story.fresh.clear(); g.state = "talk"
+static func to_talk(g) -> void: line = 0; Rooms.menu = false; Story.fresh.clear(); g.state = "talk"
 static func to_squad(g) -> void: enter(g); set_tab("squad"); if JobPage.on: set_who(JobPage.who)
 static func to_prize(g) -> void: enter(g); JobPage.to_gun(JobPage.who)
 static func choose(i: int) -> void:

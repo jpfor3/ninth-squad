@@ -152,7 +152,7 @@ func _ready() -> void:
 				for q in Book.RATS + Book.ELITES + Book.BOSSES: Save.d.book[q[0]] = [400, 40, 2, 9][i % 4]; i += 1
 				Rooms.pretend(-1)
 				for k in Save.HEROES: Save.d.xp[k] = 60 * 30; Save.d.skill[k] = [0, 1, -1]
-			if h[0] == "result": pouch = {"scrap": 240, "leather": 14, "powder": 9, "plate": 3}; find(Save.loot(8, 2), Vector2.ZERO); finish(true); state = "after" if Station.epilogue() else "won"
+			if h[0] == "result": Rooms.pretend(2 if "rooms2" in h else 0); pouch = {"scrap": 240, "leather": 14, "powder": 9, "plate": 3}; find(Save.loot(8, 2), Vector2.ZERO); finish(true); state = "after" if Station.epilogue() else "won"
 		elif h.size() > 2 and h[0] in ["job", "result"] and Jobs.LIST.has(h[1]) and h[2].is_valid_int():      # #job-rook-1, #result-rook-3, never saved
 			sim_with = PackedStringArray(h.slice(3)); start_job(h[1], clampi(int(h[2]), 1, 3) - 1)
 			if h[0] == "result": pouch = {"scrap": 240, "leather": 14, "powder": 9, "plate": 3}; find(Save.loot(8, 2), Vector2.ZERO); finish(true); state = "after" if Station.epilogue() else "won"
@@ -167,6 +167,7 @@ func _ready() -> void:
 			if h[0] == "shop":
 				pouch = {"scrap": 240, "leather": 14, "powder": 9, "plate": 3}; for a in rats: a.queue_free()
 				rats.clear(); queue.clear(); boss = null; open_break()
+				if "street" in h: Rooms.pretend(3); state = "street"      # #shop-10-full-street: the choice with a full radio room
 	if sim_skill >= 0: for k in Save.HEROES: Save.d.xp[k] = 60 * 64; if sim_skill < 2: Save.d.skill[k] = [sim_skill, sim_skill, sim_skill]
 	if sim and Jobs.LIST.has(sim_mission.get_slice("-", 0)): start_job(sim_mission.get_slice("-", 0), clampi(int(sim_mission.get_slice("-", 1)), 1, 3) - 1)
 	elif sim and sim_mission: var q := sim_mission.split("-"); Story.pretend(int(q[0]) - 1, int(q[1]) - 1); give(); Story.begin(self, int(q[0]) - 1, int(q[1]) - 1)

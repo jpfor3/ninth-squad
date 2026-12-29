@@ -28,7 +28,7 @@ const LIST := {
 		"say": [["rook", "She started on the first try. The Eighth would have cheered, so I did it for them. Quietly."]]}}
 const DISHES := {
 	"soup": ["Fish soup", "10 more health."], "tea": ["Black tea", "5% faster on your paws."], "stew": ["Hot stew", "4% more damage."],
-	"toast": ["Sardine toast", "Reloads 10% faster."], "cakes": ["Pancakes", "Start with a quarter of the ultimate."]}
+	"toast": ["Sardine toast", "Reloads 10% faster."], "cakes": ["Pancakes", "Ultimate starts a quarter full."]}
 const HEAL := [0.0, 6.0, 6.0, 14.0]
 const OFF := [0.0, 0.1, 0.2, 0.3]
 const REST := [0.0, 0.2, 0.4, 0.4]
@@ -125,7 +125,7 @@ static func rest(g) -> void:
 	if level("dorm") > 2: for k in Station.xp: if k in Save.d.rooms.get("rested", []): var n := int(Station.xp[k] * 0.25); Station.xp[k] += n; Save.d.xp[k] += n
 	for k in home: Save.d.xp[k] = Save.d.xp.get(k, 0) + gained
 	Save.d.rooms["rested"] = home
-static func rest_text() -> String: return "+%d for each cat at home" % gained if gained else ""
+static func rest_text() -> String: return "%d experience for cats at home" % gained if gained else ""
 static func wide(g) -> bool: return g.mode != "day" and g.wave >= 10
 static func salt(g) -> int: return 4000 if g.asked and g.asked == g.wave else 0
 ## a third street next to the two that everyone gets
