@@ -456,7 +456,7 @@ func hurt_rat(r: Actor, dmg: float, src: Actor, dir := Vector2.ZERO, knock := 0.
 	dmg = r.on_hurt(self, dmg, trap) if r is Boss else RatPack.on_hurt(self, r, dmg, src, dir, trap)
 	dmg = Elements.on_hurt(self, r, dmg, src)
 	dmg = Perks.damage(self, r, dmg, src, trap)
-	dmg = Skill.damage(self, r, dmg, src, trap)
+	dmg = Skill.damage(self, r, dmg, src, trap) * Signature.dream(r)
 	if dmg <= 0: return
 	if not r.was_hit and "Weak Knees" in owned: r.slow = 2.0
 	r.was_hit = true; r.hp -= dmg; r.flash = 0.07
@@ -622,11 +622,11 @@ func fire(c: Actor) -> void:
 	if Arsenal.fire(self, c, m, k, haste): pass
 	elif Arsenal.base(c.gun) == "shotgun":
 		c.cool = 0.62 / haste; play("shotgun", -1); c.push -= c.aim * 26
-		for i in 8: bullets.append({"p": m, "v": c.aim.rotated((i - 3.5) * 0.068 + randf_range(-0.03, 0.03)) * randf_range(560, 640), "l": 165.0, "d": 11.0 * k, "by": c, "k": "pellet", "o": c.position})
+		for i in 8: bullets.append({"p": m, "v": c.aim.rotated((i - 3.5) * 0.068 + randf_range(-0.03, 0.03)) * randf_range(560, 640), "l": 165.0, "d": 14.0 * k, "by": c, "k": "pellet", "o": c.position})
 		if core == "fire": for i in 2: pools.append({"p": c.position + c.aim * (60 + i * 50), "r": 24.0, "t": 1.6, "src": c})
 	else:
 		var crit := Arsenal.crit(c); c.cool = 1.05 / haste; play("launch"); c.push -= c.aim * 40; var tg: Vector2 = lock(c) if c.bot or hud.auto else hud.world_mouse(); var far := clampf(tg.distance_to(m), 60, 340) if tg != Vector2.ZERO else 260.0
-		bullets.append({"p": m, "v": c.aim * 400, "l": far, "d": 120.0 * k * crit, "by": c, "k": "rocket", "o": c.position, "crit": crit})
+		bullets.append({"p": m, "v": c.aim * 400, "l": far, "d": 105.0 * k * crit, "by": c, "k": "rocket", "o": c.position, "crit": crit})
 	Signature.fired(self, c, m, last, was)
 	if c == me: shake(2.0 if Arsenal.base(c.gun) == "shotgun" else 3.0)
 	if c.ammo <= 0: start_reload(c)

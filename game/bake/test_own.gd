@@ -46,10 +46,10 @@ func _process(_d) -> bool:
 	c = go("boulder"); for i in 3: shoot(c)
 	fly(1.5); t("into nothing", Signature.small.is_empty() and m.bullets.is_empty())
 	# Slow Sunday
-	for q in [["slow_sunday", -1, 2.4], ["slow_sunday", 1, 3.6], ["harpoon", -1, 0.0]]:
+	for q in [["slow_sunday", -1, Signature.DOZE], ["slow_sunday", 1, Signature.DOZE * 1.5], ["harpoon", -1, 0.0]]:
 		c = go("sonjimon", q[0], q[1], 0); r = rat(Vector2(930, 520)); shoot(c); var top := 0.0; for i in 50: fly(0.02); top = maxf(top, r.nap)
 		t("sleep %s: %.1f" % [str(q), top], near(top, q[2]) and m.dist(r.position, c.position) < 60)
-	c = go("sonjimon"); r = rat(Vector2(930, 520), "runner", 5); var side: Array = [rat(Vector2(955, 535)), rat(Vector2(950, 500)), rat(Vector2(965, 545)), rat(Vector2(940, 545), "brute")]; shoot(c); fly(0.4); t("two beside a dead one doze", side.filter(func(a): return a.nap > 0).size() == 2 and side[3].nap <= 0)
+	c = go("sonjimon"); r = rat(Vector2(930, 520), "runner", 5); var side: Array = [rat(Vector2(955, 535)), rat(Vector2(950, 500)), rat(Vector2(965, 545)), rat(Vector2(940, 545), "brute")]; shoot(c); fly(0.4); t("small ones beside a dead one doze", side.filter(func(a): return a.nap > 0).size() == 3 and side[3].nap <= 0); var d0: float = side[0].hp; m.hurt_rat(side[0], 10, null); t("sleepers take more", near(d0 - side[0].hp, 10 * Signature.DREAM))
 	c = go("sonjimon"); r = rat(Vector2(880, 520)); r.nap = 5; r.stun = 5; var up := rat(Vector2(960, 520)); t("aims at the one awake", m.lock(c).x > 950); shoot(c); fly(0.3); t("hook flies over a sleeper", r.hp == 1e5 and up.hp < 1e5); up.nap = 5; up.stun = 5; Gear.hooks.clear(); x = r.hp + up.hp; shoot(c); fly(0.3); t("only sleepers left", r.hp + up.hp < x)
 	Story.pretend(3, 5); m.sim_with = PackedStringArray(["cold_case"]); m.give(); t("test link brings its cat", Save.pair(false)[0] == "vesper" and Save.gun("vesper") == "cold_case"); m.sim_with = PackedStringArray([])
 	c = go("sonjimon"); r = rat(Vector2(930, 520), "brute"); shoot(c); fly(1.0); t("brutes stay awake", r.nap <= 0); c = go("sonjimon"); r = rat(Vector2(930, 520)); shoot(c); fly(0.12); r.dead = true; m.rats.erase(r); r.free(); fly(0.6); t("rat gone on the rope", Gear.hooks.is_empty())
@@ -57,13 +57,13 @@ func _process(_d) -> bool:
 	for q in [["smg", 0.0], ["night_shift", 1.0]]:
 		c = go("ash", q[0]); var shots := 0; for i in 240: c.cool -= 1 / 60.0; c.ammo = 20; var a := c.ammo; m.fire(c); shots += a - c.ammo; Signature.step(m, 1 / 60.0); if i == 119: shots = 0
 		if q[1] == 0.0: x = shots
-		else: t("40%% faster when hot: %.0f to %d" % [x, shots], shots > x * 1.33 and shots < x * 1.45); t("hot", Signature.of(m, c).heat == 1.0)
+		else: t("50%% faster when hot: %.0f to %d" % [x, shots], shots > x * 1.4 and shots < x * 1.56); t("hot", Signature.of(m, c).heat == 1.0)
 	for i in 20: c.cool -= 0.02; Signature.step(m, 0.02)
 	t("cold after letting go", Signature.of(m, c).heat < 0.05); Signature.of(m, c).heat = 1.0; c.cool = 0.05; c.reload = 1.0; for i in 13: Signature.step(m, 0.02)
 	t("cold after reloading", Signature.of(m, c).heat < 0.01)
 	# House Call
 	c = go("sable"); var p: Actor = m.cats[1]; p.position = Vector2(60, 60); p.hp = 20; p.shield = 0; r = rat(Vector2(860, 510)); rat(Vector2(865, 525)); for i in 200: c.ammo = 40; shoot(c); Signature.step(m, 0.02)
-	x = p.hp - 20; t("heals from afar, capped: %.1f in 4 s" % x, x > 7.5 and x < 10.5); p.hp = p.max_hp; p.shield = 0; c.hp = c.max_hp; for i in 600: c.ammo = 40; shoot(c); Signature.step(m, 0.02)
+	x = p.hp - 20; t("heals from afar, capped: %.1f in 4 s" % x, x > Signature.CARE * 4 - 1 and x < Signature.CARE * 5 + 1); p.hp = p.max_hp; p.shield = 0; c.hp = c.max_hp; for i in 600: c.ammo = 40; shoot(c); Signature.step(m, 0.02)
 	t("nobody hurt: a thin shield", near(p.shield, 15) and p.hp == p.max_hp); Signature.step(m, 1.0); shoot(c); t("nothing wasted", Signature.of(m, c).bank == Signature.CARE); c.hp = 30; shoot(c); t("then herself", c.hp > 30); p.down = true; p.hp = 0; c.hp = c.max_hp; shoot(c); t("a fallen partner is not healed", p.hp == 0)
 	m.cats.erase(p); c.hp = 30; shoot(c); t("alone", c.hp > 30); c.hp = c.max_hp; shoot(c); t("alone and healthy", c.hp == c.max_hp); m.cats.append(p)
 	c = go("sable"); p = m.cats[1]; p.hp = 20; m.rats.clear(); shoot(c); t("a miss heals nobody", p.hp == 20)

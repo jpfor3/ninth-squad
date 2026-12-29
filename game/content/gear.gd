@@ -53,7 +53,7 @@ static func swap(g, c: Actor) -> void:
 	g.play("pick", -2); g.say(c.position + Vector2(0, -58), g.core.capitalize() + " core", Arsenal.TINT[g.core], 15)
 # ---------------------------------------------------------------- harpoon
 static func shoot(g, c: Actor, m: Vector2, k: float) -> void:
-	if hooks.size() < 8: hooks.append({"p": m, "v": c.aim * 860, "l": 262.0, "by": c, "d": 80.0 * k, "r": null, "n": 0.0, "do": "fly", "over": Signature.over(g, c)})
+	if hooks.size() < 8: hooks.append({"p": m, "v": c.aim * 860, "l": 262.0, "by": c, "d": 105.0 * k, "r": null, "n": 0.0, "do": "fly", "over": Signature.over(g, c)})
 static func heavy(r: Actor) -> bool: return r is Boss or r.elite or r.kind == "brute"
 static func step(g, dt: float) -> void:
 	for q in echoes.duplicate():

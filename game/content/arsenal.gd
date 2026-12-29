@@ -1,22 +1,24 @@
 class_name Arsenal
-const GUNS := {"shotgun": {"name": "Shotgun", "dps": 113.0, "mag": 8, "reload": 1.25, "reach": 175.0, "keep": 78.0, "icon": "gun_shotgun", "text": "Close range, heavy push.", "art": "rook_gun"},
-	"launcher": {"name": "Rocket launcher", "dps": 81.0, "mag": 4, "reload": 1.7, "reach": 340.0, "keep": 125.0, "icon": "gun_launcher", "text": "Area damage, ignores shields.", "art": "boulder_gun"},
-	"pistols": {"name": "Twin pistols", "dps": 99.0, "mag": 16, "reload": 0.9, "reach": 230.0, "keep": 95.0, "icon": "gun_pistols", "text": "Fast, and one shot in four hits twice as hard.", "art": "hand_pistols"},
-	"smg": {"name": "Submachine gun", "dps": 103.0, "mag": 36, "reload": 1.3, "reach": 205.0, "keep": 90.0, "icon": "gun_smg", "text": "A long stream of bullets.", "art": "hand_smg"},
-	"nailer": {"name": "Nailer", "dps": 89.0, "mag": 14, "reload": 1.2, "reach": 235.0, "keep": 95.0, "icon": "gun_nailer", "text": "Nails pin rats to the street.", "art": "hand_nailer"},
-	"sprayer": {"name": "Sprayer", "dps": 91.0, "mag": 45, "reload": 1.4, "reach": 115.0, "keep": 62.0, "icon": "gun_sprayer", "text": "Short acid cone that keeps burning.", "art": "hand_sprayer"},
-	"railgun": {"name": "Railgun", "dps": 84.0, "mag": 5, "reload": 1.5, "reach": 380.0, "keep": 135.0, "icon": "gun_railgun", "text": "One beam through everything in its line.", "art": "hand_railgun"},
-	"harpoon": {"name": "Harpoon", "dps": 82.0, "mag": 3, "reload": 1.4, "reach": 250.0, "keep": 100.0, "icon": "gun_harpoon", "text": "Pulls small rats to you, big ones pull you.", "art": "hand_harpoon"},
-	"siren": {"name": "Siren", "dps": 70.0, "mag": 9, "reload": 1.3, "reach": 150.0, "keep": 80.0, "icon": "gun_siren", "text": "Hits all in front, stops bullets and shields.", "art": "hand_siren"},
-	"last_word": {"name": "Last Word", "dps": 113.0, "mag": 8, "reload": 1.25, "reach": 175.0, "keep": 78.0, "icon": "gun_last_word", "text": "The last shell hits twice as wide.", "art": "hand_last_word", "own": "rook", "base": "shotgun"},
-	"eleven_days": {"name": "Eleven Days", "dps": 81.0, "mag": 4, "reload": 1.7, "reach": 340.0, "keep": 125.0, "icon": "gun_eleven_days", "text": "Every third rocket splits into three.", "art": "hand_eleven_days", "own": "boulder", "base": "launcher"},
-	"slow_sunday": {"name": "Slow Sunday", "dps": 82.0, "mag": 3, "reload": 1.4, "reach": 250.0, "keep": 100.0, "icon": "gun_slow_sunday", "text": "Hooked rats and those beside them fall asleep.", "art": "hand_slow_sunday", "own": "sonjimon", "base": "harpoon"},
-	"night_shift": {"name": "Night Shift", "dps": 103.0, "mag": 36, "reload": 1.3, "reach": 205.0, "keep": 90.0, "icon": "gun_night_shift", "text": "Fires faster the longer you hold.", "art": "hand_night_shift", "own": "ash", "base": "smg"},
-	"house_call": {"name": "House Call", "dps": 91.0, "mag": 45, "reload": 1.4, "reach": 115.0, "keep": 62.0, "icon": "gun_house_call", "text": "Hits heal her partner.", "art": "hand_house_call", "own": "sable", "base": "sprayer"},
-	"number_nine": {"name": "Number Nine", "dps": 99.0, "mag": 16, "reload": 0.9, "reach": 230.0, "keep": 95.0, "icon": "gun_number_nine", "text": "Every ninth shot explodes.", "art": "hand_number_nine", "own": "flint", "base": "pistols"},
-	"cold_case": {"name": "Cold Case", "dps": 84.0, "mag": 5, "reload": 1.5, "reach": 380.0, "keep": 135.0, "icon": "gun_cold_case", "text": "A kill gives the round back.", "art": "hand_cold_case", "own": "vesper", "base": "railgun"}}
+const GUNS := {"shotgun": {"name": "Shotgun", "dps": 144.0, "mag": 8, "reload": 1.25, "reach": 175.0, "keep": 78.0, "icon": "gun_shotgun", "text": "Close range, heavy push.", "art": "rook_gun"},
+	"launcher": {"name": "Rocket launcher", "dps": 71.0, "mag": 4, "reload": 1.7, "reach": 340.0, "keep": 125.0, "icon": "gun_launcher", "text": "Area damage, ignores shields.", "art": "boulder_gun"},
+	"pistols": {"name": "Twin pistols", "dps": 128.0, "mag": 16, "reload": 0.9, "reach": 230.0, "keep": 95.0, "icon": "gun_pistols", "text": "Fast, and one shot in four hits twice as hard.", "art": "hand_pistols"},
+	"smg": {"name": "Submachine gun", "dps": 125.0, "mag": 36, "reload": 1.3, "reach": 205.0, "keep": 90.0, "icon": "gun_smg", "text": "A long stream of bullets.", "art": "hand_smg"},
+	"nailer": {"name": "Nailer", "dps": 116.0, "mag": 14, "reload": 1.2, "reach": 235.0, "keep": 95.0, "icon": "gun_nailer", "text": "Nails pin rats to the street.", "art": "hand_nailer"},
+	"sprayer": {"name": "Sprayer", "dps": 81.0, "mag": 45, "reload": 1.4, "reach": 115.0, "keep": 62.0, "icon": "gun_sprayer", "text": "Short acid cone that keeps burning.", "art": "hand_sprayer"},
+	"railgun": {"name": "Railgun", "dps": 60.0, "mag": 5, "reload": 1.5, "reach": 380.0, "keep": 135.0, "icon": "gun_railgun", "text": "One beam through everything in its line.", "art": "hand_railgun"},
+	"harpoon": {"name": "Harpoon", "dps": 108.0, "mag": 3, "reload": 1.4, "reach": 250.0, "keep": 100.0, "icon": "gun_harpoon", "text": "Pulls small rats to you, big ones pull you.", "art": "hand_harpoon"},
+	"siren": {"name": "Siren", "dps": 63.0, "mag": 9, "reload": 1.3, "reach": 150.0, "keep": 80.0, "icon": "gun_siren", "text": "Hits all in front, stops bullets and shields.", "art": "hand_siren"},
+	"last_word": {"name": "Last Word", "dps": 162.0, "mag": 8, "reload": 1.25, "reach": 175.0, "keep": 78.0, "icon": "gun_last_word", "text": "The last shell hits twice as wide.", "art": "hand_last_word", "own": "rook", "base": "shotgun"},
+	"eleven_days": {"name": "Eleven Days", "dps": 78.0, "mag": 4, "reload": 1.7, "reach": 340.0, "keep": 125.0, "icon": "gun_eleven_days", "text": "Every third rocket splits into three.", "art": "hand_eleven_days", "own": "boulder", "base": "launcher"},
+	"slow_sunday": {"name": "Slow Sunday", "dps": 108.0, "mag": 3, "reload": 1.4, "reach": 250.0, "keep": 100.0, "icon": "gun_slow_sunday", "text": "Rats fall asleep and take more damage.", "art": "hand_slow_sunday", "own": "sonjimon", "base": "harpoon"},
+	"night_shift": {"name": "Night Shift", "dps": 140.0, "mag": 36, "reload": 1.3, "reach": 205.0, "keep": 90.0, "icon": "gun_night_shift", "text": "Fires faster the longer you hold.", "art": "hand_night_shift", "own": "ash", "base": "smg"},
+	"house_call": {"name": "House Call", "dps": 81.0, "mag": 45, "reload": 1.4, "reach": 115.0, "keep": 62.0, "icon": "gun_house_call", "text": "Hits heal whoever is hurt more.", "art": "hand_house_call", "own": "sable", "base": "sprayer"},
+	"number_nine": {"name": "Number Nine", "dps": 142.0, "mag": 16, "reload": 0.9, "reach": 230.0, "keep": 95.0, "icon": "gun_number_nine", "text": "Every ninth shot explodes.", "art": "hand_number_nine", "own": "flint", "base": "pistols"},
+	"cold_case": {"name": "Cold Case", "dps": 66.0, "mag": 5, "reload": 1.5, "reach": 380.0, "keep": 135.0, "icon": "gun_cold_case", "text": "A kill gives the round back.", "art": "hand_cold_case", "own": "vesper", "base": "railgun"}}
 ## what a gun is underneath: "last_word" is a "shotgun"
 static func base(k: String) -> String: return GUNS[k].get("base", k)
+## these hit several rats at once
+static func wide(k: String) -> bool: return base(k) in ["launcher", "sprayer", "railgun", "siren"]
 ## the gun a cat may really hold: an own gun only for its owner, once earned, and never in the Night Order
 static func fit(h: String, k: String) -> String:
 	if GUNS.has(k) and (not GUNS[k].has("own") or (GUNS[k].own == h and h in Save.d.own and not Watch.lent)): return k
@@ -69,9 +71,9 @@ static func fire(g, c: Actor, m: Vector2, k: float, haste: float) -> bool:
 	match base(c.gun):
 		"pistols":
 			c.cool = 0.14 / haste; g.play("shoot", -3); c.kick = 3; var side := c.aim.orthogonal() * (3.0 if c.ammo % 2 else -3.0)
-			pellet(g, c, m + side, 0.03, 700, 15.5 * k * (2.0 if randf() < 0.25 else 1.0))
-		"smg": c.cool = 0.075 / haste; g.play("shoot", -6, 0.07); c.kick = 2; pellet(g, c, m, 0.09, 660, 11.5 * k)
-		"nailer": c.cool = 0.19 / haste; g.play("set", -5); c.kick = 3; pellet(g, c, m, 0.02, 600, 24.5 * k)["pin"] = true
+			pellet(g, c, m + side, 0.03, 700, 20.0 * k * (2.0 if randf() < 0.25 else 1.0))
+		"smg": c.cool = 0.075 / haste; g.play("shoot", -6, 0.07); c.kick = 2; pellet(g, c, m, 0.09, 660, 14.0 * k)
+		"nailer": c.cool = 0.19 / haste; g.play("set", -5); c.kick = 3; pellet(g, c, m, 0.02, 600, 32.0 * k)["pin"] = true
 		"railgun": Signature.back(g, c, rail(g, c, m, k)); c.cool = 0.8 / haste; g.play("launch", -1); c.push -= c.aim * 45
 		"sprayer": Signature.care(g, c, acid(g, c, m, k)); c.cool = 0.07 / haste; g.play("swing", -12, 0.16); c.kick = 1
 		"harpoon": Gear.shoot(g, c, m, k); c.cool = 0.9 / haste; g.play("launch", -5, 0.05); c.push -= c.aim * 20
@@ -89,7 +91,7 @@ static func rail(g, c: Actor, m: Vector2, k: float) -> bool:      # did it kill
 		var big: bool = r is Boss; var at: Vector2 = r.position + Vector2(0, -40 if big else -12); var s: Vector2 = Geometry2D.get_closest_point_to_segment(at, m, q)
 		if s.distance_to(at) > (32.0 if big else r.radius + 7.0): continue
 		if g.core: Elements.apply(g, r, g.core, c, 1.0)
-		var cr := crit(c); g.hurt_rat(r, 92.0 * k * cr, c, c.aim, 130); if r.dead: got = true; night(c, cr)
+		var cr := crit(c); g.hurt_rat(r, 66.0 * k * cr, c, c.aim, 130); if r.dead: got = true; night(c, cr)
 	charge(g, m + Vector2(0, 14), q + Vector2(0, 14)); return got
 ## a wave of sound: everything in the cone, no matter what it hides behind
 static func howl(g, c: Actor, m: Vector2, k: float) -> void:
@@ -99,7 +101,7 @@ static func howl(g, c: Actor, m: Vector2, k: float) -> void:
 		if d.length() - w > 150 or (d.length() > w + 10 and absf(c.aim.angle_to(d)) > 0.55 + w / d.length()): continue
 		if g.in_wall(m + d * 0.5 + Vector2(0, 14)): continue
 		if g.core: Elements.apply(g, r, g.core, c, 0.4 * (1 + c.st.get("build", 0.0)))
-		var cr := crit(c); g.hurt_rat(r, 38.0 * k * cr * (1.0 if d.length() < 90 else 0.75), c, d.normalized(), 230); if r.dead: night(c, cr)
+		var cr := crit(c); g.hurt_rat(r, 34.0 * k * cr * (1.0 if d.length() < 90 else 0.75), c, d.normalized(), 230); if r.dead: night(c, cr)
 	g.bullets = g.bullets.filter(func(b): return b.k != "rat" or b.p.distance_to(m) > 150 or absf(c.aim.angle_to(b.p - m)) > 0.6)
 	charge(g, m + Vector2(0, 14), m + c.aim * 130 + Vector2(0, 14))
 static func acid(g, c: Actor, m: Vector2, k: float) -> int:      # how many it hit
@@ -111,7 +113,7 @@ static func acid(g, c: Actor, m: Vector2, k: float) -> int:      # how many it h
 		if g.in_wall(m + d * 0.5 + Vector2(0, 14)): continue
 		var front: bool = r.kind == "shield" and r.stun <= 0 and -c.aim.dot(r.aim) > 0.3
 		if g.core and randf() < 0.3: Elements.apply(g, r, g.core, c, 0.34 * (1 + c.st.get("build", 0.0)))
-		hits += 1; wound(r, 2.5, (9.0 if front else 22.0) * k, c, false); var cr := crit(c); g.hurt_rat(r, (3.0 if front else 7.0) * k * cr, c, c.aim, 5); if r.dead: night(c, cr)
+		hits += 1; wound(r, 2.5, (8.0 if front else 19.0) * k, c, false); var cr := crit(c); g.hurt_rat(r, (3.0 if front else 7.0) * k * cr, c, c.aim, 5); if r.dead: night(c, cr)
 	charge(g, m + Vector2(0, 14), m + c.aim * 100 + Vector2(0, 14)); return hits
 ## damage over time; a new wound renews the old one
 static func wound(r: Actor, t: float, dps: float, by: Actor, trap: bool) -> void:

@@ -3,15 +3,17 @@ class_name Signature
 ## Who may hold one is decided in Arsenal.fit(). What a trick remembers lives in mem and is forgotten with every wave, run and change of gun.
 const COL := {"last_word": Color("ffb35a"), "eleven_days": Color("ff8a5a"), "slow_sunday": Color("cdf3ff"), "night_shift": Color("ff7a3c"), "house_call": Color("a8ec84"), "number_nine": Color("ffe04a"), "cold_case": Color("7ff5e6")}
 const THROW := 440.0       # Last Word: push of the last shell
+const HARD := 2.0          # and how much harder its pellets hit
 const SPLIT := 3           # Eleven Days: every third rocket
-const SMALL := 0.24        # damage of a small rocket, as a share of the big one
-const DOZE := 2.4          # Slow Sunday: seconds of sleep
-const BESIDE := 60.0      # and how close the next ones have to be
-const HEAT := 0.4          # Night Shift: this much faster at the most
+const SMALL := 0.4        # damage of a small rocket, as a share of the big one
+const DOZE := 3.0          # Slow Sunday: seconds of sleep
+const DREAM := 1.5         # and how much harder everything hits them until they wake
+const BESIDE := 80.0      # and how close the next ones have to be
+const HEAT := 0.5          # Night Shift: this much faster at the most
 const WARM := 1.5          # seconds until then
-const CARE := 2.0          # House Call: health per second at the most
+const CARE := 3.0          # House Call: health per second at the most
 const NINE := 9            # Number Nine
-const BLAST := 8.5
+const BLAST := 13.0
 static var mem := {}
 static var small: Array[Dictionary] = []     # rockets of the split, on their way down
 static var rings: Array[Dictionary] = []
@@ -44,11 +46,11 @@ static func fired(g, c: Actor, m: Vector2, final: bool, was: float) -> void:
 			if q.get("quick", false): c.cool *= 0.85; q.quick = false
 ## Last Word: twice as many pellets over twice the width, and every rat it hits flies back
 static func shell(g, c: Actor, m: Vector2) -> void:
-	var seen := {}; var all: Array = g.bullets.slice(-8); var d: float = 11.0 * g.power(c)      # Empty Chamber only triples the normal pellets
+	var seen := {}; var all: Array = g.bullets.slice(-8); var d: float = 14.0 * g.power(c)      # Empty Chamber only triples the normal pellets
 	for i in 8: var b := {"p": m, "l": 165.0, "d": d, "by": c, "k": "pellet", "o": c.position}; g.bullets.append(b); all.append(b)
 	for i in 16:
 		var b: Dictionary = all[i]; var at: float = i * 2 if i < 8 else (i - 8) * 2 + 1      # normal and extra pellets take turns
-		b.v = c.aim.rotated((at - 7.5) * 0.068 + randf_range(-0.03, 0.03)) * randf_range(560, 640); b["sig"] = "throw"; b["seen"] = seen
+		b.v = c.aim.rotated((at - 7.5) * 0.068 + randf_range(-0.03, 0.03)) * randf_range(560, 640); b["sig"] = "throw"; b["seen"] = seen; b.d *= HARD
 	g.parts.append({"p": m + c.aim * 26, "v": Vector2.ZERO, "t": 0.0, "l": 0.14, "n": "muzzle", "k": 2.8}); g.play("boom", -9); tell(g, c, "Last word"); c.push -= c.aim * 40
 ## a marked bullet touches a rat
 static func touch(b: Dictionary, r: Actor) -> void:
@@ -63,6 +65,7 @@ static func land(g, b: Dictionary) -> void:
 ## what these guns blow up themselves never counts as a shot, so nothing sets itself off again
 static func burst(g, p: Vector2, r: float, d: float, by: Actor, el: float, crit: float) -> void:
 	var k: int = g.kills; g.boom(p, r, d, by)
+	for a in g.rats: if not a is Boss and g.dist(a.position, p) < r + a.radius: a.push = (a.position - by.position).normalized() * a.push.length()      # away from the cat, never into its arms
 	if g.core: for a in g.rats.duplicate(): if g.dist(a.position, p) < r: Elements.apply(g, a, g.core, by, el)
 	if g.kills > k: Arsenal.night(by, crit)
 ## Eleven Days: three small rockets, first to rats the big one did not reach, the others close around it
@@ -76,13 +79,14 @@ static func split(g, p: Vector2, b: Dictionary) -> void:
 	for q in to: small.append({"a": from, "b": q, "t": 0.0, "l": randf_range(0.36, 0.48), "d": b.d * SMALL, "by": b.by, "crit": b.get("crit", 1.0)})
 ## Slow Sunday: a small rat falls asleep. Elites, brutes and bosses never do
 static func doze(c: Actor, r: Actor) -> void:
-	r.nap = maxf(r.nap, DOZE * (1.5 if Skill.on(c, "sleep") else 1.0)); r.stun = maxf(r.stun, r.nap); r.t = maxf(r.t, r.nap + 0.5); r.vel = Vector2.ZERO; ring(r.position, 26, COL.slow_sunday)
-## the hook lands: the two nearest small rats beside it nod off, also when the hooked one dies
+	r.nap = maxf(r.nap, DOZE * (1.5 if Skill.on(c, "sleep") else 1.0)); r.stun = maxf(r.stun, r.nap); r.t = maxf(r.t, r.nap + 0.5); r.vel = Vector2.ZERO; r.set_meta("sunday", 1); ring(r.position, 26, COL.slow_sunday)
+static func dream(r: Actor) -> float: return DREAM if r.nap > 0 and r.has_meta("sunday") else 1.0
+## the hook lands: the four nearest small rats beside it nod off, also when the hooked one dies
 static func lull(g, c: Actor, got: Actor) -> void:
 	if not has(c, "slow_sunday"): return
 	var by: Array = g.rats.filter(func(r): return r != got and not r.dead and not Gear.heavy(r) and r.nap <= 0 and g.dist(r.position, got.position) < BESIDE)
 	by.sort_custom(func(a, b): return g.dist(a.position, got.position) < g.dist(b.position, got.position))
-	for r in by.slice(0, 2): doze(c, r)
+	for r in by.slice(0, 4): doze(c, r)
 ## auto aim leaves sleepers for last
 static func later(c: Actor, r: Actor) -> float: return 400.0 if r.nap > 0.3 and has(c, "slow_sunday") else 0.0
 ## her hook flies over sleepers while somebody in reach is awake
@@ -93,9 +97,8 @@ static func let_go(h: Dictionary) -> void: if has(h.by, "slow_sunday") and Gear.
 static func care(g, c: Actor, hits: int) -> void:
 	if hits < 1 or not has(c, "house_call"): return
 	var q := of(g, c); var a: Actor = null; var low := 1.0
-	for o in g.cats: if o != c and not o.down and o.hp / o.max_hp < low: low = o.hp / o.max_hp; a = o
-	if a == null and c.hp < c.max_hp: a = c
-	var n: float = minf(q.bank, 0.25 * hits); var k := 2.0 if Skill.on(c, "doctor") else 1.0; var guard := a == null
+	for o in g.cats: if not o.down and o.hp / o.max_hp < low: low = o.hp / o.max_hp; a = o
+	var n: float = minf(q.bank, 0.35 * hits); var k := 2.0 if Skill.on(c, "doctor") else 1.0; var guard := a == null
 	if guard:
 		var most := 30.0 if Skill.on(c, "over") else 15.0
 		for o in g.cats: if o != c and not o.down and o.shield < most: a = o; most = o.shield

@@ -246,7 +246,7 @@ static func choices(h, a: Vector2, tall: float) -> void:
 			var u: Dictionary = Arsenal.GUNS[k]; h.label(h, Vector2(tx, mid - 2), u.name, 15); var sx := 0.0
 			if u.has("own"): var s: String = Save.HEROES[u.own].name + "'s own."; h.label(h, Vector2(tx, mid + 12), s, 13, AMB, 0, false, h.semi); sx = Kit.wide(h, s, 13, h.semi) + 5
 			h.label(h, Vector2(tx + sx, mid + 12), u.text, 13, SOFT, 0, false, h.semi)
-			h.label(h, Vector2(r.position.x + 164, mid - 3), "Damage", 13, SOFT, 0, false, h.semi); h.label(h, Vector2(r.position.x + 233, mid - 3), str(int(u.dps)), 14, BONE, 2); h.label(h, Vector2(r.position.x + 250, mid - 3), "Reach", 13, SOFT, 0, false, h.semi); h.bar(Vector2(r.position.x + 288, mid - 11), 44, 5, u.reach / 380.0, RIFT)
+			h.label(h, Vector2(r.position.x + 164, mid - 3), "Each rat" if Arsenal.wide(k) else "Damage", 13, SOFT, 0, false, h.semi); h.label(h, Vector2(r.position.x + 236, mid - 3), str(int(u.dps)), 14, BONE, 2); h.label(h, Vector2(r.position.x + 250, mid - 3), "Reach", 13, SOFT, 0, false, h.semi); h.bar(Vector2(r.position.x + 288, mid - 11), 44, 5, u.reach / 380.0, RIFT)
 		elif list == "collar":
 			h.label(h, Vector2(tx, mid - 2), Gear.COLLARS[k].name, 15); h.label(h, Vector2(tx, mid + 12), Gear.COLLARS[k].text, 13 if Kit.wide(h, Gear.COLLARS[k].text, 13, h.semi) < 292 else 12, SOFT, 0, false, h.semi); var by = d.collar.find_key(k)
 			if by: h.label(h, Vector2(r.end.x - 10, mid - 3), "Worn, tap to take off" if by == who else "On " + Save.HEROES[by].name, 13, AMB if by == who else SOFT, 2, false, h.semi)
