@@ -28,7 +28,7 @@ static func held() -> String: return "%s paused the fight" % ("You have" if Team
 static func calm(h) -> void:
 	if Team.hold: note(h, "%s is letting a friend in. The clock waits." % Team.name_of(0), 60, Kit.AMB)
 	elif Team.line: note(h, Team.line.s, 60)
-static func leave(h, p: Vector2) -> void: Kit.act(h, Rect2(p, Vector2(76, 32)), "leave", "Really?" if h.ask > 0 else "End run" if Team.mine == 0 else "Leave", h.sure, "line" if h.ask > 0 else "steel", 14, true, 6)
+static func leave(h, p: Vector2) -> void: Kit.act(h, Rect2(p, Vector2(76, 32)), "leave", ("For all?" if Team.mine == 0 else "Really?") if h.ask > 0 else "End run" if Team.mine == 0 else "Leave", h.sure, "line" if h.ask > 0 else "steel", 14, true, 6)
 static func quiet(h) -> void:
 	if Team.hold and not h.g.paused: note(h, held(), 150, Kit.AMB)
 	elif Team.line: note(h, Team.line.s, 150)

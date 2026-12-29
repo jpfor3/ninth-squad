@@ -67,7 +67,9 @@ static func find(g, it: Dictionary, p: Vector2) -> void:
 		bag.append(q); if here: g.hud.feed(Save.name_of(q), Save.RAR[q.rar][0], "gear_%s_%s" % [q.set, q.slot]); g.play("pick")
 	g.bag = Breaks.bags[Team.mine].duplicate(true)
 # ---------------------------------------------------------------- the share
-static func start(_g) -> void: run = "%x" % Team.seed0; last = {}
+## whoever comes back into their own seat goes on with the same share; in a new seat a new one begins, with its own number, so that nothing is taken off twice
+static func start(_g) -> void:
+	var h: Dictionary = Team.seats[Team.mine].get("had", {}); run = "%x" % Team.seed0 + ("-%x" % hash(h) if h else ""); last = {}
 static func share(g) -> Dictionary:
 	var h: Dictionary = Team.seats[Team.mine].get("had", {}); var before: Dictionary = h.get("mats", {}); var m := {}; for k in g.pouch: m[k] = maxi(0, int((g.pouch[k] - before.get(k, 0)) / Team.more()))      # more cats meet more rats, so everyone still gets what a run brings
 	var n: int = g.cleared - h.get("cleared", 0); var w := Breaks.done; var xp: int = (n + g.xp_more) * 10 + (w / 5 - (w - n) / 5) * 30

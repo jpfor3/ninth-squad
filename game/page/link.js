@@ -89,8 +89,10 @@ function hear(l,b){l.heard=now();const k=b[0],s=guestSlot(l);
 const guestSlot=l=>l.guest?0:l.slot;
 const roll=()=>{who[0]=me;const b=[WHO];for(const s in who)b.push(+s,who[s]);for(const s in up)post(up[s],Uint8Array.from(b))};
 function stand(l,s){l.up=true;clearTimeout(l.end);up[s]=l;wait=wait.filter(x=>x!==l);tell(s,1);if(l.guest)role='guest';else role='host';st.view='up';st.why='';shown=null;draw();if(document.hidden)leave()}
+// Closing one connection holds up the data of all others in Chrome for up to three seconds. So it rests until nobody else is on the line
+let rest=[];const tidy=()=>{if(Object.keys(up).length&&rest.length<12)return;for(const p of rest)try{p.close()}catch(e){}rest=[]};
 function gone(l){if(l.dead)return;l.dead=true;clearTimeout(l.end);l.ch.onclose=l.ch.onmessage=l.ch.onopen=l.pc.onconnectionstatechange=null;const s=guestSlot(l);
- post(l,Uint8Array.of(BYE));setTimeout(()=>{try{l.pc.close()}catch(e){}},l.up?150:0);wait=wait.filter(x=>x!==l);if(up[s]===l){delete up[s];if(l.guest)who={};else{delete who[s];roll()}tell(s,2)}}
+ post(l,Uint8Array.of(BYE));rest.push(l.pc);setTimeout(tidy,150);wait=wait.filter(x=>x!==l);if(up[s]===l){delete up[s];if(l.guest)who={};else{delete who[s];roll()}tell(s,2)}}
 // once a second a sign of life. If this page itself was held up, nobody else is blamed for the pause
 function beat(){if(tick)return;last=now();tick=setInterval(()=>{const t=now(),pause=t-last;last=t;const all=Object.values(up);if(!all.length&&!wait.length){clearInterval(tick);tick=0;return}
  const p=new Uint8Array(9);p[0]=PING;new DataView(p.buffer).setFloat64(1,t);

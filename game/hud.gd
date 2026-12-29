@@ -402,7 +402,7 @@ func arrows() -> void:
 	for q in list:
 		var p: Vector2 = t * (q[0] + Vector2(0, -12)); if full().grow(-4).has_point(p) or n > 6: continue
 		n += 1; var c := size / 2; var d := (p - c).normalized(); var k := minf((size.x / 2 - 22) / maxf(absf(d.x), 0.001), (size.y / 2 - 60) / maxf(absf(d.y), 0.001)); var a := aside(c + d * k, 12); var s := d.orthogonal() * 5; var face: bool = q.size() > 2
-		if face and absf(a.x - c.x) < 125 and a.y < 80: a.y = 80
+		if face and absf(a.x - c.x) < 165 and a.y < 100: a.y = 100      # under the banner
 		if feeds and a.x > size.x - 158 and a.y < 56 + feeds.size() * 24: a.x = size.x - 158      # beside the finds, not on them
 		if Team.on and a.x < 166 and a.y < 70 + (g.cats.size() - 1) * 25: a.x = 166      # and beside the friends' panels
 		if drawn.any(func(v): return v.distance_to(a) < (28 if face else 18)): continue
