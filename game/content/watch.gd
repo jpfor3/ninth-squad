@@ -206,7 +206,7 @@ static func draw(h, o: Vector2, tall: float) -> void:
 ## two cats side by side with what they carry
 static func pair(h, a: Vector2, more: float, cs: Array, tags: Array) -> void:
 	for i in cs.size():
-		var r := Rect2(a + Vector2(16 + i * 190, 44), Vector2(182, 132 + more)); Kit.well(h, r); Art.part(h, "art_" + cs[i], r.get_center() + Vector2(0, -2), 0.66, Color.WHITE, true); h.label(h, a + Vector2(20 + i * 190, 196 + more), Save.HEROES[cs[i]].name, 18, BONE, 0, false, h.stencil); h.label(h, a + Vector2(196 + i * 190, 196 + more), tags[i], 13, AMB if i == 0 else RIFT, 2)
+		var r := Rect2(a + Vector2(16 + i * 190, 44), Vector2(182, 132 + more)); Kit.well(h, r); Wear.portrait(h, cs[i], r.get_center() + Vector2(0, -2), 0.66); h.label(h, a + Vector2(20 + i * 190, 196 + more), Save.HEROES[cs[i]].name, 18, BONE, 0, false, h.stencil); h.label(h, a + Vector2(196 + i * 190, 196 + more), tags[i], 13, AMB if i == 0 else RIFT, 2)
 static func chips(h, a: Vector2, y: float, l: Array) -> void:
 	for i in l.size():
 		var r := Rect2(a + Vector2(16 + (i % 2) * 190, y + (i / 2) * 46), Vector2(182, 42)); Kit.well(h, r); Art.part(h, l[i][0], r.position + Vector2(23, 21), 0.5, Color.WHITE, true); h.label(h, r.position + Vector2(46, 18), l[i][1], 14); h.label(h, r.position + Vector2(46, 33), l[i][2], 13, SOFT, 0, false, h.semi)

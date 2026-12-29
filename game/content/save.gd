@@ -33,7 +33,7 @@ static var d := {}
 static var mute := false      # simulations never write
 static func fresh() -> Dictionary:
 	return {"done": {}, "heroes": ["rook"], "guns": ["shotgun"], "traps": ["snap"], "els": [], "slots": [], "spells": false, "bag": 0, "hard": false, "xp": {}, "eq": {}, "gun": {}, "trap": "snap", "core": "", "spell": "",
-		"stash": [], "bank": {"scrap": 0, "leather": 0, "powder": 0, "plate": 0}, "pair": ["rook", "boulder"], "taught": [], "stock": {}, "collars": [], "collar": {}, "run": {}, "marks": {}, "rank": 1, "at": 1, "book": {}, "found": {}, "paid": [], "skill": {}, "own": [], "rooms": {}, "habit": {}}
+		"stash": [], "bank": {"scrap": 0, "leather": 0, "powder": 0, "plate": 0}, "pair": ["rook", "boulder"], "taught": [], "stock": {}, "collars": [], "collar": {}, "run": {}, "marks": {}, "rank": 1, "at": 1, "book": {}, "found": {}, "paid": [], "skill": {}, "own": [], "rooms": {}, "habit": {}, "show": 0}
 static func open(cf: ConfigFile) -> void:
 	d = fresh(); var s: Dictionary = cf.get_value("story", "data", {})
 	for k in s: if d.has(k) and typeof(s[k]) == typeof(d[k]): d[k] = s[k]
@@ -71,7 +71,7 @@ static func build(h: String) -> Actor:
 	c.st = s; c.gun = gun(h); c.mag = mag(c); c.ammo = c.mag; c.add_gun()
 	var n: String = Arsenal.GUNS[c.gun].get("art", "")
 	if n: Art.put(c.arm, n)
-	Rooms.fit(c); return c
+	Rooms.fit(c); c.look = Wear.of(h); Wear.dress(c); return c
 static func mag(c: Actor) -> int: return int(ceil(Arsenal.GUNS[c.gun].mag * (1 + c.st.get("mag", 0.0))))
 ## the bonus of a piece in words, with its quality counted in
 static func bonus(it: Dictionary) -> String:
