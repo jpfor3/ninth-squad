@@ -112,7 +112,23 @@ func plan() -> void:
 		jobs.append(func(): m.state = "won"; for i in 9: m.find(Save.loot(9, i % 4), Vector2.ZERO))
 	for c in [0, 1, 6, 7, 27]: jobs.append(func(): m.state = "play"; m.paused = true; m.owned = {}; for k in m.perks.keys().slice(0, c): m.owned[k] = 1)
 	jobs.append(func(): m.offer = []; m.crate = {}; m.state = "break")
-	side_jobs()
+	side_jobs(); rooms()
+
+## the station page: every room at every level, poor and rich, and the kitchen before a mission
+func rooms() -> void:
+	for q in [[0, 0], [1, 3], [2, 4], [4, 5]]: for lv in 4:
+		jobs.append(func(): Story.pretend(q[0], q[1]); Rooms.pretend(lv); Station.enter(m); Station.set_tab("rooms"); Rooms.at = "shop"; if lv % 2: Save.d.bank = {"scrap": 0, "leather": 0, "powder": 0, "plate": 0})
+		for k in Rooms.LIST: jobs.append(func(): Rooms.choose(k); want("rooms tab", Station.tab == "rooms")); jobs.append(func(): want("picture missing " + k, Art.uim.has("room_%s_%d" % [k, lv])); overlap()); jobs.append(func(): Rooms.build(m, k))
+		jobs.append(func(): Rooms.choose("kitchen"); Rooms.toggle())
+		for d in Rooms.DISHES: jobs.append(func(): overlap(); if d in Rooms.dishes(): Rooms.eat(m, d))
+		jobs.append(func(): Rooms.menu = false; Station.ch = q[0]; Station.mi = q[1]; JobPage.on = false; Station.to_talk(m); Station.line = Station.chosen().talk.size() - 1); jobs.append(func(): overlap(); want("dinner %s" % [q], ("menu" in m.hud.hits.map(func(z): return z[1])) == (Rooms.level("kitchen") > 0)); Rooms.menu = Rooms.level("kitchen") > 0); jobs.append(func(): want("dishes above the talk", not Rooms.menu or "menu_done" in m.hud.hits.map(func(z): return z[1])); Rooms.menu = false)
+	for lv in [2, 3]: for w in [5, 10, 15, 25]: jobs.append(func(): Story.pretend(4, 5); Rooms.pretend(lv); Story.leave(); m.mode = ""; m.wave = w; m.asked = 0; m.run_seed = w * 31; m.street = {"map": 0, "rule": "", "gift": "", "boss": 0}; m.state = "street"); jobs.append(func(): overlap(); want("streets %d %d" % [lv, w], m.hud.hits.size() == (2 if w < 10 else lv + 1))); jobs.append(func(): Rooms.ask(m)); jobs.append(overlap)
+	for k in Rooms.LIST:
+		for s in Rooms.LIST[k].say: jobs.append(func(): want("too long: " + s[1], lines(s[1], 13, 170) <= 3))
+		for i in 3: jobs.append(func(): want("too long: " + Rooms.LIST[k].lv[i][1], lines(Rooms.LIST[k].lv[i][1], 13, 192) <= 2))
+	jobs.append(func(): Save.d.rooms = {})
+func overlap() -> void:
+	for i in m.hud.hits.size(): for j in i: if not m.hud.hits[i][1].begins_with("menu") and not m.hud.hits[i][1].begins_with("dish") and m.hud.hits[i][0].grow(-4).intersects(m.hud.hits[j][0].grow(-4)): bad.append([m.hud.hits[i][1], "over", m.hud.hits[j][1]])
 
 func watch_one(i: int) -> void:
 	Station.set_tab("watch")

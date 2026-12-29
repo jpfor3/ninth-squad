@@ -8,7 +8,7 @@ const RIFT := Kit.RIFT
 const AMB := Kit.AMB
 ## needs: the mission that opens it. at: where it sits in the picture. lv: price and text of each level. say: who speaks at the end, the first who has joined
 const LIST := {
-	"shop": {"name": "Workshop", "needs": "", "at": Rect2(260, 262, 132, 102), "word": "Not for sale: only cheaper to raise what you have.",
+	"shop": {"name": "Workshop", "needs": "", "at": Rect2(260, 262, 132, 102), 
 		"lv": [[{"scrap": 180, "leather": 8}, "Raising armour costs 10% less."], [{"scrap": 600, "plate": 12}, "Raising armour costs 20% less."], [{"scrap": 1400, "plate": 26}, "Raising armour costs 30% less."]],
 		"say": [["flint", "Everything hangs where I can find it. Touch nothing. Boulder, that means you."], ["rook", "A real workshop. Now we need somebody who knows how to use it."]]},
 	"infirm": {"name": "Infirmary", "needs": "", "at": Rect2(260, 160, 132, 94), "fight": true,
@@ -33,8 +33,8 @@ const HEAL := [0.0, 6.0, 6.0, 14.0]
 const OFF := [0.0, 0.1, 0.2, 0.3]
 const REST := [0.0, 0.2, 0.4, 0.4]
 const WORDS := ["Clear it out", "Fix it up", "Finish it"]
-## where a cat is to be found: the first of these rooms that is no ruin any more, and how far from its left wall. "" is the roof
-const HOME := {"rook": [["bay", 184], ["shop", 100]], "boulder": [["kitchen", 62], ["infirm", 86]], "sonjimon": [["", 252]], "ash": [["radio", 34], ["shop", 50]], "sable": [["infirm", 88]], "flint": [["shop", 98], ["bay", 150]], "vesper": [["", 362]]}
+## where a cat is to be found: the first of these rooms that is no ruin any more, and how far from its left wall. "" is the roof, with its height
+const HOME := {"rook": [["bay", 184], ["shop", 100]], "boulder": [["kitchen", 62], ["infirm", 86]], "sonjimon": [["", 34, 138]], "ash": [["radio", 34], ["shop", 50]], "sable": [["infirm", 88]], "flint": [["shop", 98], ["bay", 150]], "vesper": [["", 450, 118]]}
 static var sim_level := -1        # bots: --rooms=3 gives them every room at this level
 static var sim_meal: PackedStringArray = []      # bots: --meal=soup,stew
 static var here := false          # what helps in a fight counts in this run
@@ -143,7 +143,8 @@ static func house(h, p: Rect2) -> void:
 	cats(h, a, now)
 	for k in LIST:
 		var r := Rect2(a + LIST[k].at.position, LIST[k].at.size); var lv := level(k); var open := is_open(k); var t := r.position + Vector2(7, 16); h.hits.append([r, "room_" + k, choose.bind(k)])
-		h.label(h, t, LIST[k].name, 14, BONE if open else Kit.DIM, 0, true)
+		if open: h.draw_rect(Rect2(r.position + Vector2(2, 2), Vector2(Kit.wide(h, LIST[k].name, 14) + 46, 19)), Color(0.04, 0.07, 0.08, 0.72))
+		h.label(h, t, LIST[k].name, 14, BONE if open else Kit.DIM)
 		if open: for i in 3: var c := t + Vector2(Kit.wide(h, LIST[k].name, 14) + 11 + i * 11, -5); h.draw_circle(c, 4.6, Kit.INK); h.draw_circle(c, 3.2, RIFT if i < lv else Color("4d5a5e"))
 		else: Kit.lock(h, t + Vector2(6, 16), 0.9, SOFT); h.label(h, t + Vector2(17, 21), "After " + LIST[k].needs, 13, SOFT, 0, true)
 		if can_build(k): Kit.arrow_up(h, Vector2(r.end.x - 15, r.position.y + 14))
@@ -152,7 +153,7 @@ static func house(h, p: Rect2) -> void:
 	h.draw_rect(p, Color("070b0c"), false, 2)
 ## small things that move
 static func live(h, k: String, r: Rect2, lv: int, now: float) -> void:
-	if k == "radio" and lv > 0 and fmod(now, 1.4) < 0.7: h.draw_circle(r.position + Vector2(86, 81) if lv > 1 else r.position + Vector2(92, 85), 2.2, Kit.RED)
+	if k == "radio" and lv > 0 and fmod(now, 1.4) < 0.7: h.draw_circle(r.position + Vector2(84, 59) if lv > 1 else r.position + Vector2(91, 64), 2.2, Kit.RED)
 	elif k == "kitchen" and lv > 0:
 		for i in 3: var u := fmod(now * 0.35 + i / 3.0, 1.0); h.draw_circle(r.position + Vector2(30 + 3 * sin(u * 7 + i), (45 if lv > 1 else 38) - 22 * u), 2.5 + 3 * u, Color(1, 1, 1, 0.22 * (1 - u)))
 	elif k == "bay" and lv == 3: h.draw_circle(r.position + Vector2(113, 34), 9 + 2 * sin(now * 5), Color(0.4, 0.8, 1, 0.13 + 0.1 * sin(now * 5)))
@@ -163,7 +164,7 @@ static func place(k: String) -> Array:      # [room, x], level 0 rooms only when
 static func cats(h, a: Vector2, now: float) -> void:
 	for k in Save.d.heroes:
 		var q := place(k); if q.is_empty(): continue
-		var p := Vector2(20 + q[1], 138) if q[0] == "" else Vector2(LIST[q[0]].at.position.x + q[1], LIST[q[0]].at.end.y - 4); p += a; var m: Array = Art.man[k + "_1"]; var br := 1 + 0.012 * sin(now * 2 + k.length() * 1.7)      # they breathe
+		var p := Vector2(q[1], q[2]) if q[0] == "" else Vector2(LIST[q[0]].at.position.x + q[1], LIST[q[0]].at.end.y - 4); p += a; var m: Array = Art.man[k + "_1"]; var br := 1 + 0.012 * sin(now * 2 + k.length() * 1.7)      # they breathe
 		h.draw_colored_polygon(PackedVector2Array([p + Vector2(-13, 0), p + Vector2(-8, -3), p + Vector2(8, -3), p + Vector2(13, 0), p + Vector2(8, 3), p + Vector2(-8, 3)]), Color(0, 0, 0, 0.3)); var z := Vector2(m[2] / 3.0, m[3] / 3.0 * br) * 0.92
 		h.draw_texture_rect_region(Art.sheet(m, Art.sprites), Rect2(p - Vector2(m[4], m[5] * br) * 0.92, z), Rect2(m[0], m[1], m[2], m[3]))
 static func panel(h, q: Rect2) -> void:
@@ -178,7 +179,7 @@ static func panel(h, q: Rect2) -> void:
 	var y := 206.0
 	if not open: h.para(t + Vector2(0, y), "Opens after mission %s, %s." % [d.needs, Story.by_id(d.needs).name], 14, 224, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	elif k == "kitchen" and lv: var r := Rect2(t + Vector2(-2, 194), Vector2(228, 34)); var dn := Kit.act(h, r, "menu", "", toggle, "steel", 14, true, 0); plate_of(h, r.position + Vector2(0, dn), 170, true)
-	else: h.para(t + Vector2(0, y), "For missions, side jobs and the weekly watch. Not in Endless or the Night Order." if d.has("fight") else {"shop": "Boosts nothing by itself: it saves scrap and material.", "dorm": "After every run except the Night Order.", "radio": "Streets: in Endless and the weekly watch. Never in the Night Order."}[k], 13, 224, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2)
+	else: h.para(t + Vector2(0, y), "For missions, side jobs and the weekly watch. Not in Endless or the Night Order." if d.has("fight") else {"shop": "You save scrap and material each time you raise armour.", "dorm": "After every run except the Night Order.", "radio": "Streets: in Endless and the weekly watch. Never in the Night Order."}[k], 13, 224, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	if lv > 2: speech(h, Rect2(t + Vector2(-2, 234), Vector2(228, tall - 248)), d.say); return
 	if open: var c := price(k); Station.price(h, q.position + Vector2(128, 249), c, Save.d.bank, 15)
 	Kit.big(h, q.position + Vector2(14, tall - 68), 228, "build", WORDS[lv] if open else "Closed", build.bind(g, k), can_build(k))
