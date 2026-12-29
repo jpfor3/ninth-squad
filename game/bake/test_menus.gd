@@ -14,7 +14,7 @@ func check() -> void:
 	var h = m.hud; if h.size.x < 500: return
 	var f: Rect2 = h.full().grow(8)
 	for q in h.hits: seen[q[1]] = true; if not f.encloses(q[0]) and q[1] not in ["line"]: bad.append([m.state, q[1], q[0]])
-	if m.state != "home" or Station.tab not in ["story", "squad"] or not (JobPage.on or Station.list == "gun"): return
+	if m.state != "home" or Station.tab not in ["story", "squad"] or not (JobPage.on or Station.list in ["gun", "habit"]): return
 	for i in h.hits.size(): for j in i:      # two buttons must never share the same place
 		var a: Rect2 = h.hits[i][0].grow(-4); var b: Rect2 = h.hits[j][0].grow(-4); if a.intersects(b): bad.append([h.hits[i][1], "over", h.hits[j][1]])
 func want(what: String, ok: bool) -> void: if not ok: bad.append(what)
@@ -67,6 +67,7 @@ func plan() -> void:
 		for lv in [1, 6, 9]: for k in Save.HEROES:
 			jobs.append(skills.bind(k, lv))
 			for i in 3: jobs.append(func(): if k in Save.d.heroes: Skill.take(m, k, i, i % 2))
+		for k in Save.HEROES: jobs.append(func(): Station.set_who(k); if k in Save.d.heroes: Station.toggle("habit"); Orders.pick(m, k, 0, 2))
 		for k in ["", "head", "body", "paws", "feet"]: jobs.append(func(): Station.set_who("rook"); Station.set_only(k))
 		for i in 25: jobs.append(func(): Station.set_only(""); var a := Station.sorted(); if i < a.size(): Station.set_pick(a[i]))
 		for i in 3: jobs.append(func(): if Station.pick: Station.act_wear(m, false))

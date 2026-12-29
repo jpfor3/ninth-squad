@@ -101,6 +101,8 @@ func _input(e: InputEvent) -> void:
 			elif k == KEY_Q: g.ultimate(g.me)
 			elif k == KEY_F: g.cast(g.me)
 			elif k == KEY_R: g.start_reload(g.me)
+			elif k == KEY_C: Orders.next(g)
+			elif k == KEY_V: Orders.call_ult(g)
 		elif k in [KEY_1, KEY_2, KEY_3] and g.state == "break": pick(k - KEY_1)
 		elif k == KEY_ENTER and g.state == "break": next()
 func playing() -> bool: return g.state == "play" and not g.paused
@@ -317,6 +319,7 @@ func battle() -> void:
 	elif o and o.down: strip(Vector2(x, 105), "%s is down. Stand close to help." % o.kind.capitalize(), 17, AMB)
 	arrows()
 	teach()
+	Orders.draw(self)
 # ---------------------------------------------------------------- lessons, one at a time, each until it has been done once
 func lesson() -> String:
 	if g.state != "play" or g.me == null or g.sim or g.me.down: return ""
@@ -379,6 +382,7 @@ func arrows() -> void:
 	var aim := Story.aim_for(g) if Story.now else Twist.aim(g)
 	if aim != Vector2.INF and not g.me.down: goal_arrow(aim)
 	if g.cats.size() > 1 and g.cats[1].down: list.append([g.cats[1].position, AMB])
+	elif g.cats.size() > 1 and Orders.now != "follow": list.append([g.cats[1].position, RIFT])
 	if g.rats.size() < 7: for r in g.rats: if not r is Boss: list.append([r.position, RED])
 	for q in list:
 		var p: Vector2 = t * (q[0] + Vector2(0, -12)); if full().grow(-4).has_point(p) or n > 6: continue
