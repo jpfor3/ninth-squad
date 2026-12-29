@@ -7,7 +7,7 @@ const RIFT := Kit.RIFT
 const WARM := Color("ffd56a")
 const RED := RatPack.RED
 const DEEP := 1.45         # how much wider the puddles are at high water
-const SNUFF := 6.0         # seconds a glider needs to put a lamp out
+const SNUFF := 7.0         # seconds a glider needs to put a lamp out
 const GUARD := 80.0        # nobody dares while a cat stands this close
 const WAYS := [[0, 2], [1, 3], [2, 1], [3, 0]]      # sleepwalkers: from which entrance to which
 const PACE := 36.0
@@ -64,12 +64,12 @@ static func about(g, k: String) -> int: return g.queue.count(k) + g.rats.filter(
 ## some of the last n rats in the queue become new ones
 static func join(g, n: int) -> void:
 	var old := met(Story.now.id); var star: String = Story.now.get("new", Story.now.get("often", "")); var full: bool = n > 12; var boss := Story.boss_now()
-	var most: int = 2 if Story.now.has("snuff") else Recruits.KINDS[star].most if star else 0
+	var most: int = 1 if Story.now.has("snuff") else Recruits.KINDS[star].most if star else 0
 	if star and not boss: swap(g, n, star, clampi(n / 7, 1, most + 1) if full else 1 if about(g, star) < most else 0)
 	old.erase(star); if old.is_empty() or (g.cats.size() < 2 and not full): return
 	var there := 0; for k in old: there += about(g, k)
 	if full: for i in clampi(n / 14, 1, 4): swap(g, n, old.pick_random(), 1)
-	elif there < 2 and randf() < (0.3 if boss else 0.55): swap(g, n, old.pick_random(), 1)
+	elif there < 2 and randf() < (0.3 if boss or Story.now.kind == "escort" else 0.55): swap(g, n, old.pick_random(), 1)
 static func swap(g, n: int, k: String, many: int) -> void:
 	for i in many:
 		var a: Array = range(maxi(0, g.queue.size() - n), g.queue.size()).filter(func(j): return g.queue[j] == "runner")
