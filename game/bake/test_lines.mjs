@@ -1,5 +1,5 @@
 // "Play together" in real Chrome processes, from tapping to messages. After ./build.sh, with web/ on a server:
-// node bake/test_lines.mjs http://localhost:8141/ [pair eyes late text build blocked two four long offline]
+// node bake/test_lines.mjs http://localhost:8141/ [pair eyes late text build blocked two four long late_wave offline]
 import {chrome,sl,closeAll} from './lines.mjs';import {execSync} from 'child_process';import http from 'http';import fs from 'fs';import path from 'path';
 const U=process.argv[2]||'http://localhost:8141/',parts=process.argv.slice(3),on=n=>!parts.length||parts.includes(n);let ok=0,bad=0;
 const want=(s,b,more='')=>{b?ok++:bad++;console.log(b?'  fine  ':'  FAILED',s,more)};
@@ -8,6 +8,7 @@ const HOST=[215,264],JOIN=[627,264],SCAN=[460,328],TEXT=[610,328],NEW=[725,328],
 const page=async(x,p)=>{await x.tap(710,318);await sl(300);await x.until('!!window.nsLink',8000);await x.tap(...p)};
 // the pages play by themselves as if somebody pressed (content/teambot.gd); they show what they compute in nsTeam and nsMarks, a number of the whole fight every second
 const play=(o='')=>U+'#team-drive=bot&trace&'+o,team=async x=>JSON.parse(await x.js('JSON.stringify(window.nsTeam||{})'));
+const frames=x=>x.js("new Promise(r=>{const t=[];let l=performance.now();const f=n=>{t.push(n-l);l=n;if(t.length<600&&n-s<10000)requestAnimationFrame(f);else{t.shift();t.sort((a,b)=>a-b);r({fps:Math.round(t.length/(n-s)*1000),middle:Math.round(t[t.length>>1]*10)/10,p95:Math.round(t[t.length*.95|0]*10)/10,most:Math.round(t.at(-1))})}},s=performance.now();requestAnimationFrame(f)})");
 async function same(what,all,least){const m=[];for(const x of all)m.push(JSON.parse(await x.js('JSON.stringify(window.nsMarks||{})')));let n=0,d=0;for(let i=1;i<m.length;i++)for(const t in m[i])if(t in m[0]){n++;if(m[i][t]!==m[0][t])d++}want(`${what}: ${n} numbers of the whole fight compared, ${d} different`,d===0&&n>=least);return n}
 // everything by tapping and by camera
 async function meet(h,g,{first=true,wait=0,o}={}){const t0=Date.now();if(first===true)await page(h,HOST);else await h.tap(...(first.at||MORE[first]));const made=await at(h,'code');h.feed(null);g.feed(await qr(h),o);await page(g,JOIN);const read=await at(g,'code');if(read<0)return{read};if(wait)await sl(wait);
@@ -55,6 +56,10 @@ if(on('four')||on('long')){const W=on('long')&&parts.length?12:4;console.log(`fo
  gs[0].proc.kill('SIGKILL');const t=await h.until("nsTeam.seats[1]==='sable-bot'",15000);want('one killed in the fight: a bot plays that cat',t>=0,t+' ms');for(const x of [gs[1],gs[2]])want(x.name+' sees it too',await x.until("nsTeam.seats[1]==='sable-bot'",5000)>=0);
  const c=(await team(h)).cleared;want('they play on',await h.until(`nsTeam.cleared>=${c+2}`,150000)>=0);await same('the three that are left',[h,gs[1],gs[2]],W*30+20);await h.shot('four_end');
  h.proc.kill('SIGKILL');want('the host is gone: the run ends for the others',await gs[2].until("nsTeam.stage==='after'",15000)>=0,(await team(gs[2])).why);await sl(700);await gs[2].shot('four_gone');quiet(gs[2]);await closeAll()}
+if(on('late_wave')&&parts.length){console.log('four in wave 18, one page on a computer four times slower');const cats=['rook','sable','vesper','ash'],[h,...gs]=await Promise.all(['h','g','i','j'].map((n,i)=>chrome(n,{url:play(`players=4&until=60&god&wave=18&hero=${cats[i]}&save=2&seed=${i+1}`),scale:i===3?3:1})));
+ for(const [i,g] of gs.entries()){await meet(h,g,{first:i===0?true:i-1});await sl(900)}const all=[h,...gs];await h.until("nsTeam.stage==='fight'",20000);await gs[2].S('Emulation.setCPUThrottlingRate',{rate:4});await sl(14000);
+ for(let k=0;k<3;k++){const r=await Promise.all(all.map(frames));console.log('  wave',(await team(h)).wave,(await team(h)).state,r.map((q,i)=>all[i].name+' '+JSON.stringify(q)).join('  '));await sl(4000);if(k===0)for(const x of [h,gs[2]])await x.shot('wave18_'+x.name)}
+ want('the slow page keeps up',(await team(h)).tick-(await team(gs[2])).tick<30&&!(await team(h)).seats.some(q=>q.endsWith('-bot')),JSON.stringify(await team(gs[2])));await same('late wave',all,90);await closeAll()}
 if(on('offline')){console.log('the server is gone');const web=path.join(import.meta.dirname,'..','web'),socks=new Set(),T={html:'text/html',js:'text/javascript',wasm:'application/wasm',webmanifest:'application/manifest+json'};
  const srv=http.createServer((q,r)=>{const n=new URL(q.url,'http://x').pathname.slice(1)||'index.html',f=path.join(web,path.basename(n));if(!fs.existsSync(f)){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':T[n.split('.').pop()]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});srv.on('connection',s=>{socks.add(s);s.on('close',()=>socks.delete(s))});await new Promise(r=>srv.listen(0,'127.0.0.1',r));const u=`http://localhost:${srv.address().port}/`;
  const [h,g]=await Promise.all([chrome('h',{url:u}),chrome('g',{url:u})]);want('all stored',await h.until('NSO.whole',40000)>=0&&await g.until('NSO.whole',40000)>=0);srv.close();for(const s of socks)s.destroy();await sl(500);want('really gone',await fetch(u).then(()=>false,()=>true));
