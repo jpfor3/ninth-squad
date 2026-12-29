@@ -17,7 +17,7 @@ func check() -> void:
 func plan() -> void:
 	for q in [[0, 0], [1, 3], [3, 5]]:
 		jobs.append(func(): Story.pretend(q[0], q[1]); Station.enter(m); Save.d.hard = q[0] == 3)
-		for t in ["story", "squad", "watch"]: jobs.append(func(): Station.set_tab(t))
+		for t in ["story", "squad", "watch"] + (["stall"] if q[0] > 1 else []): jobs.append(func(): Station.set_tab(t))
 		for c in 4: jobs.append(func(): Station.set_tab("story"); Station.choose(c))
 		jobs.append(func(): Station.set_tab("squad"))
 		for k in Save.HEROES: jobs.append(func(): Station.set_who(k))
@@ -28,6 +28,16 @@ func plan() -> void:
 		for i in 6: jobs.append(func(): Station.set_only(""); var a := Station.sorted(); if a: Station.set_pick(a[-1]); Station.act_scrap(m); Station.act_scrap(m))
 		for l in ["gun", "trap", "core", "spell"]: jobs.append(func(): Station.set_who("rook"); if Save.d.els or l in ["gun", "trap"]: Station.toggle(l))
 		for i in 6: jobs.append(watch_one.bind(i))
+	for q in [[2, 0], [3, 5]]:
+		jobs.append(func(): Story.pretend(q[0], q[1]); Station.enter(m); Station.set_tab("stall"))
+		for i in 3: jobs.append(func(): Stall.set_side("buy"); Stall.choose(i)); jobs.append(func(): Save.d.bank = {"scrap": 9999, "leather": 99, "powder": 99, "plate": 99}; Stall.at = i; Stall.buy(m))
+		for i in 2: jobs.append(func(): Stall.buy_mat(m, i))
+		jobs.append(func(): Save.d.bank = {"scrap": 0, "leather": 0, "powder": 0, "plate": 0}; Stall.roll()); jobs.append(func(): Stall.choose(1))
+		jobs.append(func(): Save.d.bank.scrap = 9999; Stall.restock(m)); jobs.append(func(): Stall.choose(2)); jobs.append(func(): Stall.set_side("sell"))
+		for i in 40: jobs.append(func(): Save.keep(Save.loot(6, i % 4))); jobs.append(func(): Stall.set_page(i % 4))
+		for i in 6: jobs.append(func(): Stall.choose_piece(Save.d.stash[i * 5])); jobs.append(func(): Stall.sell(m)); jobs.append(func(): Stall.sell(m))
+		for w in ["leather", "powder", "plate"]: jobs.append(func(): Stall.set_give(w)); jobs.append(func(): Stall.swap(m)); jobs.append(func(): Stall.sell_mat(m, w)); jobs.append(func(): Stall.set_want(w))
+		jobs.append(func(): Stall.sell_junk(m)); jobs.append(func(): Stall.sell_junk(m)); jobs.append(func(): Save.d.stash.clear()); jobs.append(func(): Stall.set_side("buy"))
 	for c in 4: for k in 6:
 		jobs.append(func(): Story.pretend(c, k); Station.enter(m); Station.ch = c; Station.mi = k; Station.to_talk(m))
 		jobs.append(func(): Story.begin(m, c, k))

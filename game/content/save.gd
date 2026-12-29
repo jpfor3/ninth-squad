@@ -26,7 +26,7 @@ static var d := {}
 static var mute := false      # simulations never write
 static func fresh() -> Dictionary:
 	return {"done": {}, "heroes": ["rook"], "guns": ["shotgun"], "traps": ["snap"], "els": [], "slots": [], "spells": false, "bag": 0, "hard": false, "xp": {}, "eq": {}, "gun": {}, "trap": "snap", "core": "", "spell": "",
-		"stash": [], "bank": {"scrap": 0, "leather": 0, "powder": 0, "plate": 0}, "pair": ["rook", "boulder"], "taught": []}
+		"stash": [], "bank": {"scrap": 0, "leather": 0, "powder": 0, "plate": 0}, "pair": ["rook", "boulder"], "taught": [], "stock": {}}
 static func open(cf: ConfigFile) -> void:
 	d = fresh(); var s: Dictionary = cf.get_value("story", "data", {})
 	for k in s: if d.has(k) and typeof(s[k]) == typeof(d[k]): d[k] = s[k]
@@ -78,7 +78,9 @@ static func loot(lv: int, luck := 0) -> Dictionary:
 static func keep(it: Dictionary) -> bool:
 	if d.stash.size() >= STASH: gain(scraps(it)); return false
 	it["new"] = true; d.stash.append(it); return true
-static func scraps(it: Dictionary) -> Dictionary: return {"scrap": 30 * (it.rar + 1) + 20 * it.lvl, SETS[it.set].mat: 4 + 2 * it.rar + 2 * it.lvl}
+static func scraps(it: Dictionary) -> Dictionary: return {"scrap": 30 * (it.rar + 1) + spent(it).scrap / 2, SETS[it.set].mat: 4 + 2 * it.rar + spent(it).mat / 2}
+## what the levels of a piece have cost, half of it comes back
+static func spent(it: Dictionary) -> Dictionary: return {"scrap": 30 * it.lvl * (it.lvl + 1) * (it.rar + 1), "mat": 3 * it.lvl * (it.lvl + 1)}
 static func price(it: Dictionary) -> Dictionary: return {"scrap": 60 * (it.lvl + 1) * (it.rar + 1), SETS[it.set].mat: 6 * (it.lvl + 1)}
 static func can_pay(c: Dictionary) -> bool: return c.keys().all(func(k): return d.bank[k] >= c[k])
 static func pay(c: Dictionary) -> void: for k in c: d.bank[k] -= c[k]

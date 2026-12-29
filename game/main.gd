@@ -60,6 +60,7 @@ var kills := 0
 var trap_kills := 0
 var run_time := 0.0
 var best := 0
+var cleared := 0           # waves cleared in this run
 var best_was := 0          # before this run
 var won := false
 var trauma := 0.0
@@ -126,7 +127,7 @@ func _ready() -> void:
 			sim_from = clampi(int(h[1]), 1, 60); start_run("boulder" if "boulder" in h else "rook"); sim_from = 0
 			if "full" in h:      # a long run: many Instincts and a full backpack
 				Save.mute = true; Story.pretend(3, 5); for k in perks.keys().slice(0, 23): owned[k] = 1
-				Save.d.bag = 14; pouch = {"scrap": 5990, "leather": 384, "powder": 231, "plate": 158}; kills = 1412; trap_kills = 96; run_time = 698; for i in 11: find(Save.loot(9, i % 4), Vector2.ZERO)
+				Save.d.bag = 14; cleared = wave - 1; pouch = {"scrap": 5990, "leather": 384, "powder": 231, "plate": 158}; kills = 1412; trap_kills = 96; run_time = 698; for i in 11: find(Save.loot(9, i % 4), Vector2.ZERO)
 			if h[0] == "shop":
 				pouch = {"scrap": 240, "leather": 14, "powder": 9, "plate": 3}; for a in rats: a.queue_free()
 				rats.clear(); queue.clear(); boss = null; open_break()
@@ -161,7 +162,7 @@ func start_run(h: String) -> void:
 	if boss and boss.ball_spr: boss.ball_spr.queue_free()
 	cats.clear(); rats.clear(); decoys.clear(); traps.clear(); drops.clear(); bullets.clear(); pools.clear(); parts.clear(); words.clear(); boss = null
 	pouch = {"scrap": 0, "leather": 0, "powder": 0, "plate": 0}; up = {"gun": 0, "vest": 0, "trap": 0}; owned = {}; core = ""; wave = 0; kills = 0; trap_kills = 0; run_time = 0; won = false; help = {}; hold_t = 0
-	best_was = best
+	best_was = best; cleared = 0; Station.xp.clear()
 	var story := not Story.now.is_empty(); bag = []; banked = false; did = {}; left = false; still_t = 0; sim_t = 0
 	for s in Story.spots: if s.node: s.node.queue_free()
 	core = Save.d.core if story else ""; spell = Save.d.spell if story and Save.d.spells else ""; spell_cd = 0; crate = {}; trap_kind = Save.d.trap if story else "snap"; RatPack.reset(self); Arsenal.reset(self); Elements.reset(self); load_map(Story.now.map if story else 0)
@@ -236,7 +237,7 @@ func end_wave() -> void:
 		if Story.part >= Story.now.get("parts", 1): play("win"); finish(true); state = "after" if Station.epilogue() else "won"
 		else: open_break()
 		return
-	if wave > best: best = wave; save()
+	cleared += 1; if wave > best: best = wave; save()
 	if sim: print("wave %d ok  t=%.0fs kills=%d trapkills=%d hp=%s pouch=%s" % [wave, run_time, kills, trap_kills, cats.map(func(c): return int(c.hp)), pouch])
 	if wave == 5: won = true; state = "won"; play("win")
 	else: open_break()
@@ -277,10 +278,19 @@ func finish(win: bool) -> void:     # bring home what was found, once per run
 	Save.gain(g)
 	if k < 1: bag = bag.slice(0, (bag.size() + 1) / 2)
 	for it in bag: Save.keep(it)
+	if Story.now.is_empty() and cleared > 0:      # the Long Watch teaches too: 10 a wave, 30 a boss
+		var got := cleared * 10 + (wave_done() / 5 - (wave_done() - cleared) / 5) * 30
+		for i in cats.size(): var h: String = cats[i].kind; if h in Save.d.heroes: Station.xp[h] = int(got * (1.0 if i == 0 else 0.6)); Save.d.xp[h] = Save.d.xp.get(h, 0) + Station.xp[h]
+		if cleared >= 5: Stall.roll()
 	save()
+func wave_done() -> int: return wave if state in ["won", "break"] else wave - 1
 func find(it: Dictionary, p: Vector2) -> void:
 	if it.is_empty(): return
-	if bag.size() >= maxi(2, Save.d.bag): pouch.scrap += Save.scraps(it).scrap; say(p + Vector2(0, -50), "Backpack full", Color("b9c2bb"), 14); return
+	if bag.size() >= maxi(2, Save.d.bag):      # a full backpack lets go of its weakest piece
+		var low: Dictionary = bag[0]
+		for q in bag: if Station.ahead(low, q): low = q
+		if Station.ahead(it, low): bag.erase(low); bag.append(it); hud.feed(Save.name_of(it), Save.RAR[it.rar][0], "gear_%s_%s" % [it.set, it.slot]); it = low
+		pouch.scrap += Save.scraps(it).scrap; say(p + Vector2(0, -50), "Backpack full", Color("b9c2bb"), 14); return
 	bag.append(it); hud.feed(Save.name_of(it), Save.RAR[it.rar][0], "gear_%s_%s" % [it.set, it.slot]); play("pick")
 func roll_cores() -> void:
 	var el := ["fire", "frost", "storm", "venom", "gravity", "light"]

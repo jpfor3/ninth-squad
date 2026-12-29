@@ -79,7 +79,9 @@ static func run_over(h) -> void:
 	h.label(h, a + Vector2(91, 55), "Cleared wave" if win else "Stopped in wave" if g.left else "Fallen in wave", 13, SOFT, 1, false, h.semi); h.label(h, a + Vector2(91, 102), str(g.wave), 50, BONE, 1, false, h.stencil); var r := Rect2(a + Vector2(24, 114), Vector2(134, 25))
 	if top: Kit.box(h, r, Color("6b4a12"), Color("4a340f"), AMB, 1.3, 5)
 	h.label(h, r.get_center() + Vector2(0, 5), "New best" if top and win else "%d cleared, new best" % cleared if top else "%d cleared, best %d" % [cleared, g.best], 13, Color("ffd98a") if top else SOFT, 1)
-	for i in mini(2, g.cats.size()): Art.part(h, "art_" + g.cats[i].kind, a + Vector2(222 + i * 114, 94), 0.56, Color.WHITE, true)
+	for i in mini(2, g.cats.size()): 
+		var k: String = g.cats[i].kind; var c := a + Vector2(222 + i * 114, 0); var up: bool = Station.xp.has(k) and Station.rose(k) and fmod(Kit.age(), 1.6) < 1.0; Art.part(h, "art_" + k, c + Vector2(0, 80), 0.5, Color.WHITE, true)
+		if Station.xp.has(k): h.label(h, c + Vector2(0, 146), "Level %d" % Save.level(k) if up else "+%d experience" % Station.xp[k], 13, AMB if up else RIFT, 1, false, h.semi)
 	Kit.stats(h, Rect2(a + Vector2(16, 154), Vector2(372, 41)), [[str(g.kills), "Rats beaten"], [str(g.trap_kills), "By traps"], ["%d:%02d" % [int(g.run_time) / 60, int(g.run_time) % 60], "Time"], [str(cleared / 5), "Bosses beaten"]])
 	h.label(h, a + Vector2(18, tall - 38), "Harder waves come next, with a boss every five." if win else "Stopped by %s" % Station.boss_of(g.wave) if g.wave % 5 == 0 and not g.left else "Next boss: %s in wave %d" % [Station.boss_of((g.wave / 5 + 1) * 5), (g.wave / 5 + 1) * 5], 13, SOFT, 0, false, h.semi); Kit.track(h, a + Vector2(18, tall - 20), 368, g.wave, not win)
 	Station.loot(h, o + Vector2(424, 58), 408, tall, true)

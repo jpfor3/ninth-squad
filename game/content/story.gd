@@ -19,7 +19,7 @@ const CH := [
 		{"name": "Loose Couplings", "type": "Sabotage", "kind": "points", "pts": [W, N, E, S], "time": 4.0, "level": 5, "goal": "Cut the couplings at four places.", "talk": [["boulder", "Four couplings. You cut, I keep them off you."]], "opens": [["trap", "nails"]]},
 		{"name": "Signal Tower", "type": "Rescue", "kind": "points", "pts": [N], "time": 10.0, "friend": "ash", "level": 6, "goal": "Reach Ash before the tower is overrun.", "talk": [["ash", "Tower to anyone. I have counted ninety-one trains and I am out of tea."], ["rook", "Ninth Squad. Keep counting."]], "opens": [["hero", "ash"]]},
 		{"name": "Lines Down", "type": "Relay", "kind": "points", "pts": [S, W, E], "time": 7.0, "level": 6, "goal": "Power the three masts of the radio line.", "talk": [["ash", "Get the masts running and I can listen to them. The rats, I mean. They talk on our old frequency."]], "opens": [["core", "storm"], ["spells", ""]]},
-		{"name": "Sticky Fingers", "type": "Hunt", "kind": "hunt", "target": "brute", "level": 7, "goal": "Catch the brute who took your supplies.", "talk": [["tick", "Wasn't me! Well. It was me. But he has it now, the big one!"], ["rook", "Point at him and start running."]], "opens": [["bag", 6], ["trap", "cheese"]]},
+		{"name": "Sticky Fingers", "type": "Hunt", "kind": "hunt", "target": "brute", "level": 7, "goal": "Catch the brute who took your supplies.", "talk": [["tick", "Wasn't me! Well. It was me. But he has it now, the big one!"], ["rook", "Point at him and start running."]], "opens": [["bag", 6], ["trap", "cheese"], ["stall", ""]]},
 		{"name": "The Nursery", "type": "Boss", "kind": "boss", "boss": 2, "level": 8, "goal": "Face the Brood Mother in the yard.", "talk": [["sable", "I have treated cats and rats in this yard. In their fever they all say the same: the floor is gone."], ["rook", "And her?"], ["sable", "She is guarding children. So she will not stop."]], "last": [["sable", "She only wanted them to live. I will take the eggs north."], ["ash", "I translated their radio. It is one sentence, again and again: the floor is gone."], ["rook", "Then we find out what is under the floor."]], "opens": [["hero", "sable"], ["gun", "sprayer"]]}]},
 	{"title": "Black Water", "map": 2, "after": "The ships still float. Flint made sure of it, whatever the report to Ivory says.", "plot": "The rats are building ships. Flint was forced to weld for them. The cargo lists show food, blankets and no weapons, and Ivory still orders the ships sunk.", "missions": [
 		{"name": "Low Tide", "type": "Siege", "kind": "points", "pts": [W, S, E], "time": 7.0, "level": 8, "goal": "Take the three piers.", "talk": [["ivory", "Sink everything that floats."], ["sable", "Has she seen what is on board?"]], "opens": [["slot", "head"]]},
@@ -211,7 +211,7 @@ static func finish(g) -> void:
 	if first: for o in now.opens: unlock(o)
 	var it := Save.loot(now.level, 1 if now.kind == "boss" or hard else 0)
 	if it: g.bag.push_front(it)
-	Save.gain({"scrap": 60 + 15 * now.level})
+	Save.gain({"scrap": 60 + 15 * now.level}); Stall.roll()
 	Station.xp.clear()
 	for i in g.cats.size():
 		var h: String = g.cats[i].kind
@@ -237,6 +237,7 @@ static func opens_text(o: Array) -> Array:       # [icon, name, kind]
 		"core": return ["el_" + o[1], o[1].capitalize() + " core", "New element"]
 		"slot": return ["gear_%s_%s" % ["bulwark" if o[1] == "body" else "runner", o[1]], Save.SLOTS[o[1]], "New armour slot"]
 		"bag": return ["mat_leather", "Backpack, %d places" % o[1], "Carry more armour home"]
+		"stall": return ["mat_scrap", "Tick's stall", "Buy, sell and swap"]
 		"spells": return ["el_light", "Spell slot", "Cast an element"]
 	return ["collar_ninth", "Hard missions", "Every mission again, with better armour"]
 ## pretend all missions before this one are finished (simulations and test links)
@@ -246,4 +247,4 @@ static func pretend(c: int, m: int) -> void:
 	for h in Save.d.heroes: Save.d.xp[h] = 45 * (c * 6 + m)
 	for h in Save.d.heroes: for s in Save.d.slots: Save.wear(h, {"set": ["runner", "bulwark", "storm", "plague", "night"][(h.length() + c) % 5], "slot": s, "rar": mini(3, c), "lvl": c})
 	for i in 4 + c * 5: var it := Save.loot(c * 5 + m); if it: Save.keep(it); if i > 2: it.erase("new")
-	Save.d.bank = {"scrap": 400 + 300 * c, "leather": 30, "powder": 30, "plate": 30}; fresh.clear()
+	Save.d.bank = {"scrap": 400 + 300 * c, "leather": 30, "powder": 30, "plate": 30}; fresh.clear(); Save.d.stock = {}; Stall.roll()

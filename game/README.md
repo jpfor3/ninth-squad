@@ -9,6 +9,7 @@
 - Test links: `#wave-7` starts at wave 7, `#shop-4` opens the workshop, add `-boulder` for the other cat. `#mission-2-3` starts a mission, `#station-3-1` opens the station with everything before it finished, `#result-2-3` shows a result. `#wave-20-full` starts a long run with a full backpack. These links never save.
 - `./bake/missions.sh` lets bots play all 24 missions, `./bake/missions.sh 5 2-4 3-1` plays two of them with seed 5.
 - `bake/test_menus.gd` walks through every menu and presses the buttons, run it like `test_save.gd`.
+- `bake/test_stall.gd` checks the stall's prices and stock, the full backpack and experience in the endless mode, run it like `test_save.gd`.
 - `bake/test_save.gd` checks saving, wearing armour and that every gun, trap and cat can be unlocked. Copy it next to `project.godot` and run it with `./gd.sh --headless --script`.
 
 | File | What it holds |
@@ -20,6 +21,7 @@
 | `content/save.gd` | heroes, armour sets, levels, stash, the save file |
 | `content/kit.gd` | drawing kit for all menus: background, plates, sunk sections, buttons, armour cells |
 | `content/menus.gd` | title, pause, workshop break and the end of an endless run |
+| `content/stall.gd` | Tick's stall: stock, prices, buying, selling and swapping |
 | `content/station.gd` | story map, squad, stash, dialogue and mission results |
 | `content/` | also rats, bosses, guns, traps, elements, Instincts and maps |
 | `bake/` | Python and web pages that draw all pictures from the concept |
