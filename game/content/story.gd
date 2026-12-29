@@ -242,5 +242,5 @@ static func pretend(c: int, m: int) -> void:
 	for i in c * 6 + m: var q: Dictionary = CH[i / 6].missions[i % 6]; Save.d.done[id(i / 6, i % 6)] = 1; for o in q.opens: unlock(o)
 	for h in Save.d.heroes: Save.d.xp[h] = 45 * (c * 6 + m)
 	for h in Save.d.heroes: for s in Save.d.slots: Save.wear(h, {"set": ["runner", "bulwark", "storm", "plague", "night"][(h.length() + c) % 5], "slot": s, "rar": mini(3, c), "lvl": c})
-	for i in 4 + c * 5: var it := Save.loot(c * 5 + m); if it: Save.keep(it)
+	for i in 4 + c * 5: var it := Save.loot(c * 5 + m); if it: Save.keep(it); if i > 2: it.erase("new")
 	Save.d.bank = {"scrap": 400 + 300 * c, "leather": 30, "powder": 30, "plate": 30}; fresh.clear()

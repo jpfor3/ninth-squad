@@ -87,7 +87,7 @@ show(0)})();'''
 
 BOOT = '''// width of the camera cut-out as a share of the page, read by hud.gd
 const edge=document.createElement('div');edge.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)';document.body.append(edge);
-window.nsInset=()=>{const s=getComputedStyle(edge);return Math.max(parseFloat(s.paddingLeft)||0,parseFloat(s.paddingRight)||0)/innerWidth};
+window.nsInset=()=>{const s=getComputedStyle(edge);return Math.max(parseFloat(s.paddingLeft)||0,parseFloat(s.paddingRight)||0)/innerWidth+','+(orientation===90?-1:orientation===-90?1:0)};
 // Safari on the iPhone keeps its bars, only a Home Screen app gets the whole screen
 function fullTip(){if(!/iPhone/.test(navigator.userAgent)||navigator.standalone||self!==top)return;
 const b=document.createElement('button');b.textContent='For full screen: tap Share, then Add to Home Screen';

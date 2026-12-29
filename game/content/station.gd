@@ -12,6 +12,7 @@ static var mi := 0
 static var who := "rook"
 static var pick := {}         # chosen piece
 static var page := 0
+static var only := ""         # stash filter: one slot
 static var line := 0          # dialogue
 static var hard := false
 static var note := ""
@@ -33,110 +34,132 @@ static func cut(r: Rect2, c: float) -> PackedVector2Array:
 	return PackedVector2Array([Vector2(a.x + c, a.y), Vector2(b.x, a.y), Vector2(b.x, b.y - c), Vector2(b.x - c, b.y), Vector2(a.x, b.y), Vector2(a.x, a.y + c)])
 static func box(h, r: Rect2, fill: Color, edge: Color, w := 1.6) -> void:
 	var p := cut(r, 6); h.draw_colored_polygon(p, fill); p.append(p[0]); h.draw_polyline(p, edge, w, true)
-static func cell(h, r: Rect2, it: Dictionary, on := false) -> void:
-	var c: Color = Save.RAR[it.rar][1] if it else Color("4b585d")
-	box(h, r, Color(c, 0.2) if it else Color(INK, 0.6), RIFT if on else c, 2.6 if on else 1.6)
-	if it:
-		Art.part(h, "gear_%s_%s" % [it.set, it.slot], r.get_center(), r.size.x / 74.0, Color.WHITE, true)
-		if it.lvl > 0: h.label(h, r.end - Vector2(5, 5), "+%d" % it.lvl, 12, BONE, 2, true)
-static func prices(h, p: Vector2, c: Dictionary) -> void:
-	for m in c: Art.part(h, "mat_" + m, p + Vector2(7, -4), 0.24, Color.WHITE, true); h.label(h, p + Vector2(17, 1), "%d/%d" % [Save.d.bank[m], c[m]], 13, BONE if Save.d.bank[m] >= c[m] else Color("ff9c86")); p.x += 78
+static func cell(h, r: Rect2, it: Dictionary, on := false) -> void: Kit.cell(h, r, it, on)
+## which mission opens something, for example ("slot", "head") -> "3-1"
+static func where(kind: String, id: String) -> String:
+	for c in 4: for m in 6: for o in Story.CH[c].missions[m].opens: if o[0] == kind and str(o[1]) == id: return Story.id(c, m)
+	return ""
 # ---------------------------------------------------------------- frame
 static func draw(h) -> void:
-	var g = h.g; h.dim(0.74); var o := Vector2(h.size.x / 2 - 422, h.size.y / 2 - 195)
+	var g = h.g; Kit.backdrop(h, 0.66); var o := Kit.origin(h); var tall := 324 + Kit.room(h)
 	if ch < 0: var n := Story.next_up(); ch = n[0]; mi = n[1]
-	h.draw_rect(Rect2(h.full().position.x, o.y, h.full().size.x, 46), Color(INK, 0.85))
-	h.label(h, o + Vector2(16, 31), "Station Nine", 23, BONE, 0, false, h.stencil)
-	var x := 190.0
-	for q in [["story", "Story"], ["squad", "Squad"], ["watch", "The Long Watch"]]:
-		var w: float = 34 + h.bold.get_string_size(q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x; var r := Rect2(o + Vector2(x, 5), Vector2(w, 37)); var on: bool = tab == q[0]
-		box(h, r, Color("3a474b") if on else Color("1c2629"), AMB if on else Color("4b585d")); h.label(h, r.get_center() + Vector2(0, 6), q[1], 16, BONE if on else SOFT, 1); h.hits.append([r, "tab" + q[0], set_tab.bind(q[0])]); x += w + 7
-	x = 552
-	for m in ["scrap", "leather", "powder", "plate"]: Art.part(h, "mat_" + m, o + Vector2(x, 23), 0.34, Color.WHITE, true); h.label(h, o + Vector2(x + 13, 28), str(Save.d.bank[m]), 14, AMB if m == "scrap" else BONE); x += 66 if m == "scrap" else 50
-	var b := Rect2(o + Vector2(766, 5), Vector2(66, 37)); box(h, b, Color("1c2629"), Color("4b585d")); h.label(h, b.get_center() + Vector2(0, 5), "Back", 14, SOFT, 1); h.hits.append([b, "back", func(): g.state = "title"])
+	Kit.band(h, o.y); var b := Rect2(o + Vector2(12, 6), Vector2(44, 34)); Kit.act(h, b, "back", "", func(): g.state = "title", "steel", 14, true, 6)
+	h.draw_polyline(PackedVector2Array([b.get_center() + Vector2(4, -9), b.get_center() + Vector2(-5, 0), b.get_center() + Vector2(4, 9)]), BONE, 3, true)
+	h.label(h, o + Vector2(68, 31), "Station Nine", 21, BONE, 0, false, h.stencil); var x := 212.0
+	for q in [["story", "Story"], ["squad", "Squad"], ["watch", "Watch"]]:
+		var r := Rect2(o + Vector2(x, 6), Vector2(82, 34)); var on: bool = tab == q[0]; Kit.act(h, r, "tab" + q[0], q[1], set_tab.bind(q[0]), "on" if on else "steel", 16)
+		if on: h.draw_rect(Rect2(r.position + Vector2(16, 37.5), Vector2(50, 3)), AMB)
+		if q[0] == "squad" and not on and Save.d.stash.any(func(it): return it.get("new", false)): Kit.dot(h, Vector2(r.end.x - 8, r.position.y + 8))
+		x += 88
+	Kit.purse(h, o + Vector2(566, 6), Save.d.bank); Kit.slide(h, "home" + tab)
 	match tab:
-		"story": story(h, o)
-		"squad": squad(h, o)
-		"watch": watch(h, o)
-	if note: h.label(h, o + Vector2(422, 384), note, 14, AMB, 1, true)
+		"story": story(h, o, tall)
+		"squad": squad(h, o, tall)
+		"watch": watch(h, o, tall)
+	if note: h.label(h, o + Vector2(422, tall + 62), note, 14, AMB, 1, true)
+	h.draw_set_transform(Vector2.ZERO)
 # ---------------------------------------------------------------- story map
-static func story(h, o: Vector2) -> void:
-	var g = h.g
+static func street(c: int) -> Texture2D:
+	var n: int = Story.CH[c].map
+	if not maps.has(n): maps[n] = load(Maps.LIST[n].image)
+	return maps[n]
+static func story(h, o: Vector2, tall: float) -> void:
+	var g = h.g; var st := (tall + 7) / 4
 	for i in 4:
-		var r := Rect2(o + Vector2(12, 56 + i * 78), Vector2(172, 72)); var on := i == ch; var open := Story.is_open(i, 0); var n := 0
+		var r := Rect2(o + Vector2(12, 55 + i * st), Vector2(170, st - 7)); var on := i == ch; var open := Story.is_open(i, 0); var n := 0; var mid := r.get_center().y
 		for m in 6: if Story.is_done(i, m): n += 1
-		plate(h, r, Color.WHITE if on else Color(0.72, 0.72, 0.72) if open else Color(0.45, 0.45, 0.45), "card_on" if on else "card", 20)
-		h.label(h, r.position + Vector2(17, 46), str(i + 1), 34, AMB if on else SOFT, 0, false, h.stencil); h.label(h, r.position + Vector2(46, 32), Story.CH[i].title, 16, BONE if open else SOFT); h.label(h, r.position + Vector2(46, 51), "%d of 6 done" % n if open else "Finish chapter %d" % i, 13, SOFT, 0, false, h.semi)
-		if on: h.draw_rect(Rect2(r.position + Vector2(4, 20), Vector2(3, 32)), AMB)
-		h.hits.append([r, "ch%d" % i, choose.bind(i)])
-	var c: Dictionary = Story.CH[ch]; var p := Rect2(o + Vector2(192, 56), Vector2(376, 306)); plate(h, p)
-	var v := Rect2(p.position + Vector2(13, 13), Vector2(350, 206)); if not maps.has(c.map): maps[c.map] = load(Maps.LIST[c.map].image)
-	h.draw_texture_rect_region(maps[c.map], v, Rect2(0, 60, 3200, 1883), Color(0.62, 0.66, 0.68))
+		if open: Kit.act(h, r, "ch%d" % i, "", choose.bind(i), "on" if on else "steel", 16)
+		else: Kit.well(h, r); h.hits.append([r, "ch%d" % i, choose.bind(i)]); if on: Kit.frame(h, r, AMB, 2.4)
+		h.label(h, Vector2(r.position.x + 14, mid + 12), str(i + 1), 34, AMB if on else SOFT if open else Color("5d696c"), 0, false, h.stencil); h.label(h, Vector2(r.position.x + 44, mid - 2), Story.CH[i].title, 16, BONE if open else Kit.DIM)
+		if n == 6: Kit.tick(h, Vector2(r.end.x - 17, mid)); h.label(h, Vector2(r.position.x + 44, mid + 16), "Finished", 13, RIFT, 0, false, h.semi)
+		elif open: h.label(h, Vector2(r.position.x + 44, mid + 16), "%d of 6 done" % n, 13, SOFT, 0, false, h.semi); h.bar(Vector2(r.position.x + 44, mid + 23), 108, 3, n / 6.0, RIFT)
+		else: Kit.lock(h, Vector2(r.position.x + 50, mid + 10), 0.8); h.label(h, Vector2(r.position.x + 62, mid + 16), "Finish chapter %d" % i, 13, Kit.DIM, 0, false, h.semi)
+	var c: Dictionary = Story.CH[ch]; var p := Rect2(o + Vector2(190, 55), Vector2(378, tall)); Kit.plate(h, p)
+	var v := Rect2(p.position + Vector2(14, 14), Vector2(350, 206)); h.draw_texture_rect_region(street(ch), v, Rect2(0, 60, 3200, 1883), Color(0.55, 0.59, 0.61)); h.draw_rect(v, Color("070b0c"), false, 2)
 	var pts := []
-	for i in 6: pts.append(v.position + Vector2(36 + i * 56, [140, 84, 142, 78, 130, 72][i]))
+	for i in 6: pts.append(v.position + Vector2(36 + i * 56, [144, 96, 146, 88, 134, 82][i]))
 	for i in 5:
 		var a: Vector2 = pts[i]; var b: Vector2 = pts[i + 1]; var ok := Story.is_done(ch, i); h.draw_line(a, b, INK, 7, true); h.draw_line(a, b, RIFT if ok else Color("6d7775"), 3, true)
 	for i in 6:
 		var a: Vector2 = pts[i]; var ok := Story.is_done(ch, i); var open := Story.is_open(ch, i); var big := 21.0 if i == 5 else 17.0; var col := RIFT if ok else AMB if open else Color("6d7775")
-		if i == mi: h.draw_circle(a, big + 7, Color(col, 0.3)); h.draw_arc(a, big + 6, 0, TAU, 32, BONE, 2, true)
-		h.draw_circle(a, big + 2, INK); h.draw_circle(a, big, col if ok or open else Color("2b3539")); h.draw_circle(a, big - 4, Color("1c2629")); h.label(h, a + Vector2(0, 6), str(i + 1), 17, col, 1)
+		if i == mi: h.draw_circle(a, big + 7, Color(BONE, 0.2)); h.draw_arc(a, big + 6, 0, TAU, 32, BONE, 2.4, true)
+		h.draw_circle(a, big + 2, INK); h.draw_circle(a, big, col if ok or open else Color("2b3539")); h.draw_circle(a, big - 4, Color("1c2629"))
+		if ok or open: h.label(h, a + Vector2(0, 6), str(i + 1), 17, col, 1)
+		else: Kit.lock(h, a - Vector2(0, 1))
 		h.hits.append([Rect2(a - Vector2(25, 28), Vector2(50, 56)), "m%d" % i, set_mission.bind(i)])
-	h.para(p.position + Vector2(18, 240), c.after if Story.is_done(ch, 5) else c.plot, 14, 340, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 4)
-	var m: Dictionary = c.missions[mi]; var q := Rect2(o + Vector2(576, 56), Vector2(256, 306)); plate(h, q); var t := q.position + Vector2(18, 0); var open := Story.is_open(ch, mi)
-	h.label(h, t + Vector2(0, 36), m.name, 21, BONE, 0, false, h.stencil); h.label(h, t + Vector2(0, 55), "%s, level %d" % [m.type, m.level + (8 if hard and Save.d.hard else 0)], 14, AMB)
-	h.para(t + Vector2(0, 76), m.goal, 15, 222, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 3)
-	h.label(h, t + Vector2(0, 124), "Opened" if Story.is_done(ch, mi) else "Opens", 13, SOFT, 0, false, h.semi)
-	for i in m.opens.size():
-		var u := Story.opens_text(m.opens[i]); var y: float = 146 + i * 38; Art.part(h, u[0], t + Vector2(17, y), 0.5 if not u[0].begins_with("face") else 0.6, Color.WHITE if open else Color(0.4, 0.4, 0.4), true); h.label(h, t + Vector2(42, y - 1), u[1], 15); h.label(h, t + Vector2(42, y + 14), u[2], 13, SOFT, 0, false, h.semi)
 	if Save.d.hard:
-		var r := Rect2(t + Vector2(0, 208), Vector2(110, 26)); box(h, r, Color("5a2a22") if hard else Color("1c2629"), RED if hard else Color("4b585d")); h.label(h, r.get_center() + Vector2(0, 5), "Hard: on" if hard else "Hard: off", 13, BONE, 1); h.hits.append([r.grow(6), "hard", set_hard.bind(not hard)])
-	h.button("b_red", "fight", q.position + Vector2(29, 243), "Start mission" if open else "Locked", to_talk.bind(g), BONE, 18, open)
+		for i in 2: Kit.act(h, Rect2(v.position + Vector2(8 + i * 78, 7), Vector2(74, 34)), "hard%d" % i, ["Normal", "Hard"][i], set_hard.bind(i == 1), "on" if hard == (i == 1) else "steel", 14)
+	h.para(p.position + Vector2(18, 241), c.after if Story.is_done(ch, 5) else c.plot, 14, 342, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 5)
+	var m: Dictionary = c.missions[mi]; var q := Rect2(o + Vector2(576, 55), Vector2(256, tall)); Kit.plate(h, q); var t := q.position + Vector2(16, 0); var open := Story.is_open(ch, mi); var lv: int = m.level + (8 if hard and Save.d.hard else 0)
+	h.label(h, t + Vector2(0, 35), m.name, 21 if Kit.wide(h, m.name, 21, h.stencil) < 226 else 17, BONE, 0, false, h.stencil); h.label(h, t + Vector2(0, 54), "%s, threat %d" % [m.type, lv], 14, AMB)
+	h.para(t + Vector2(0, 74), m.goal, 15, 224, BONE, HORIZONTAL_ALIGNMENT_LEFT, 2); var y := 112.0; var n: int = m.opens.size()
+	Kit.well(h, Rect2(t + Vector2(-2, y), Vector2(228, 24 + n * 36))); h.label(h, t + Vector2(7, y + 17), "Opened" if Story.is_done(ch, mi) else "Opens", 13, SOFT, 0, false, h.semi); if Story.is_done(ch, mi): Kit.tick(h, t + Vector2(212, y + 13), 6)
+	for i in n:
+		var u := Story.opens_text(m.opens[i]); var w: float = y + 40 + i * 36; Art.part(h, u[0], t + Vector2(24, w - 1), 0.5 if not u[0].begins_with("face") else 0.56, Color.WHITE if open else Color(0.45, 0.45, 0.45), true); h.label(h, t + Vector2(48, w - 2), u[1], 15); h.label(h, t + Vector2(48, w + 13), u[2], 13 if Kit.wide(h, u[2], 13, h.semi) < 172 else 11, SOFT, 0, false, h.semi)
+	y += 30 + n * 36
+	Kit.well(h, Rect2(t + Vector2(-2, y), Vector2(228, 40))); h.label(h, t + Vector2(7, y + 17), "You earn", 13, SOFT, 0, false, h.semi); var e := t + Vector2(9, y + 34); e.x += Kit.mat(h, e, "scrap", "%d" % (60 + 15 * lv), AMB) + 14
+	h.label(h, e, "%d experience" % (50 + 8 * lv), 14); if Save.d.slots: h.label(h, t + Vector2(219, y + 34), "Armour", 14, BONE, 2)
+	Kit.big(h, q.position + Vector2(14, tall - 68), 228, "fight", "Start mission" if open else "Locked", to_talk.bind(g), open)
 # ---------------------------------------------------------------- before a mission
 static func talk(h) -> void:
-	var g = h.g; var m: Dictionary = Story.CH[ch].missions[mi]; speech(h, m.talk, m.name, m.goal, advance.bind(h, m), "Fight" if line >= m.talk.size() - 1 else "Next")
-	h.button("b_steel", "skip", Vector2(h.size.x / 2 - 330, h.size.y / 2 + 92), "Back", func(): g.state = "home")
+	var g = h.g; var m: Dictionary = Story.CH[ch].missions[mi]; speech(h, m.talk, m.name, m.goal, advance.bind(h, m), "Fight" if line >= m.talk.size() - 1 else "Next"); var y: float = h.size.y / 2 + 100; var x: float = h.size.x / 2
+	Kit.act(h, Rect2(x - 330, y, 110, 44), "leave", "Back", func(): g.state = "home", "steel", 16)
+	if line < m.talk.size() - 1: Kit.act(h, Rect2(x - 210, y, 110, 44), "skip", "Skip", func(): line = m.talk.size() - 1, "steel", 16)
 static func speech(h, lines: Array, head: String, sub: String, go: Callable, word: String) -> void:
-	h.dim(0.7); var x: float = h.size.x / 2; var y: float = h.size.y / 2
-	h.label(h, Vector2(x, y - 140), head, 40, BONE, 1, true, h.stencil); h.draw_multiline_string(h.semi, Vector2(x - 330, y - 116), sub, HORIZONTAL_ALIGNMENT_CENTER, 660, 15, 2, SOFT)
+	var f: Rect2 = h.full(); var k := maxf(f.size.x / 2600.0, f.size.y / 1400.0); h.draw_texture_rect_region(street(ch), f, Rect2(300, 300, f.size.x / k, f.size.y / k), Color(0.8, 0.84, 0.86)); Kit.backdrop(h, 0.5); Kit.slide(h, "talk%d" % line); var x: float = h.size.x / 2; var y: float = h.size.y / 2
+	h.label(h, Vector2(x, y - 138), head, 40, BONE, 1, true, h.stencil); h.draw_multiline_string(h.semi, Vector2(x - 330, y - 113), sub, HORIZONTAL_ALIGNMENT_CENTER, 660, 15, 2, SOFT)
 	var q: Array = lines[line]; var hero: bool = Save.HEROES.has(q[0]); var nm: String = Save.HEROES[q[0]].name if hero else Story.WHO[q[0]][0]; var left: bool = q[0] == "rook"
-	var r := Rect2(Vector2(x - 330, y - 80), Vector2(660, 160)); plate(h, r)
-	Art.part(h, "art_" + q[0] if hero else Story.WHO[q[0]][1], r.position + Vector2(100 if left else 560, 74), (0.8 if hero else 1.4 if q[0] != "king" else 0.95), Color.WHITE, true)
-	var tx := r.position + Vector2(212 if left else 36, 0); h.label(h, tx + Vector2(0, 42), nm, 21, AMB, 0, false, h.stencil); h.para(tx + Vector2(0, 74), q[1], 21, 410, BONE, HORIZONTAL_ALIGNMENT_LEFT, 3)
-	h.hits.append([h.full(), "line", go]); h.button("b_red", "go", Vector2(x + 132, y + 92), word, go)
+	var r := Rect2(Vector2(x - 330, y - 80), Vector2(660, 166)); Kit.plate(h, r); var w := Rect2(r.position + Vector2(14 if left else 476, 14), Vector2(170, 130)); Kit.well(h, w)
+	Art.part(h, "art_" + q[0] if hero else Story.WHO[q[0]][1], w.get_center() + Vector2(0, -2), 0.68 if hero else 1.26 if q[0] != "king" else 0.8, Color.WHITE, true)
+	var tx := r.position + Vector2(206 if left else 28, 0); h.label(h, tx + Vector2(0, 40), nm, 21, AMB, 0, false, h.stencil); Kit.rule(h, tx + Vector2(0, 49), 420); h.para(tx + Vector2(0, 76), q[1], 20, 424, BONE, HORIZONTAL_ALIGNMENT_LEFT, 3)
+	if lines.size() > 1: for i in lines.size(): h.draw_circle(tx + Vector2(5 + i * 14, 146), 3.6, AMB if i == line else Color("5d696c"))
+	if line < lines.size() - 1: h.hits.append([h.full(), "line", go])      # the last line needs the button, so nobody starts a fight by accident
+	Kit.big(h, Vector2(x + 110, y + 96), 220, "go", word, go)
 static func advance(h, m: Dictionary) -> void:
 	if line < m.talk.size() - 1: line += 1
 	else: h.fingers.clear(); h.feeds.clear(); h.lag = 1; Story.begin(h.g, ch, mi, hard and Save.d.hard)
 # ---------------------------------------------------------------- squad
-static func squad(h, o: Vector2) -> void:
-	var g = h.g; var d := Save.d; var keys := Save.HEROES.keys(); var pair := Save.pair(false)
-	for i in 6:
-		var k: String = keys[i]; var r := Rect2(o + Vector2(12, 54 + i * 52), Vector2(140, 48)); var have: bool = k in d.heroes; var on := k == who
-		box(h, r, Color("3a474b") if on else Color(INK, 0.75), AMB if on else Color("4b585d")); Art.part(h, "face_" + k, r.position + Vector2(25, 21), 0.72, Color.WHITE if have else Color(0.12, 0.14, 0.15), true)
-		h.label(h, r.position + Vector2(50, 21), Save.HEROES[k].name, 15, BONE if have else SOFT); h.label(h, r.position + Vector2(50, 38), ("Level %d" % Save.level(k) + (", leads" if pair[0] == k else ", partner" if k in pair else "")) if have else "Not found yet", 13, RIFT if k in pair and have else SOFT, 0, false, h.semi)
-		if have: h.hits.append([r, "hero" + k, set_who.bind(k)])
+static func squad(h, o: Vector2, tall: float) -> void:
+	var g = h.g; var d := Save.d; var keys := Save.HEROES.keys(); var pair := Save.pair(false); var st := (tall + 6) / 6; var more := tall - 324
 	if who not in d.heroes: who = "rook"
-	var q: Dictionary = Save.HEROES[who]; var s := Save.stats(who); var p := Rect2(o + Vector2(158, 54), Vector2(290, 310)); plate(h, p); var a := p.position
-	Art.part(h, "art_" + who, a + Vector2(145, 84), 0.72, Color.WHITE, true); h.label(h, a + Vector2(145, 160), "%s, %s" % [q.name, q.role.to_lower()], 16, BONE, 1)
-	var i := 0
+	for i in 6:
+		var k: String = keys[i]; var r := Rect2(o + Vector2(12, 55 + i * st), Vector2(140, st - 6)); var have: bool = k in d.heroes; var y := r.get_center().y
+		if have: Kit.act(h, r, "hero" + k, "", set_who.bind(k), "on" if k == who else "steel", 15, true, 2)
+		else: Kit.well(h, r)
+		Art.part(h, "face_" + k, Vector2(r.position.x + 26, y - 1), 0.74, Color.WHITE if have else Color(0.2, 0.24, 0.26), true); h.label(h, Vector2(r.position.x + 52, y - 4), Save.HEROES[k].name, 16, BONE if have else Kit.DIM)
+		if have:
+			h.label(h, Vector2(r.position.x + 52, y + 11), "Level %d" % Save.level(k), 13, SOFT, 0, false, h.semi); if k in pair: h.label(h, Vector2(r.end.x - 7, y + 11), "Leads" if pair[0] == k else "Partner", 13, AMB if pair[0] == k else RIFT, 2)
+			h.bar(Vector2(r.position.x + 52, y + 16), 76, 3, Save.level_part(k), RIFT)
+		else: Kit.lock(h, Vector2(r.position.x + 57, y + 5), 0.8); h.label(h, Vector2(r.position.x + 69, y + 11), "After " + where("hero", k), 13, Kit.DIM, 0, false, h.semi)
+	var q: Dictionary = Save.HEROES[who]; var s := Save.stats(who); var p := Rect2(o + Vector2(160, 55), Vector2(290, tall)); Kit.plate(h, p); var a := p.position
+	Kit.well(h, Rect2(a + Vector2(72, 12), Vector2(146, 110 + more))); Art.part(h, "art_" + who, a + Vector2(145, 67 + more / 2), 0.56 + more * 0.004, Color.WHITE, true); var i := 0
 	for k in Save.SLOTS:
-		var r := Rect2(a + Vector2(16 if i % 2 == 0 else 224, 18 + (i / 2) * 68), Vector2(50, 50)); var it: Dictionary = Save.worn(who).get(k, {}); var open: bool = k in d.slots; cell(h, r, it, it and is_same(it, pick)); h.label(h, r.position + Vector2(25, 62), Save.SLOTS[k] if open else "Locked", 13, SOFT, 1, false, h.semi)
-		if it: h.hits.append([r.grow(4), "slot" + k, set_pick.bind(it)])
-		i += 1
-	h.para(a + Vector2(18, 178), q.passive + " " + q.ult + ": " + q.ult_text, 13, 262, SOFT, HORIZONTAL_ALIGNMENT_CENTER, 2)
-	h.label(h, a + Vector2(145, 212), "Health %d    Armour %d    Damage +%d%%    Critical %d%%" % [q.hp + s.hp, s.armour, roundi(s.dmg * 100), roundi(s.crit * 100)], 13, BONE, 1)
-	h.bar(a + Vector2(20, 219), 244, 5, Save.level_part(who), RIFT)
+		var r := Rect2(a + Vector2(14 + 210 * (i % 2), 12 + (i / 2) * (58 + more)), Vector2(52, 52)); var it: Dictionary = Save.worn(who).get(k, {}); Kit.cell(h, r, it, it and is_same(it, pick)); i += 1
+		if it: h.hits.append([r.grow(3), "slot" + k, set_pick.bind(it)])
+		elif k in d.slots: h.label(h, r.get_center() + Vector2(0, 5), Save.SLOTS[k], 13, SOFT, 1, false, h.semi); h.hits.append([r.grow(3), "slot" + k, set_only.bind(k)]); if only == k: Kit.frame(h, r, AMB, 2)
+		else: Kit.lock(h, r.get_center() + Vector2(0, -8)); h.label(h, r.get_center() + Vector2(0, 17), "After " + where("slot", k), 13 if Kit.wide(h, "After " + where("slot", k), 13, h.semi) < 48 else 12, Kit.DIM, 1, false, h.semi)
+	var b := a + Vector2(0, more); h.label(h, b + Vector2(16, 145), q.name, 20, BONE, 0, false, h.stencil); var nx := 25 + Kit.wide(h, q.name, 20, h.stencil); h.label(h, b + Vector2(nx, 145), "%s, level %d" % [q.role, Save.level(who)], 14, SOFT, 0, false, h.semi)
+	if Save.level(who) < 10: h.bar(b + Vector2(188, 136), 50, 6, Save.level_part(who), RIFT); h.label(h, b + Vector2(274, 145), "to %d" % (Save.level(who) + 1), 13, SOFT, 2, false, h.semi)
+	else: h.label(h, b + Vector2(274, 145), "Highest", 13, RIFT, 2)
+	Kit.rule(h, b + Vector2(16, 152), 258)
+	for e in [["Always", q.passive, 169], ["Ultimate", q.ult_text, 186]]: var w: String = e[1].trim_suffix("."); h.label(h, b + Vector2(16, e[2]), e[0], 13, AMB); h.label(h, b + Vector2(66, e[2]), w, 13 if Kit.wide(h, w, 13, h.semi) < 212 else 12, BONE, 0, false, h.semi)
+	Kit.stats(h, Rect2(b + Vector2(14, 193), Vector2(262, 39)), [[str(int(q.hp + s.hp)), "Health"], [str(s.armour), "Armour"], ["+%d%%" % roundi(s.dmg * 100), "Damage"], ["%d%%" % roundi(s.crit * 100), "Critical"]])
 	var chips := [["gun", Arsenal.GUNS[Save.gun(who)].icon, "Gun", d.guns.size() > 1], ["trap", Arsenal.TRAPS[d.trap].icon, "Trap", d.traps.size() > 1], ["core", "el_" + d.core, "Core", d.els.size() > 1], ["spell", "el_" + d.spell, "Spell", d.spells]]
 	for n in 4:
-		var c: Array = chips[n]; var r := Rect2(a + Vector2(16 + n * 65, 232), Vector2(60, 40)); box(h, r, Color(INK, 0.6), Color("8e9b99") if c[3] else Color("3a474b"))
-		if Art.uim.has(c[1]): Art.part(h, c[1], r.position + Vector2(15, 20), 0.42, Color.WHITE, true)
-		h.label(h, r.position + Vector2(56, 25), c[2], 13, SOFT, 2, false, h.semi)
-		if c[3]: h.hits.append([r, "chip" + c[0], toggle.bind(c[0])])
-	var lead := Rect2(a + Vector2(16, 276), Vector2(125, 28)); var mate := Rect2(a + Vector2(149, 276), Vector2(125, 28))
-	for e in [[lead, "Lead with " + q.name, pair[0] != who, 0], [mate, "Take as partner", pair[0] != who and who not in pair, 1]]:
-		box(h, e[0], Color("8a3526") if e[2] else Color("1c2629"), AMB if e[2] else Color("3a474b")); h.label(h, e[0].get_center() + Vector2(0, 5), e[1], 13, BONE if e[2] else Color("6d7775"), 1)
-		if e[2]: h.hits.append([e[0].grow(4), "pair%d" % e[3], func(): put(g, who, e[3])])
-	if list: choices(h, o + Vector2(454, 54))
-	else: stash(h, o + Vector2(454, 54))
+		var c: Array = chips[n]; var r := Rect2(b + Vector2(14 + n * 66.6, 238), Vector2(62, 36)); var dn := 0.0
+		if c[3]: dn = Kit.act(h, r, "chip" + c[0], "", toggle.bind(c[0]), "on" if list == c[0] else "steel", 14, true, 3)
+		else: Kit.well(h, r)
+		var has: bool = Art.uim.has(c[1]); if has: Art.part(h, c[1], r.position + Vector2(18, 18 + dn), 0.42, Color.WHITE, true)
+		else: Kit.lock(h, r.position + Vector2(17, 16))
+		h.label(h, r.position + Vector2(57, 23 + dn), c[2], 13, BONE if c[3] else Kit.DIM, 2, false, h.semi)
+	var lr := Rect2(b + Vector2(14, 280), Vector2(126, 33)); var rr := Rect2(b + Vector2(148, 280), Vector2(128, 33))
+	if pair[0] == who:
+		Kit.well(h, lr); Art.part(h, "collar_ninth", lr.position + Vector2(16, 16), 0.34, Color.WHITE, true); h.label(h, lr.position + Vector2(31, 22), "Leads the squad", 13, AMB)
+		if pair.size() > 1: Kit.act(h, rr, "swap", "Swap with " + Save.HEROES[pair[1]].name, put.bind(g, pair[1], 0), "steel", 14)
+	elif who in pair: Kit.well(h, lr); h.label(h, lr.get_center() + Vector2(0, 5), "Partner", 14, RIFT, 1); Kit.act(h, rr, "swap", "Make leader", put.bind(g, who, 0), "steel", 14)
+	else: Kit.act(h, lr, "lead", "Make leader", put.bind(g, who, 0), "steel", 14); Kit.act(h, rr, "mate", "Make partner", put.bind(g, who, 1), "steel", 14)
+	if list: choices(h, o + Vector2(458, 55), tall)
+	else: stash(h, o + Vector2(458, 55), tall)
 static func put(g, k: String, i: int) -> void:
 	var p := Save.pair(false); p.erase(k)
 	Save.d.pair = [k, p[0]] if i == 0 else [p[0], k]
@@ -144,42 +167,48 @@ static func put(g, k: String, i: int) -> void:
 static func act_wear(g, on: bool) -> void:
 	if not on: Save.wear(who, pick)
 	elif not Save.strip(who, pick.slot): note = "The stash is full."
-	g.play("reload"); g.save()
+	page = 0; g.play("reload"); g.save()
 static func act_raise(g) -> void: Save.pay(Save.price(pick)); pick.lvl += 1; g.play("reload"); g.save()
 static func act_scrap(g) -> void:
 	if not sure: sure = true; return
-	sure = false; Save.gain(Save.scraps(pick)); Save.d.stash.erase(pick); pick = {}; g.play("snap"); g.save()
+	sure = false; Save.gain(Save.scraps(pick)); Save.d.stash.erase(pick); pick = {}; page = 0; g.play("snap"); g.save()
 static func go_on(g, win: bool) -> void:
 	if win: enter(g)
 	else: Story.begin(g, ch, mi, Story.hard)
-static func set_tab(t: String) -> void: tab = t; note = ""; list = ""; sure = false
+static func set_tab(t: String) -> void: tab = t; note = ""; list = ""; sure = false; pick = {}; only = ""; page = 0
 static func set_mission(i: int) -> void: mi = i; note = ""
 static func set_who(k: String) -> void: who = k; pick = {}; note = ""; list = ""; sure = false
-static func set_pick(it: Dictionary) -> void: pick = it; note = ""; list = ""; sure = false
+static func set_only(k: String) -> void: only = k; page = 0; pick = {}; list = ""; sure = false; note = ""
+static func set_pick(it: Dictionary) -> void:
+	var same: bool = pick and is_same(pick, it); pick = {} if same else it; note = ""; list = ""; sure = false; it.erase("new"); page = 0
+	if not same and not Save.d.stash.any(func(q): return is_same(q, it)): only = it.slot      # a worn piece: show what could replace it
+	elif not same: page = maxi(0, find(sorted(), it)) / 6
+static func find(a: Array, it: Dictionary) -> int:
+	for i in a.size(): if is_same(a[i], it): return i
+	return -1
 static func set_page(i: int) -> void: page = i
 static func set_hard(on: bool) -> void: hard = on
 static func to_talk(g) -> void: line = 0; Story.fresh.clear(); g.state = "talk"
-static func to_squad(g) -> void: enter(g); tab = "squad"
+static func to_squad(g) -> void: enter(g); set_tab("squad")
 static func choose(i: int) -> void:
 	ch = i; mi = 0
 	for m in 6: if Story.is_open(i, m): mi = m
 static func toggle(k: String) -> void: list = "" if list == k else k; note = ""; pick = {}
 ## every choice with what it does, tap one to take it
-static func choices(h, a: Vector2) -> void:
-	var g = h.g; var d := Save.d; plate(h, Rect2(a, Vector2(378, 310))); var ids: Array = (d.els if list in ["core", "spell"] else d[list + "s"]).duplicate(); var now: String = Save.gun(who) if list == "gun" else d[list]
+static func choices(h, a: Vector2, tall: float) -> void:
+	var g = h.g; var d := Save.d; Kit.plate(h, Rect2(a, Vector2(374, tall))); var ids: Array = (d.els if list in ["core", "spell"] else d[list + "s"]).duplicate(); var now: String = Save.gun(who) if list == "gun" else d[list]
 	if list == "gun" and Save.HEROES[who].gun not in ids: ids.push_front(Save.HEROES[who].gun)
-	h.label(h, a + Vector2(18, 27), {"gun": "Gun for " + Save.HEROES[who].name, "trap": "Trap for the squad", "core": "Element in every gun", "spell": "Spell for the squad"}[list], 17); var c := Rect2(a + Vector2(296, 7), Vector2(68, 27)); box(h, c, Color("1c2629"), Color("8e9b99")); h.label(h, c.get_center() + Vector2(0, 5), "Close", 13, BONE, 1); h.hits.append([c.grow(5), "close", toggle.bind(list)])
-	var step := minf(46, 262.0 / ids.size())
+	Kit.head(h, a + Vector2(16, 30), {"gun": "Gun for " + Save.HEROES[who].name, "trap": "Trap for the squad", "core": "Element in every gun", "spell": "Spell for the squad"}[list]); Kit.act(h, Rect2(a + Vector2(290, 9), Vector2(70, 30)), "close", "Close", toggle.bind(list), "steel", 14, true, 6)
+	var st := minf(52, (tall - 60) / ids.size())
 	for i in ids.size():
-		var k: String = ids[i]; var r := Rect2(a + Vector2(14, 40 + i * step), Vector2(350, step - 4)); var on := k == now; var mid := r.get_center().y
-		box(h, r, Color("3a474b") if on else Color(INK, 0.6), AMB if on else Color("4b585d"))
-		Art.part(h, Arsenal.GUNS[k].icon if list == "gun" else Arsenal.TRAPS[k].icon if list == "trap" else "el_" + k, Vector2(r.position.x + 22, mid), step / 86.0, Color.WHITE, true)
+		var k: String = ids[i]; var r := Rect2(a + Vector2(14, 48 + i * st), Vector2(346, st - 5)); var mid := r.get_center().y; Kit.act(h, r, "take" + k, "", equip.bind(g, k), "on" if k == now else "steel", 15, true, 2)
+		Art.part(h, Arsenal.GUNS[k].icon if list == "gun" else Arsenal.TRAPS[k].icon if list == "trap" else "el_" + k, Vector2(r.position.x + 24, mid), minf(0.56, st / 82.0), Color.WHITE, true); var tx := r.position.x + 48
 		if list == "gun":
-			var u: Dictionary = Arsenal.GUNS[k]; h.label(h, Vector2(r.position.x + 44, mid - 2), u.name, 15); h.label(h, Vector2(r.position.x + 44, mid + 13), u.text, 13, SOFT, 0, false, h.semi)
-			for q in [["Damage", u.dps / 120.0, 160], ["Reach", u.reach / 380.0, 256]]: var nx: float = r.position.x + q[2]; h.label(h, Vector2(nx, mid - 3), q[0], 13, SOFT, 0, false, h.semi); h.bar(Vector2(nx + (46 if q[0] == "Damage" else 37), mid - 10), 44, 4, q[1], RIFT)
+			var u: Dictionary = Arsenal.GUNS[k]; h.label(h, Vector2(tx, mid - 2), u.name, 15); h.label(h, Vector2(tx, mid + 12), u.text, 13, SOFT, 0, false, h.semi)
+			h.label(h, Vector2(r.position.x + 164, mid - 3), "Damage", 13, SOFT, 0, false, h.semi); h.label(h, Vector2(r.position.x + 233, mid - 3), str(int(u.dps)), 14, BONE, 2); h.label(h, Vector2(r.position.x + 250, mid - 3), "Reach", 13, SOFT, 0, false, h.semi); h.bar(Vector2(r.position.x + 288, mid - 11), 44, 5, u.reach / 380.0, RIFT)
 		else:
-			h.label(h, Vector2(r.position.x + 44, mid - 2), Arsenal.TRAPS[k].name if list == "trap" else k.capitalize(), 15); h.label(h, Vector2(r.position.x + 44, mid + 13), Arsenal.TRAPS[k].text if list == "trap" else TELL[list][k], 13, SOFT, 0, false, h.semi)
-		h.hits.append([r, "take" + k, equip.bind(g, k)])
+			h.label(h, Vector2(tx, mid - 2), Arsenal.TRAPS[k].name if list == "trap" else k.capitalize(), 15); h.label(h, Vector2(tx, mid + 12), Arsenal.TRAPS[k].text if list == "trap" else TELL[list][k], 13, SOFT, 0, false, h.semi)
+			if k == now: Kit.tick(h, Vector2(r.end.x - 18, mid), 8, AMB)
 const TELL := {"core": {"fire": "Rats burn, and the fire spreads.", "frost": "Rats slow down, then freeze.", "storm": "Current jumps to the rats nearby.", "venom": "Poison that builds up with every hit.", "gravity": "Pulls rats together.", "light": "Marks rats, they take more damage."},
 	"spell": {"fire": "A jar that sets the ground on fire.", "frost": "A ring of cold around you.", "storm": "A jar of lightning.", "venom": "A jar with a poison cloud.", "gravity": "A jar that drags rats in.", "light": "A ring of light around you."}}
 static func equip(g, k: String) -> void:
@@ -193,49 +222,147 @@ static func after(h) -> void:
 static func after_next(g, m: Dictionary) -> void:
 	if line < m.last.size() - 1: line += 1
 	else: g.state = "won"
-static func stash(h, a: Vector2) -> void:
-	var g = h.g; var d := Save.d; plate(h, Rect2(a, Vector2(378, 310))); h.label(h, a + Vector2(18, 28), "Stash", 17, BONE); h.label(h, a + Vector2(66, 28), "%d of %d" % [d.stash.size(), Save.STASH], 13, SOFT, 0, false, h.semi)
-	var per := 12; var pages := maxi(1, ceili(d.stash.size() / float(per))); page = clampi(page, 0, pages - 1)
+# ---------------------------------------------------------------- stash
+## best first, only the chosen slot
+static func sorted() -> Array:
+	var a: Array = Save.d.stash.filter(func(it): return only == "" or it.slot == only); a.sort_custom(ahead); return a
+static func ahead(x: Dictionary, y: Dictionary) -> bool:
+	if x.rar != y.rar: return x.rar > y.rar
+	if x.lvl != y.lvl: return x.lvl > y.lvl
+	if x.slot != y.slot: return x.slot < y.slot
+	return Save.armour(x) > Save.armour(y)
+static func better(it: Dictionary, hs: Array) -> bool:
+	return hs.any(func(k): var w: Dictionary = Save.worn(k).get(it.slot, {}); return w.is_empty() or Save.armour(it) > Save.armour(w))
+## one bonus of a piece as [name, number, text]
+const WORD := {"speed": "Speed", "hp": "Health", "reload": "Reload speed", "dash": "Dash distance", "dmg": "Damage", "nopush": "Cannot be pushed", "build": "Element build-up", "ult": "Ultimate charge", "mag": "Magazine", "crit": "Critical chance", "critd": "Critical damage"}
+static func value(it: Dictionary, k: String) -> float:
+	if it.is_empty(): return 0.0
+	var p: Array = Save.SETS[it.set][it.slot]; return 0.0 if p[2] != k else 1.0 if k == "nopush" else p[3] * (1 + 0.2 * it.rar)
+static func say(k: String, v: float, sign := true) -> String:
+	if k == "nopush": return "Yes" if v > 0 else "No"
+	var n := roundi(v if k in ["hp", "armour"] else v * 100); return ("%+d" % n if sign and n else str(n)) + ("%" if k not in ["hp", "armour"] and n else "")
+static func stash(h, a: Vector2, tall: float) -> void:
+	var g = h.g; var d := Save.d; Kit.plate(h, Rect2(a, Vector2(374, tall))); Kit.head(h, a + Vector2(16, 29), "Stash", "%d of %d" % [d.stash.size(), Save.STASH]); var n := 0
+	for k in ["", "head", "body", "paws", "feet"]:
+		var r := Rect2(a + Vector2(136 + n * 45, 9), Vector2(41, 29)); Kit.act(h, r, "only" + k, "All" if k == "" else "", set_only.bind(k), "on" if only == k else "steel", 14, true, 2); n += 1
+		if k: Art.part(h, "gear_%s_%s" % [{"head": "runner", "body": "bulwark", "paws": "runner", "feet": "runner"}[k], k], r.get_center(), 0.36, Color.WHITE if k in d.slots else Color(0.4, 0.4, 0.4), true)
+	var all := sorted(); var rows := 1 if pick else int((tall - 100) / 54); var pages := maxi(1, ceili(all.size() / float(rows * 6))); page = clampi(page, 0, pages - 1)
+	for i in rows * 6:
+		var r := Rect2(a + Vector2(33 + (i % 6) * 52.4, 47 + (i / 6) * 54), Vector2(47, 47)); var k := page * rows * 6 + i; var it: Dictionary = all[k] if k < all.size() else {}
+		Kit.cell(h, r, it, it and is_same(it, pick), "up" if it and better(it, [who]) else "")
+		if it: h.hits.append([r.grow(2), "it%d" % k, set_pick.bind(it)])
 	if pages > 1:
-		var r := Rect2(a + Vector2(268, 8), Vector2(94, 28)); box(h, r, Color("1c2629"), Color("8e9b99")); h.label(h, r.get_center() + Vector2(0, 5), "Page %d of %d" % [page + 1, pages], 13, BONE, 1); h.hits.append([r.grow(5), "page", set_page.bind((page + 1) % pages)])
-	for i in per:
-		var r := Rect2(a + Vector2(16 + (i % 6) * 58, 40 + (i / 6) * 58), Vector2(54, 54)); var n := page * per + i; var it: Dictionary = d.stash[n] if n < d.stash.size() else {}; cell(h, r, it, it and is_same(it, pick))
-		if it: h.hits.append([r, "it%d" % n, set_pick.bind(it)])
-	if d.slots.is_empty(): h.label(h, a + Vector2(189, 200), "Finish mission 2 to open the first armour slot.", 14, SOFT, 1, false, h.semi); return
-	if pick.is_empty(): h.para(a + Vector2(20, 184), "Elite rats, bosses and missions drop armour. Tap a piece to wear it, raise it or turn it into materials. Two or four pieces of one set work together.", 14, 336); return
-	var q: Dictionary = Save.SETS[pick.set]; var p: Array = q[pick.slot]; var worn: Dictionary = Save.worn(who).get(pick.slot, {}); var on: bool = worn and is_same(worn, pick); var n: int = Save.sets(who).get(pick.set, 0)
-	h.label(h, a + Vector2(18, 176), p[0], 17, Save.RAR[pick.rar][1]); h.label(h, a + Vector2(360, 176), "%s, level %d" % [Save.RAR[pick.rar][0], pick.lvl], 13, SOFT, 2, false, h.semi)
-	var diff := Save.armour(pick) - (Save.armour(worn) if worn and not on else 0)
-	h.label(h, a + Vector2(18, 194), "Armour %d%s.  %s%s" % [Save.armour(pick), "" if on or not worn else " (%+d)" % diff, Save.bonus(pick), ""], 13, BONE, 0, false, h.semi)
-	h.label(h, a + Vector2(18, 212), "%s, you wear %d" % [q.name, n], 13, SOFT, 0, false, h.semi); h.label(h, a + Vector2(18, 228), "Two: " + q.two, 13, RIFT if n >= 2 else Color("8e9b99"), 0, false, h.semi); h.label(h, a + Vector2(18, 244), "Four: " + q.four, 13, RIFT if n >= 4 else Color("8e9b99"), 0, false, h.semi)
-	var c := Save.price(pick); var most: bool = pick.lvl >= 5
-	var act := [["Take off" if on else "Wear", true, act_wear.bind(g, on)], ["Raise" if not most else "Highest level", not most and Save.can_pay(c), act_raise.bind(g)], ["Tap again" if sure else "Take apart", not on, act_scrap.bind(g)]]
-	for i in 3:
-		var r := Rect2(a + Vector2(16 + i * 117, 266), Vector2(111, 32)); var e: Array = act[i]; box(h, r, [Color("8a3526") if not sure else Color("3a474b"), Color("22605c"), Color("3a474b") if not sure else Color("c23a26")][i] if e[1] else Color("1c2629"), Color("8e9b99") if e[1] else Color("3a474b")); h.label(h, r.get_center() + Vector2(0, 5), e[0], 14, BONE if e[1] else Color("6d7775"), 1)
-		if e[1]: h.hits.append([r.grow(3), "act%d" % i, e[2]])
-	if not most: prices(h, a + Vector2(138, 260), c)
+		for i in 2:
+			var on := page > 0 if i == 0 else page < pages - 1; var c := a + Vector2(19 if i == 0 else 357, 47 + rows * 27 - 3); var s := -5.0 if i == 0 else 5.0
+			h.draw_polyline(PackedVector2Array([c + Vector2(-s, -10), c + Vector2(s, 0), c + Vector2(-s, 10)]), BONE if on else Color("4b585d"), 3.2, true); if on: h.hits.append([Rect2(c - Vector2(16, 26), Vector2(30, 52)), "page%d" % i, set_page.bind(page + (1 if i else -1))])
+	var y := tall - 40
+	if d.slots.is_empty(): h.label(h, a + Vector2(187, y + 6), "Finish mission 1-2 to open the first armour slot.", 14, SOFT, 1, false, h.semi); return
+	if pick.is_empty():
+		if all.is_empty(): h.label(h, a + Vector2(187, 130), "Nothing here yet.", 15, SOFT, 1, false, h.semi)
+		Kit.arrow_up(h, a + Vector2(28, y + 4)); h.label(h, a + Vector2(42, y + 9), "More armour than %s wears" % Save.HEROES[who].name, 13, SOFT, 0, false, h.semi); Kit.dot(h, a + Vector2(242, y + 4)); h.label(h, a + Vector2(253, y + 9), "New", 13, SOFT, 0, false, h.semi); h.label(h, a + Vector2(16, y + 26), "Tap a piece to compare it. Two or four of one set work together.", 13, SOFT, 0, false, h.semi); return
+	detail(h, a, tall)
+## the chosen piece against the one worn now, value by value
+static func detail(h, a: Vector2, tall: float) -> void:
+	var g = h.g; var q: Dictionary = Save.SETS[pick.set]; var worn: Dictionary = Save.worn(who).get(pick.slot, {}); var on: bool = worn and is_same(worn, pick); var w := Rect2(a + Vector2(14, 102), Vector2(346, tall - 166)); var b := w.position; Kit.well(h, w)
+	Kit.cell(h, Rect2(b + Vector2(8, 8), Vector2(40, 40)), pick); h.label(h, b + Vector2(58, 23), Save.name_of(pick), 17, Save.RAR[pick.rar][1]); h.label(h, b + Vector2(58, 40), "%s, level %d" % [Save.RAR[pick.rar][0], pick.lvl], 13, SOFT, 0, false, h.semi); h.label(h, b + Vector2(338, 22), q.name + " set", 13, SOFT, 2, false, h.semi)
+	if on: h.label(h, b + Vector2(338, 40), "Worn now", 13, SOFT, 2, false, h.semi)
+	else: h.label(h, b + Vector2(248, 40), "Worn now", 13, SOFT, 2, false, h.semi); h.label(h, b + Vector2(294, 40), "This", 13, SOFT, 2, false, h.semi)
+	Kit.rule(h, b + Vector2(8, 53), 330); var ks: Array = [q[pick.slot][2]]; var y := 70.0
+	if worn and not on: var o: String = Save.SETS[worn.set][worn.slot][2]; if o not in ks: ks.append(o)
+	for k in ["armour"] + ks:
+		var now := (float(Save.armour(worn)) if worn else 0.0) if k == "armour" else value(worn, k); var new := float(Save.armour(pick)) if k == "armour" else value(pick, k); var sg: bool = k != "armour"; h.label(h, b + Vector2(8, y), "Armour" if k == "armour" else WORD[k], 14, SOFT, 0, false, h.semi)
+		if on: h.label(h, b + Vector2(338, y), say(k, new, sg), 14, BONE, 2)
+		else:
+			h.label(h, b + Vector2(248, y), say(k, now, sg), 14, SOFT, 2); h.label(h, b + Vector2(294, y), say(k, new, sg), 14, BONE, 2); var df := new - now
+			h.label(h, b + Vector2(338, y), "Same" if absf(df) < 0.004 else ("Gained" if df > 0 else "Lost") if k == "nopush" else say(k, df), 14, SOFT if absf(df) < 0.004 else Kit.UP if df > 0 else Kit.DOWN, 2)
+		y += 17
+	# what happens to the set bonuses
+	var has := Save.sets(who); var will := has.duplicate(); var msg := []
+	if not on: will[pick.set] = will.get(pick.set, 0) + 1; if worn: will[worn.set] -= 1
+	for k in will:
+		for n in [[2, "two"], [4, "four"]]:
+			var x: int = has.get(k, 0); var z: int = will[k]
+			if x >= n[0] and z < n[0]: msg.push_front([false, "%s %d to %d. You lose:" % [Save.SETS[k].name, x, z], Save.SETS[k][n[1]]])
+			elif z >= n[0] and x < n[0]: msg.append([true, "%s %d of 4. You gain:" % [Save.SETS[k].name, z], Save.SETS[k][n[1]]])
+	var f := Rect2(b + Vector2(5, w.size.y - 37), Vector2(336, 33))
+	if msg.size() > 1:
+		for i in 2: var m: Array = msg[i]; var r := Rect2(f.position + Vector2(0, i * 17), Vector2(336, 16)); h.draw_rect(r, Color(0.13, 0.3, 0.15, 0.7) if m[0] else Color(0.47, 0.15, 0.11, 0.6)); h.label(h, r.position + Vector2(8, 12.5), ("You gain: " if m[0] else "You lose: ") + m[2], 13, Kit.UP if m[0] else Kit.DOWN, 0, false, h.semi)
+	elif msg.size() == 1:
+		var m: Array = msg[0]; Kit.box(h, f, Color(0.16, 0.34, 0.17, 0.55) if m[0] else Color(0.47, 0.15, 0.11, 0.55), Color(0.11, 0.24, 0.13, 0.45) if m[0] else Color(0.35, 0.11, 0.09, 0.45), Color("6fae62") if m[0] else Color("b9543f"), 1.2, 5); h.label(h, f.position + Vector2(9, 14), m[1], 13, Kit.UP if m[0] else Kit.DOWN); h.label(h, f.position + Vector2(9, 28), m[2], 13, BONE, 0, false, h.semi)
+	else:
+		var n: int = will.get(pick.set, 0); for i in 2: var ok := n >= 2 + i * 2; h.label(h, f.position + Vector2(4, 13 + i * 15), ["Two: ", "Four: "][i] + q[["two", "four"][i]], 13, RIFT if ok else Kit.DIM, 0, false, h.semi); if i == 0: h.label(h, f.position + Vector2(332, 13), "%d of 4" % n, 13, SOFT, 2, false, h.semi)
+	# actions
+	var c := Save.price(pick); var most: bool = pick.lvl >= 5; var pay := Save.can_pay(c); var z := a + Vector2(14, tall - 57)
+	Kit.act(h, Rect2(z, Vector2(108, 43)), "act0", "Take off" if on else "Wear", act_wear.bind(g, on), "steel" if on else "red", 18)
+	var r1 := Rect2(z + Vector2(116, 0), Vector2(120, 43)); var dn := Kit.act(h, r1, "act1", "Highest level" if most else "", act_raise.bind(g), "steel", 15, pay and not most)
+	if not most: h.label(h, r1.position + Vector2(60, 17 + dn), "Raise to %d" % (pick.lvl + 1) if pay else "To raise, find", 15 if pay else 13, BONE if pay else SOFT, 1); price(h, r1.position + Vector2(60, 36 + dn), c, Save.d.bank)
+	var r2 := Rect2(z + Vector2(244, 0), Vector2(102, 43)); dn = Kit.act(h, r2, "act2", "" if not on else "Take it off first", act_scrap.bind(g), "red" if sure else "line", 13, not on)
+	if not on:
+		h.label(h, r2.position + Vector2(51, 17 + dn), "Tap again" if sure else "Take apart", 14, BONE if sure else Kit.DOWN, 1); var u := Save.scraps(pick); var x := 0.0
+		for m in u: Kit.mat(h, r2.position + Vector2(17 + x, 36 + dn), m, "+%d" % u[m], BONE if sure else SOFT, 13, 0.23); x += 48
+## a price, centred at p; when the bank is short it shows only what is missing
+static func price(h, p: Vector2, c: Dictionary, bank: Dictionary, z := 14) -> void:
+	var short := c.keys().filter(func(m): return bank[m] < c[m]); var ks: Array = short if short else c.keys(); var w := -8.0
+	for m in ks: w += 19 + Kit.wide(h, ("%d more" % (c[m] - bank[m])) if short else str(c[m]), z if not short else 13)
+	if short.size() > 1: w = -8.0; for m in ks: w += 19 + Kit.wide(h, "+%d" % (c[m] - bank[m]), 13)
+	p.x -= (w - 10) / 2 + 2
+	for m in ks: p.x += Kit.mat(h, p, m, str(c[m]) if not short else ("+%d" % (c[m] - bank[m]) if short.size() > 1 else "%d more" % (c[m] - bank[m])), BONE if not short else Kit.DOWN, z if not short else 13, 0.25) + 10
 # ---------------------------------------------------------------- the Long Watch
-static func watch(h, o: Vector2) -> void:
-	var g = h.g; var p := Save.pair(true); var a := o + Vector2(152, 62); plate(h, Rect2(a, Vector2(540, 296)))
-	for i in 2: Art.part(h, "art_" + p[i], a + Vector2(110 + i * 320, 104), 0.84, Color.WHITE, true)
-	h.label(h, a + Vector2(270, 74), "Best wave", 15, SOFT, 1, false, h.semi); h.label(h, a + Vector2(270, 116), str(g.best), 44, RIFT, 1, false, h.stencil)
-	h.para(a + Vector2(60, 206), "Endless waves with a boss every five. Your levels and armour count, and everything you find comes home.", 15, 420, SOFT, HORIZONTAL_ALIGNMENT_CENTER, 2)
-	h.button("b_red", "watchgo", a + Vector2(171, 240), "Stand watch", func(): Story.leave(); h.start(p[0]))
+const BOSSES := ["The Foreman", "Iron Colossus", "Brood Mother"]
+static func boss_of(w: int) -> String: return BOSSES[(w / 5 - 1) % 3]
+static func change(g, i: int) -> void:      # the next cat for this place
+	var a := Save.allowed(true); var p := Save.pair(true); var rest: Array = a.filter(func(k): return k != p[1 - i])
+	p[i] = rest[(rest.find(p[i]) + 1) % rest.size()]; Save.d.pair = p; g.save()
+static func turn(g) -> void: var p := Save.pair(true); Save.d.pair = [p[1], p[0]]; g.save()
+static func watch(h, o: Vector2, tall: float) -> void:
+	var g = h.g; var p := Save.pair(true); var a := o + Vector2(12, 55); var more := tall - 324; Kit.plate(h, Rect2(a, Vector2(404, tall))); Kit.head(h, a + Vector2(18, 30), "Your squad", "you play the leader"); var many := Save.allowed(true).size() > 2
+	for i in 2:
+		var r := Rect2(a + Vector2(16 + i * 190, 44), Vector2(182, 150 + more)); Kit.well(h, r); Art.part(h, "art_" + p[i], r.get_center() + Vector2(0, -2), 0.74, Color.WHITE, true); var q: Dictionary = Save.HEROES[p[i]]; var y := 214 + more
+		h.label(h, a + Vector2(20 + i * 190, y), q.name, 18, BONE, 0, false, h.stencil); h.label(h, a + Vector2(196 + i * 190, y), "Leader" if i == 0 else "Bot partner", 13, AMB if i == 0 else RIFT, 2)
+		h.label(h, a + Vector2(20 + i * 190, y + 17), "Level %d, %s" % [Save.level(p[i]), Arsenal.GUNS[Save.gun(p[i])].name.to_lower()], 13, SOFT, 0, false, h.semi)
+		if many: Kit.act(h, Rect2(a + Vector2(16 + i * 190, tall - 62), Vector2(140 if i == 0 else 182, 40)), "cat%d" % i, "Change cat", change.bind(g, i), "steel", 15)
+	if many: Kit.act(h, Rect2(a + Vector2(162, tall - 62), Vector2(38, 40)), "turn", "", turn.bind(g), "steel", 15); swap_mark(h, a + Vector2(181, tall - 42))
+	else: Kit.act(h, Rect2(a + Vector2(16, tall - 62), Vector2(372, 40)), "turn", "Swap the leader", turn.bind(g), "steel", 15)
+	var b := o + Vector2(424, 55); Kit.plate(h, Rect2(b, Vector2(408, tall))); Kit.head(h, b + Vector2(18, 30), "The Long Watch", "endless waves"); Kit.well(h, Rect2(b + Vector2(16, 44), Vector2(150, 92)))
+	h.label(h, b + Vector2(91, 62), "Best run" if g.best else "No run yet", 13, SOFT, 1, false, h.semi); h.label(h, b + Vector2(91, 106), str(g.best), 44, RIFT, 1, false, h.stencil); h.label(h, b + Vector2(91, 126), "wave cleared" if g.best == 1 else "waves cleared", 13, SOFT, 1, false, h.semi)
+	var goal: int = (g.best / 5 + 1) * 5; h.label(h, b + Vector2(180, 62), "Next goal", 13, AMB); h.label(h, b + Vector2(180, 83), "Clear wave %d" % goal, 19); h.label(h, b + Vector2(180, 101), "Boss: " + boss_of(goal), 14, SOFT, 0, false, h.semi); Kit.track(h, b + Vector2(18, 156 + more * 0.3), 372, g.best, false)
+	Kit.rule(h, b + Vector2(18, 172 + more * 0.6), 372); h.para(b + Vector2(18, 194 + more * 0.6), "A boss comes every five waves, then the street changes. Your levels and armour count, and everything you find comes home, even if you fall.", 14, 372, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 3)
+	Kit.big(h, b + Vector2(76, tall - 70), 256, "watchgo", "Stand watch", func(): Story.leave(); h.start(p[0]))
+static func swap_mark(h, c: Vector2) -> void:
+	for s in [-1, 1]: var y: float = 5.0 * s; h.draw_line(c + Vector2(-9, y), c + Vector2(9, y), BONE, 2.2, true); h.draw_polyline(PackedVector2Array([c + Vector2(4 * s, y - 4), c + Vector2(9 * s, y), c + Vector2(4 * s, y + 4)]), BONE, 2.2, true)
 # ---------------------------------------------------------------- after a mission
+static func loot(h, b: Vector2, w: float, tall: float, win: bool) -> void:
+	var g = h.g; Kit.plate(h, Rect2(b, Vector2(w, tall))); Kit.head(h, b + Vector2(18, 28), "Brought home", "" if win else "half of it was lost"); var n := 0; var cw := (w - 32 - 15) / 4
+	for m in ["scrap", "leather", "powder", "plate"]:
+		var r := Rect2(b + Vector2(16 + n * (cw + 5), 38), Vector2(cw, 36)); Kit.well(h, r); var all := int(g.pouch[m]); var kept := all if win else int(all * 0.5); Art.part(h, "mat_" + m, r.position + Vector2(18, 18), 0.4, Color.WHITE, true)
+		h.label(h, r.position + Vector2(33, 24), str(int(kept * clampf(Kit.age() * 1.6, 0, 1))), 17, AMB if n == 0 else BONE); if not win and all: h.label(h, r.position + Vector2(cw - 6, 24), "-%d" % (all - kept), 13, Kit.DOWN, 2)
+		n += 1
+	var bag: Array = g.bag.duplicate(); bag.sort_custom(ahead); var hs := Save.pair(Story.now.is_empty()); var good := bag.filter(better.bind(hs)).size(); h.label(h, b + Vector2(18, 95), "Armour", 14); h.label(h, b + Vector2(64, 95), "%d %s, best first" % [bag.size(), "piece" if bag.size() == 1 else "pieces"] if bag else "none this time", 13, SOFT, 0, false, h.semi)
+	for i in mini(14, bag.size()): Kit.cell(h, Rect2(b + Vector2(16 + (i % 7) * 53.6, 103 + (i / 7) * 53), Vector2(48, 48)), bag[i], false, "up" if better(bag[i], hs) else "")
+	if good and bag.size() < 12:
+		var r := Rect2(b + Vector2(w - 172, 157), Vector2(156, 46)); Kit.box(h, r, Color(0.16, 0.34, 0.17, 0.6), Color(0.11, 0.24, 0.13, 0.5), Color("6fae62"), 1.2); h.label(h, r.position + Vector2(10, 19), "%d %s more armour" % [good, "has" if good == 1 else "have"], 13, BONE, 0, false, h.semi); h.label(h, r.position + Vector2(10, 35), "than your squad wears", 13, BONE, 0, false, h.semi)
+	Kit.rule(h, b + Vector2(18, tall - 38), w - 36); var full: int = Save.d.stash.size(); h.label(h, b + Vector2(18, tall - 17), "Stash %d of %d" % [full, Save.STASH], 13, SOFT, 0, false, h.semi); h.bar(b + Vector2(112, tall - 25), 110, 6, full / float(Save.STASH), AMB if full >= 30 else RIFT); h.label(h, b + Vector2(w - 18, tall - 17), "%d places left" % (Save.STASH - full), 13, AMB if full >= 30 else SOFT, 2)
+static func fresh_count(g) -> int: var hs := Save.pair(Story.now.is_empty()); return g.bag.filter(better.bind(hs)).size()
 static func result(h, win: bool) -> void:
-	var g = h.g; h.dim(0.8); var x: float = h.size.x / 2; var y: float = h.size.y / 2 - 195
-	h.label(h, Vector2(x, y + 46), Story.now.name if win else "The cart is lost" if Story.now.kind == "escort" and Story.share(g) <= 0 else "The squad has fallen", 36, BONE, 1, true, h.stencil); h.label(h, Vector2(x, y + 68), ("The Rift is held" if Story.now.id == "4-6" else "Chapter complete" if Story.now.kind == "boss" else "Mission complete") if win else "Half of what you found was lost.", 16, RIFT if win else SOFT, 1, true, h.semi)
-	plate(h, Rect2(x - 330, y + 82, 322, 218)); plate(h, Rect2(x + 8, y + 82, 322, 218)); var a := Vector2(x - 312, y + 82); var b := Vector2(x + 26, y + 82)
-	h.label(h, a + Vector2(0, 30), "Opened" if win else "Keep trying", 16, AMB)
-	if Story.fresh.is_empty(): h.para(a + Vector2(0, 56), "Nothing new this time, but the armour and experience count." if win else Story.advice(g), 17, 284)
+	var g = h.g; Kit.backdrop(h, 0.72); var o := Kit.origin(h); var more := Kit.room(h); Kit.band(h, o.y); var tall := 252 + more; var a := o + Vector2(12, 58)
+	h.label(h, o + Vector2(16, 31), Story.now.name if win else "The cart is lost" if Story.now.kind == "escort" and Story.share(g) <= 0 else "The squad has fallen", 23, BONE, 0, false, h.stencil)
+	h.label(h, o + Vector2(828, 30), ("The Rift is held" if Story.now.id == "4-6" else "Chapter complete" if Story.now.kind == "boss" else "Mission complete") if win else Story.now.name, 15, RIFT if win else SOFT, 2); Kit.slide(h, "result")
+	Kit.plate(h, Rect2(a, Vector2(404, tall))); Kit.head(h, a + Vector2(18, 28), "Opened" if win else "Keep trying")
+	if Story.fresh.is_empty(): h.para(a + Vector2(18, 56), "Nothing new this time, but the armour and experience count." if win else Story.advice(g), 16, 366); for i in mini(2, g.cats.size()): Art.part(h, "art_" + g.cats[i].kind, a + Vector2(140 + i * 124, 144 + more / 2), 0.56, Color.WHITE if win else Color(0.75, 0.75, 0.75), true) if not win else Vector2.ZERO
 	for i in Story.fresh.size():
-		var u := Story.opens_text(Story.fresh[i]); var q := a + Vector2(26, 66 + i * 58); Art.part(h, u[0], q, 0.8 if not u[0].begins_with("face") else 0.85, Color.WHITE, true); h.label(h, q + Vector2(38, 1), u[1], 18); h.label(h, q + Vector2(38, 18), u[2], 13, SOFT, 0, false, h.semi)
-	var fx := 0.0
+		var u := Story.opens_text(Story.fresh[i]); var r := Rect2(a + Vector2(16 + i * 189, 40), Vector2(183 if Story.fresh.size() > 1 else 372, 62)); Kit.well(h, r); Art.part(h, u[0], r.position + Vector2(32, 31), 0.74, Color.WHITE, true); h.label(h, r.position + Vector2(64, 28), u[1], 17); h.label(h, r.position + Vector2(64, 46), u[2], 13 if Kit.wide(h, u[2], 13, h.semi) < 114 or Story.fresh.size() == 1 else 11, RIFT, 0, false, h.semi)
+	var n := 0
 	if win:
-		for k in xp: Art.part(h, "face_" + k, a + Vector2(fx + 18, 186), 0.66, Color.WHITE, true); h.label(h, a + Vector2(fx + 40, 184), "Level %d" % Save.level(k), 15); h.label(h, a + Vector2(fx + 40, 201), "+%d experience" % xp[k], 13, RIFT, 0, false, h.semi); fx += 146
-	h.label(h, b + Vector2(0, 30), "Brought home", 16, AMB); var cx := 0.0
-	for m in g.pouch: Art.part(h, "mat_" + m, b + Vector2(cx + 9, 50), 0.32, Color.WHITE, true); h.label(h, b + Vector2(cx + 22, 55), str(int(g.pouch[m] * (1.0 if win else 0.5))), 14); cx += 72
-	for i in mini(10, g.bag.size()): cell(h, Rect2(b + Vector2((i % 5) * 58, 70 + (i / 5) * 58), Vector2(52, 52)), g.bag[i])
-	if g.bag.is_empty(): h.label(h, b + Vector2(0, 96), "No armour this time.", 14, SOFT, 0, false, h.semi)
-	h.label(h, b + Vector2(0, 206), "%d rats beaten in %d:%02d" % [g.kills, int(g.run_time) / 60, int(g.run_time) % 60], 13, SOFT, 0, false, h.semi)
-	h.button("b_red", "goon", Vector2(x + 4, y + 312), "To the station" if win else "Try again", go_on.bind(g, win)); h.button("b_steel", "gear", Vector2(x - 170, y + 312), "Squad", to_squad.bind(g))
+		for k in xp:
+			var r := Rect2(a + Vector2(16, 112 + n * 44), Vector2(372, 40)); Kit.well(h, r); var now: int = Save.d.xp.get(k, 0); var was := int(sqrt((now - xp[k]) / 60.0)) + 1; var up := Save.level(k) > was; Art.part(h, "face_" + k, r.position + Vector2(22, 19), 0.6, Color.WHITE, true)
+			h.label(h, r.position + Vector2(44, 25), Save.HEROES[k].name, 15); h.label(h, r.position + Vector2(104, 25), "Level %d" % Save.level(k), 13, SOFT, 0, false, h.semi); h.bar(r.position + Vector2(154, 17), 100, 7, Save.level_part(k) * clampf(Kit.age() * 1.6, 0, 1), RIFT)
+			h.label(h, r.position + Vector2(364, 25), "Level up" if up and fmod(Kit.age(), 1.6) < 1.0 else "+%d experience" % xp[k], 13, AMB if up and fmod(Kit.age(), 1.6) < 1.0 else BONE, 2); n += 1
+	Kit.stats(h, Rect2(a + Vector2(16, tall - 52), Vector2(372, 40)), [[str(g.kills), "Rats beaten"], [str(g.trap_kills), "By traps"], ["%d:%02d" % [int(g.run_time) / 60, int(g.run_time) % 60], "Time"]])
+	loot(h, o + Vector2(424, 58), 408, tall, win); ends(h, o, more, "To the station" if not win else "", "Continue" if win else "Try again", enter.bind(g), go_on.bind(g, win)); h.draw_set_transform(Vector2.ZERO)
+## the row of buttons under every result: station, armour, and the main action on the right
+static func ends(h, o: Vector2, more: float, back: String, word: String, home: Callable, go: Callable) -> void:
+	var y := 326 + more; var n := fresh_count(h.g); var x := 12.0
+	if back: Kit.act(h, Rect2(o + Vector2(x, y), Vector2(150, 46)), "home", back, home, "steel", 17); x += 160
+	Kit.act(h, Rect2(o + Vector2(x, y), Vector2(150, 46)), "gear", "Equip armour" if n else "Squad", to_squad.bind(h.g), "steel", 17)
+	if n: var c := o + Vector2(x + 147, y + 2); h.draw_circle(c, 10.5, INK); h.draw_circle(c, 9, RIFT); h.label(h, c + Vector2(0, 5), str(n), 13, INK, 1)
+	Kit.big(h, o + Vector2(576, y - 3), 256, "goon", word, go)

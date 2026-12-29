@@ -77,7 +77,7 @@ static func loot(lv: int, luck := 0) -> Dictionary:
 	return {"set": SETS.keys().pick_random(), "slot": d.slots.pick_random(), "rar": mini(r, 4), "lvl": 0}
 static func keep(it: Dictionary) -> bool:
 	if d.stash.size() >= STASH: gain(scraps(it)); return false
-	d.stash.append(it); return true
+	it["new"] = true; d.stash.append(it); return true
 static func scraps(it: Dictionary) -> Dictionary: return {"scrap": 30 * (it.rar + 1) + 20 * it.lvl, SETS[it.set].mat: 4 + 2 * it.rar + 2 * it.lvl}
 static func price(it: Dictionary) -> Dictionary: return {"scrap": 60 * (it.lvl + 1) * (it.rar + 1), SETS[it.set].mat: 6 * (it.lvl + 1)}
 static func can_pay(c: Dictionary) -> bool: return c.keys().all(func(k): return d.bank[k] >= c[k])

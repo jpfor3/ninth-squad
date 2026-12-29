@@ -6,18 +6,21 @@
 - `bake/detail.sh` draws all cats, guns, rats, bosses, traps and street objects from `bake/detail.py` into `art/pack_detail.png`. The earlier, simpler pictures are in `bake/old/`.
 - `./gd.sh` runs Godot 4.8 from `../tools` and keeps all its data inside this project. `./gd.sh -e` opens the editor.
 - Two bots can play by themselves: `./gd.sh --headless --fixed-fps 60 -- --sim --hero=rook --seed=1 --until=5`.
-- Test links: `#wave-7` starts at wave 7, `#shop-4` opens the workshop, add `-boulder` for the other cat. `#mission-2-3` starts a mission, `#station-3-1` opens the station with everything before it finished, `#result-2-3` shows a result. These links never save.
+- Test links: `#wave-7` starts at wave 7, `#shop-4` opens the workshop, add `-boulder` for the other cat. `#mission-2-3` starts a mission, `#station-3-1` opens the station with everything before it finished, `#result-2-3` shows a result. `#wave-20-full` starts a long run with a full backpack. These links never save.
 - `./bake/missions.sh` lets bots play all 24 missions, `./bake/missions.sh 5 2-4 3-1` plays two of them with seed 5.
+- `bake/test_menus.gd` walks through every menu and presses the buttons, run it like `test_save.gd`.
 - `bake/test_save.gd` checks saving, wearing armour and that every gun, trap and cat can be unlocked. Copy it next to `project.godot` and run it with `./gd.sh --headless --script`.
 
 | File | What it holds |
 |---|---|
 | `main.gd` | waves, cats, bots, basic rats, damage, traps, drops, maps |
-| `hud.gd` | screens, dials, touch, mouse and keys |
+| `hud.gd` | combat display, dials, touch, mouse and keys |
 | `boss.gd` | The Foreman and the base for all bosses |
 | `content/story.gd` | chapters, missions, dialogue, goals, unlocks |
 | `content/save.gd` | heroes, armour sets, levels, stash, the save file |
-| `content/station.gd` | story map, squad, dialogue and result screens |
+| `content/kit.gd` | drawing kit for all menus: background, plates, sunk sections, buttons, armour cells |
+| `content/menus.gd` | title, pause, workshop break and the end of an endless run |
+| `content/station.gd` | story map, squad, stash, dialogue and mission results |
 | `content/` | also rats, bosses, guns, traps, elements, Instincts and maps |
 | `bake/` | Python and web pages that draw all pictures from the concept |
 | `sfx.py` | makes the sounds and the music loop |

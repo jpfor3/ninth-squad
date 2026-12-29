@@ -60,6 +60,7 @@ var kills := 0
 var trap_kills := 0
 var run_time := 0.0
 var best := 0
+var best_was := 0          # before this run
 var won := false
 var trauma := 0.0
 var freeze := 0.0
@@ -123,6 +124,9 @@ func _ready() -> void:
 			if h[0] == "result": pouch = {"scrap": 240, "leather": 14, "powder": 9, "plate": 3}; find(Save.loot(8, 2), Vector2.ZERO); finish(true); state = "after" if Station.epilogue() else "won"
 		elif h.size() > 1 and h[0] in ["wave", "shop"] and h[1].is_valid_int():
 			sim_from = clampi(int(h[1]), 1, 60); start_run("boulder" if "boulder" in h else "rook"); sim_from = 0
+			if "full" in h:      # a long run: many Instincts and a full backpack
+				Save.mute = true; Story.pretend(3, 5); for k in perks.keys().slice(0, 23): owned[k] = 1
+				Save.d.bag = 14; pouch = {"scrap": 5990, "leather": 384, "powder": 231, "plate": 158}; kills = 1412; trap_kills = 96; run_time = 698; for i in 11: find(Save.loot(9, i % 4), Vector2.ZERO)
 			if h[0] == "shop":
 				pouch = {"scrap": 240, "leather": 14, "powder": 9, "plate": 3}; for a in rats: a.queue_free()
 				rats.clear(); queue.clear(); boss = null; open_break()
@@ -157,6 +161,7 @@ func start_run(h: String) -> void:
 	if boss and boss.ball_spr: boss.ball_spr.queue_free()
 	cats.clear(); rats.clear(); decoys.clear(); traps.clear(); drops.clear(); bullets.clear(); pools.clear(); parts.clear(); words.clear(); boss = null
 	pouch = {"scrap": 0, "leather": 0, "powder": 0, "plate": 0}; up = {"gun": 0, "vest": 0, "trap": 0}; owned = {}; core = ""; wave = 0; kills = 0; trap_kills = 0; run_time = 0; won = false; help = {}; hold_t = 0
+	best_was = best
 	var story := not Story.now.is_empty(); bag = []; banked = false; did = {}; left = false; still_t = 0; sim_t = 0
 	for s in Story.spots: if s.node: s.node.queue_free()
 	core = Save.d.core if story else ""; spell = Save.d.spell if story and Save.d.spells else ""; spell_cd = 0; crate = {}; trap_kind = Save.d.trap if story else "snap"; RatPack.reset(self); Arsenal.reset(self); Elements.reset(self); load_map(Story.now.map if story else 0)

@@ -24,6 +24,7 @@ var ban := {}
 var lag := 1.0
 var fades := {}            # dial -> how much it is see-through
 var web_edge := 0.0; var edge_t := 0.0
+var camera := 0            # side of the camera cut-out: -1 left, 1 right, 0 unknown
 var notch := 0.0           # test link "-notch": width of a camera cut-out
 var ask := 0.0             # time left to confirm leaving
 const VIO := Color("d9a0ff")
@@ -31,6 +32,7 @@ const PICS := {"Pounce": "gear_night_feet", "Red Mist": "k_collar_blood", "Corne
 	"Spare Springs": "k_trap_jump", "Minefield": "k_gadget_mine", "Bad Step": "trap_nails", "Exit Plan": "trap_snap", "Domino": "k_trap_plate", "Sharp Turn": "k_mat_rotor", "Finish It": "mat_claw", "Second Look": "mat_lens", "Lick Wounds": "gadget_medkit", "Scar Tissue": "k_mat_sinew", "Long Throw": "gear_runner_paws",
 	"Short Recipe": "k_mat_coil", "Aftertaste": "k_mat_gland", "Loose Current": "k_mat_rift", "Shared Prey": "k_collar_twin", "Rear Guard": "gadget_barrier", "Many Paws": "k_collar_gold"}
 func _ready() -> void:
+	touch = OS.has_feature("mobile") or OS.has_feature("web_ios") or OS.has_feature("web_android")
 	mouse_filter = MOUSE_FILTER_IGNORE; texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	bold = load("res://fonts/SairaCondensed-Bold.ttf"); var sv := FontVariation.new(); sv.base_font = load("res://fonts/SairaCondensed-SemiBold.ttf"); sv.spacing_top = -2; sv.spacing_bottom = -3; semi = sv; stencil = load("res://fonts/SairaStencilOne-Regular.ttf")
 	touch = DisplayServer.is_touchscreen_available()
@@ -141,13 +143,15 @@ func fit() -> void:
 		var w := Vector2(DisplayServer.window_get_size()); var s := DisplayServer.get_display_safe_area()
 		if w.x > w.y and s.size.x > 0: inset = maxf(0, maxf(s.position.x, w.x - s.end.x)) * v.x / w.x
 	if v.x < v.y: inset = 0
-	var wide := v.x - inset * 2; var k := 1.0 if g.state == "play" or inset == 0 else minf(1, wide / 844.0)
-	position = Vector2(inset, 0); scale = Vector2(k, k); size = Vector2(wide, v.y) / k
+	var left := inset; var right := inset
+	if g.state != "play" and inset > 0 and camera != 0: var thin := minf(inset, 20.0); left = inset if camera < 0 else thin; right = inset if camera > 0 else thin      # menus only avoid the side with the camera
+	var wide := v.x - left - right; var k := 1.0 if g.state == "play" or inset == 0 else minf(1, wide / 844.0)
+	position = Vector2(left, 0); scale = Vector2(k, k); size = Vector2(wide, v.y) / k
 func full() -> Rect2: return get_transform().affine_inverse() * get_viewport_rect()
 func view() -> Transform2D: return get_transform().affine_inverse() * get_viewport().get_canvas_transform()
 func _process(dt: float) -> void:
 	edge_t -= dt
-	if edge_t <= 0 and OS.has_feature("web"): edge_t = 0.5; var e = JavaScriptBridge.eval("window.nsInset ? nsInset() : 0", true); web_edge = float(e) if e != null else 0.0
+	if edge_t <= 0 and OS.has_feature("web"): edge_t = 0.5; var e := str(JavaScriptBridge.eval("window.nsInset ? nsInset() : '0,0'", true)).split(","); web_edge = float(e[0]); camera = int(e[1]) if e.size() > 1 else 0
 	fit()
 	ask = maxf(0, ask - dt)
 	if g.paused: return
@@ -191,33 +195,23 @@ func _draw() -> void:
 	hits.clear()
 	if size.x < size.y: draw_rect(full(), INK); portrait(); return
 	match g.state:
-		"title": title()
+		"title": Menus.title(self)
 		"home": Station.draw(self)
 		"talk": Station.talk(self)
 		"after": Station.after(self)
-		"play": battle(); if g.paused: pause()
-		"break": shop()
+		"play": battle(); if g.paused: Menus.pause(self)
+		"break": Menus.shop(self)
 		"won" when Story.now: Station.result(self, true)
 		"over" when Story.now: Station.result(self, false)
-		"won": battle(); result("The Foreman is down", "The station is safe for tonight. More rats are already moving.")
-		"over": battle(); result("The watch is over" if g.left else "The squad has fallen", "Everything you found is in the station.")
+		"won", "over": Menus.run_over(self)
 func portrait() -> void:
 	var c := size / 2; var k := size.x / 844.0 * 2.0; label(self, c + Vector2(0, -190 * k), "Ninth Squad", int(58 * k), BONE, 1, false, stencil); Art.part(self, "art_rook", c + Vector2(0, -70 * k), k, Color.WHITE, true)
 	var a := -PI / 2 * (0.5 - 0.5 * cos(Time.get_ticks_msec() / 700.0)); draw_set_transform(c + Vector2(0, 90 * k), a, Vector2.ONE * k); draw_rect(Rect2(-20, -36, 40, 72), VIO, false, 4); draw_circle(Vector2(0, 28), 3, VIO); draw_set_transform(Vector2.ZERO)
 	label(self, c + Vector2(0, 175 * k), "Turn your phone sideways", int(28 * k), BONE, 1)
+## one line on a dark strip, readable over any crowd
+func strip(c: Vector2, s: String, z: int, col: Color) -> void:
+	var w := bold.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x + 24; draw_rect(Rect2(c.x - w / 2, c.y - z * 0.72, w, z * 1.44), Color(INK, 0.7)); label(self, c + Vector2(0, z * 0.36), s, z, col, 1)
 func dim(a := 0.72) -> void: draw_rect(full(), Color(INK, a))
-func title() -> void:
-	dim(0.5); var x := size.x / 2; var h := size.y; var n := Story.next_up(); var all := Story.is_done(3, 5)
-	label(self, Vector2(x, 66), "Ninth Squad", 58, BONE, 1, true, stencil); label(self, Vector2(x, 90), "Armed cats, a drowned city, and something below it.", 16, SOFT, 1, true, semi)
-	for i in 2:
-		var p := Vector2(x - 262 + i * 272, 98); var team := Save.pair(i == 1)
-		Art.part(self, "p_big", p, 0.9); draw_rect(Rect2(p + Vector2(13, 13), Vector2(206, 122)), Color(INK, 0.55)); Art.part(self, "art_" + team[mini(i, team.size() - 1)], p + Vector2(116, 74), 0.66, Color.WHITE, true)
-		label(self, p + Vector2(18, 158), ["Story", "The Long Watch"][i], 23, BONE, 0, false, stencil)
-		var t: String = ["All chapters are finished. Hard missions are open." if all else "Chapter %d, %s. Next: %s." % [n[0] + 1, Story.CH[n[0]].title, Story.CH[n[0]].missions[n[1]].name], "Endless waves with a boss every five." + (" Best wave: %d." % g.best if g.best else "")][i]
-		para(p + Vector2(18, 178), t, 14, 200); button("b_red" if i == 0 else "b_steel", ["story", "watch"][i], p + Vector2(17 if i == 0 else 37, 208), "Continue" if i == 0 and Save.d.done else "Begin" if i == 0 else "Stand watch", go.bind(["story", "watch"][i]))
-	var tip := "Left thumb moves. Hold the gun to fire, drag it to aim. Tap the trap to set it, drag to throw." if touch else "WASD to move, mouse to shoot, Space to dash, E sets a trap, right mouse button throws it, F spell, Q ultimate."
-	draw_rect(Rect2(full().position.x, h - 24, full().size.x, 24), Color(INK, 0.92)); label(self, Vector2(x, h - 7), tip, 13, SOFT, 1, true, semi)
-	button("b_small", "sound", Vector2(12, 10), "Sound" if g.sound_on else "Muted", toggle_sound, BONE if g.sound_on else SOFT, 13)
 func go(t: String) -> void: Station.enter(g); Station.tab = t
 func sure() -> void:
 	if ask <= 0: ask = 4.0; return
@@ -244,7 +238,7 @@ func battle() -> void:
 	elif boss_name: label(self, Vector2(x, 34), Story.now.name, 20, BONE, 1, false, stencil)
 	elif Story.goal_mode():
 		var tag: String = {"escort": "Cart", "hunt": "Target"}.get(Story.now.kind, ""); var tw := 46 if tag else 0
-		label(self, Vector2(x, 27), Story.now.name, 17, BONE, 1, false, stencil); bar(Vector2(x - 90 + tw, 36), 172 - tw, 6, Story.share(g), RED if tag else RIFT); label(self, Vector2(x, 68), Story.note(g), 16, VIO, 1, true)
+		label(self, Vector2(x, 27), Story.now.name, 17, BONE, 1, false, stencil); bar(Vector2(x - 90 + tw, 36), 172 - tw, 6, Story.share(g), RED if tag else RIFT); strip(Vector2(x, 63), Story.note(g), 15, VIO)
 		if tag: label(self, Vector2(x - 90, 43), tag, 13, SOFT, 0, false, semi)
 	else:
 		label(self, Vector2(x, 28), "Wave %d" % (Story.part if Story.now else g.wave), 20, BONE, 1, false, stencil); var left: int = g.queue.size() + g.rats.size(); bar(Vector2(x - 88, 36), 132, 5.5, float(left) / maxi(1, g.total), AMB); label(self, Vector2(x + 90, 42), str(left), 13, BONE, 2); Art.part(self, "runner", Vector2(x + 60, 37), 0.34, Color.WHITE, true)
@@ -272,10 +266,10 @@ func battle() -> void:
 		var a := clampf(g.intro_t * 2, 0, 1); var s: String = (Story.now.name if Story.now and Story.part < 2 else "Wave %d" % (Story.part if Story.now else g.wave)) if g.boss == null else g.boss.title; label(self, Vector2(x, 96 if Story.goal_mode() else 88), s, 32, Color(BONE, a), 1, true, stencil)
 		label(self, Vector2(x, 116 if Story.goal_mode() else 108), Story.now.goal if Story.now and not g.boss else {1: "Hold the street outside the fire station.", 2: "Troopers shoot. Watch for the red line.", 3: "Shields stop most bullets, but not mousetraps or rockets.", 4: "One more before the boss.", }.get(g.wave, g.boss.hint if g.boss else "They keep coming."), 16, Color(BONE, a), 1, true, semi)
 	elif ban: var a := clampf(ban.t, 0, 1); label(self, Vector2(x, 88), ban.a, 30, Color(Color("ff9a5a"), a), 1, true, stencil); label(self, Vector2(x, 108), ban.b, 15, Color(BONE, a), 1, true, semi)
-	if m.down: label(self, Vector2(x, 110), "You are down", 32, RED, 1, true, stencil); label(self, Vector2(x, 132), "%s is coming to get you." % (o.kind.capitalize() if o else "Nobody"), 15, SOFT, 1, true, semi)
-	elif o and o.down: label(self, Vector2(x, 110), "%s is down. Stand close to help." % o.kind.capitalize(), 17, AMB, 1, true)
-	teach()
+	if m.down: draw_rect(Rect2(x - 150, 82, 300, 58), Color(INK, 0.7)); label(self, Vector2(x, 110), "You are down", 32, RED, 1, true, stencil); label(self, Vector2(x, 132), "%s is coming to get you." % (o.kind.capitalize() if o else "Nobody"), 15, SOFT, 1, true, semi)
+	elif o and o.down: strip(Vector2(x, 105), "%s is down. Stand close to help." % o.kind.capitalize(), 17, AMB)
 	arrows()
+	teach()
 # ---------------------------------------------------------------- lessons, one at a time, each until it has been done once
 func lesson() -> String:
 	if g.state != "play" or g.me == null or g.sim or g.me.down: return ""
@@ -297,7 +291,7 @@ func teach() -> void:
 	if k != "move": var d: Array = dials()[k]; at = Vector2(d[0].x + d[1] + 14, d[0].y - 17) if k == "ult" else Vector2(d[0].x - d[1] - 16 - w, d[0].y - 17)
 	if k == "gun" or k == "dash": at.y = dials().gun[0].y - 17; at.x = minf(at.x, dials().trap[0].x - 44 - w)
 	elif k == "move" and touch: draw_arc(Vector2(84, size.y - 78), 60 + 3 * sin(Time.get_ticks_msec() / 130.0), 0, TAU, 40, VIO, 3.5, true)
-	Station.box(self, Rect2(at, Vector2(w, 34)), Color(INK, 0.9), VIO, 2.0); label(self, at + Vector2(14, 23), s, 17)
+	Kit.box(self, Rect2(at, Vector2(w, 34)), Color(INK, 0.94), Color(INK, 0.88), VIO, 2.0); label(self, at + Vector2(14, 23), s, 17)
 ## a dial turns see-through while something important stands behind it
 func see_through(dt: float) -> void:
 	var t := view(); var list: Array = []
@@ -329,43 +323,3 @@ func arrows() -> void:
 		if drawn.any(func(v): return v.distance_to(a) < 18): continue
 		drawn.append(a)
 		draw_colored_polygon(PackedVector2Array([a + d * 17, a + s, a - s]), INK); draw_colored_polygon(PackedVector2Array([a + d * 13, a + s * 0.7 + d, a - s * 0.7 + d]), q[1])
-func pause() -> void:
-	dim(); var x := size.x / 2; label(self, Vector2(x, 120), "Paused", 40, BONE, 1, true, stencil)
-	button("b_red", "resume", Vector2(x - 99, 146), "Keep fighting", func(): g.paused = false); button("b_steel", "snd", Vector2(x - 79, 204), "Sound: on" if g.sound_on else "Sound: off", toggle_sound); button("b_steel", "quit", Vector2(x - 79, 262), ("Yes, leave" if ask > 0 else "Leave") if Story.now else "Yes, end it" if ask > 0 else "End the run", sure)
-	if ask > 0: label(self, Vector2(x, 336), "You keep half of what you found." if Story.now else "Everything you found comes home.", 15, AMB, 1, true)
-func shop() -> void:
-	dim(0.8); var x := size.x / 2; var h := size.y; var top := h / 2 - 195
-	label(self, Vector2(x, top + 34), "Wave %d cleared" % (Story.part if Story.now else g.wave), 27, BONE, 1, true, stencil); label(self, Vector2(x, top + 53), "Pick one Instinct for the squad." if g.offer else "You already have every Instinct.", 14, SOFT, 1, true, semi)
-	for i in g.offer.size():
-		var n: String = g.offer[i]; var d: Array = g.perks[n]; var on: bool = g.picked == n; var p := Vector2(x - 312 + i * 210, top + 60); var c: Color = FAM[d[0]][1]; var own := 0
-		for q in g.owned: if g.perks[q][0] == d[0]: own += 1
-		Art.part(self, "card_on" if on else "card", p); Art.part(self, "well", p + Vector2(13, 16)); draw_rect(Rect2(p + Vector2(20, 20), Vector2(162, 72)), Color(c, 0.14)); Art.part(self, PICS.get(n, FAM[d[0]][0]), p + Vector2(101, 57), 1.05, Color.WHITE, true)
-		label(self, p + Vector2(101, 120), n, 19, BONE, 1); para(p + Vector2(16, 138), d[1], 13, 172, SOFT, HORIZONTAL_ALIGNMENT_CENTER, 3); label(self, p + Vector2(16, 193), d[0], 13, c)
-		if own: label(self, p + Vector2(186, 193), "You have %d" % own, 13, SOFT, 2, false, semi)
-		if on: draw_polyline(PackedVector2Array([p + Vector2(20, 1), p + Vector2(196, 1), p + Vector2(202, 7), p + Vector2(202, 187), p + Vector2(184, 205), p + Vector2(7, 205), p + Vector2(1, 199), p + Vector2(1, 20), p + Vector2(20, 1)]), RIFT, 2.6, true)
-		hits.append([Rect2(p, Vector2(204, 208)), "pick%d" % i, pick.bind(i)])
-	var y := top + 276
-	for i in 3:
-		var k: String = ["gun", "vest", "trap"][i]; var p := Vector2(x - 372 + i * 250, y); Art.part(self, "p_row", p); Art.part(self, [Arsenal.GUNS[g.me.gun].icon, "armor_bulwark_body", Arsenal.TRAPS[g.trap_kind].icon][i], p + Vector2(32, 32), 0.72, Color.WHITE, true)
-		label(self, p + Vector2(62, 23), ["Guns", "Vests", "Traps"][i] + "  level %d" % (g.up[k] + 1), 14); label(self, p + Vector2(62, 38), ["+20% damage", "+20 health", "+25% damage"][i], 13, SOFT, 0, false, semi); var c: Dictionary = g.cost(k); var cx := p.x + 62
-		for m in c: Art.part(self, "mat_" + m, Vector2(cx + 7, p.y + 49), 0.24, Color.WHITE, true); label(self, Vector2(cx + 17, p.y + 54), "%d/%d" % [g.pouch[m], c[m]], 13, BONE if g.pouch[m] >= c[m] else Color("ff9c86")); cx += 54
-		button("b_small", "buy" + k, p + Vector2(172, 13), "Raise", g.buy.bind(k), BONE, 15, g.can_buy(k))
-	for i in 4:
-		var k: String = ["gun", "trap", "core", "spell"][i]; if not g.crate.has(k): continue
-		var id: String = g.crate[k]; var p := Vector2(x + [-372, -238, 112, 246][i], y + 68); var d: Dictionary = Arsenal.GUNS[id] if k == "gun" else Arsenal.TRAPS[id] if k == "trap" else {"name": id.capitalize() + (" core" if k == "core" else " spell"), "icon": "el_" + id}
-		var was: String = {"gun": "Swap your gun", "trap": "Swap your trap", "core": "Swap your core" if g.core else "New gun core", "spell": "Swap your spell" if g.spell else "New spell"}[k]
-		var dn := 2.0 if pressed == k else 0.0; Art.part(self, "b_steel", p + Vector2(0, dn), 0.82); Art.part(self, d.icon, p + Vector2(20, 19 + dn), 0.46, Color.WHITE, true); label(self, p + Vector2(38, 17 + dn), d.name, 13 if d.name.length() < 15 else 12); label(self, p + Vector2(38, 31 + dn), was, 13, RIFT, 0, false, semi)
-		hits.append([Rect2(p, Vector2(130, 44)), k, g.take.bind(k)])
-	button("b_red", "next", Vector2(x - 99, y + 64), "Next wave" if g.picked or g.offer.is_empty() else "Pick an Instinct", next, BONE, 18, g.picked != "" or g.offer.is_empty())
-func result(a: String, b: String) -> void:
-	dim(0.78); var x := size.x / 2; var t := size.y / 2 - 195; Art.part(self, "art_foreman" if g.state == "won" else "art_" + g.hero, Vector2(x, t + 92), 0.75, Color.WHITE if g.state == "won" else Color(0.5, 0.5, 0.5), true)
-	label(self, Vector2(x, t + 190), a, 34, BONE, 1, true, stencil); label(self, Vector2(x, t + 212), b, 15, SOFT, 1, true, semi)
-	if g.state == "over":
-		var n := 0
-		for it in g.bag: if n < 5: Station.cell(self, Rect2(x + 120 + (n % 3) * 54, t + 34 + (n / 3) * 54, 50, 50), it); n += 1
-		var cy := t + 48
-		for m in g.pouch: Art.part(self, "mat_" + m, Vector2(x - 190, cy), 0.4, Color.WHITE, true); label(self, Vector2(x - 170, cy + 6), "+%d" % g.pouch[m], 17, BONE, 0, true); cy += 30
-	var s := [["Wave", str(g.wave)], ["Rats beaten", str(g.kills)], ["By traps", str(g.trap_kills)], ["Time", "%d:%02d" % [int(g.run_time) / 60, int(g.run_time) % 60]], ["Best wave", str(g.best)]]
-	for i in 5: var c := x + (i - 2) * 100; label(self, Vector2(c, t + 254), s[i][1], 26, RIFT, 1, true); label(self, Vector2(c, t + 272), s[i][0], 13, SOFT, 1, true, semi)
-	if g.state == "won": button("b_red", "stay", Vector2(x - 206, t + 300), "Keep going", g.open_break, BONE, 18, true, "harder waves, a boss every five"); button("b_bone", "home", Vector2(x + 8, t + 300), "Go home", leave, Color("182022"), 18, true, "end the run here")
-	else: button("b_red", "again", Vector2(x - 206, t + 300), "Try again", start.bind(g.hero)); button("b_steel", "home", Vector2(x + 28, t + 300), "To the station", leave)
