@@ -21,7 +21,7 @@ func _process(_d) -> bool:
 	if n == 1: m = load("res://main.tscn").instantiate(); root.add_child(m)
 	if n < 4: return false
 	m.set_process(false); Save.mute = true; Twist.force = "none"; Story.pretend(3, 5)
-	lists(); streets(); piper(); recruits()
+	lists(); streets(); piper(); recruits(); diver()
 	print("bosses: %d fine, %d failed" % [ok, bad]); quit(); return true
 func lists() -> void:
 	t("names", Watch.NAMES.size() == Bosses.KINDS.size())
@@ -93,3 +93,22 @@ func recruits() -> void:
 	t("shot down", r.dead); lose(); run(0.6); t("his load falls on the others", a.hp < h and lose() == 0)
 	go(); r = rat("glider", m.rects[0].get_center() + Vector2(-m.rects[0].size.x / 2 - 40, 0)); r.aim = Vector2.RIGHT; r.ammo = 1; var inn := false; for i in 80: run(0.02); inn = inn or m.in_wall(r.position)
 	t("flies over walls", inn)
+
+func diver() -> void:
+	var b: Diver = boss(6); var me: Actor = m.me; run(0.1); t("the pump stands", b.runs() and b.shut and m.rats.has(b.pump)); b.position = Vector2(960, 520); b.phase_t = 99
+	var h := b.hp; m.hurt_rat(b, 100, me); t("the suit holds", h - b.hp <= 10.5); t("auto aim leaves him", m.lock(me) == Vector2.ZERO or m.lock(me).distance_to(b.position) > 60); t("nor do bots", m.near_rat(me.position, 400) != b)
+	m.hurt_rat(b.pump, 1e6, me); run(0.1); t("no air", b.state == "open" and not b.shut); h = b.hp; m.hurt_rat(b, 100, me); t("open", h - b.hp >= 155); t("aim at him", m.lock(me) != Vector2.ZERO); b.phase_t = 0; run(0.1); t("a new pump", b.runs() and b.state == "walk"); run(0.1); t("shut again", b.shut)
+	# anchor
+	b = boss(6); me = m.me; me.position = Vector2(800, 520); b.position = Vector2(960, 520); run(0.1); b.at = Vector2(960, 640); b.pattern = 0; b.phase_t = 0; run(0.1); t("aims the anchor", b.state == "wind_anchor" and Feel.danger(m, me.position)); lose(); run(1.4); t("hooks", b.hooked == me and lose() > 5); me.dash_cd = 0; m.dash(me, Vector2.LEFT); run(0.1); t("a dash frees", b.hooked == null and b.state == "walk")
+	b.position = Vector2(960, 520); me.position = Vector2(800, 520); me.vel = Vector2.ZERO; b.at = Vector2(960, 640); b.pattern = 0; b.phase_t = 0; run(1.4); t("hooks again", b.hooked == me); for i in 80: if b.state == "drag": run(0.02)
+	t("then he slams", b.state == "wind_slam" and b.position.distance_to(me.position) < 90); lose(); run(1.0); t("it lands", lose() > 5)
+	b.position = Vector2(960, 520); me.position = Vector2(760, 520); b.at = Vector2(860, 520); b.phase_t = 0; b.pattern = 0; h = b.pump.hp; run(1.3); t("his own anchor hits the pump", b.pump.hp < h * 0.6)
+	# flood
+	b = boss(6); me = m.me; b.position = Vector2(960, 520); run(0.1); b.pattern = 1; b.phase_t = 0; run(0.1); t("the flood is announced", b.state == "wind_flood" and b.dry.size() >= 2 and Feel.danger(m, me.position)); lose(); run(2.1); t("wet feet", lose() > 5 and b.state == "walk")
+	b.pattern = 1; b.phase_t = 0; b.position = Vector2(960, 520); run(0.1); me.position = b.dry[0]; t("dry ground is no danger", not Feel.danger(m, me.position)); lose(); run(2.1); t("dry feet", lose() == 0)
+	b = boss(6, true); run(0.1); b.pattern = 1; b.phase_t = 0; run(0.1); var one := b.dry.duplicate(); run(2.2); t("twice when wise", b.state == "wind_flood" and b.dry != one)
+	# whirl and steam
+	b = boss(6); me = m.me; me.position = Vector2(700, 520); run(0.1); b.pattern = 2; b.phase_t = 0; run(0.1); t("whirl", b.state == "whirl"); me.position = b.mid + Vector2(90, 0); var x: float = me.position.distance_to(b.mid); run(0.6); t("pulls", me.position.distance_to(b.mid) < x - 20); me.position = b.mid; lose(); run(1.5); t("and strikes", lose() > 5)
+	b.position = Vector2(960, 520); me.position = Vector2(900, 520); b.phase_t = 0; run(0.1); t("steam when close", b.state == "wind_steam" and Feel.danger(m, me.position)); lose(); run(1.0); t("hot", lose() > 5)
+	# the cart follows, and everything ends with him
+	b.at = b.position + Vector2(200, 0); b.phase_t = 99; me.position = b.position + Vector2(-300, 0); run(2.0); t("pulls the cart along", b.at.distance_to(b.position) < 190); b.shut = false; b.state = "open"; m.hurt_rat(b, 1e9, me); t("over", m.boss == null and m.rats.is_empty())

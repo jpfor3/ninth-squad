@@ -1,7 +1,8 @@
 class_name Diver extends Boss
 ## The Harbour Master: nothing gets through his suit while his air pump runs. The pump is a rat of its own kind in g.rats, so every weapon can hit it.
 ## Break it, or let his own anchor break it, and he has to open the helmet. Then he calls for a new one.
-const HOSE := 215.0        # how far he gets from the pump
+const HOSE := 215.0        # longest
+const TAUT := 150.0        # from here on he pulls the cart along
 const LONG := 330.0        # the anchor
 const WIDE := 20.0
 const SEA := 420.0         # the flood
@@ -21,9 +22,10 @@ var mid := Vector2.ZERO    # of the flood and the whirl
 var dry: Array[Vector2] = []
 var tides := 0
 var wet := 0.0             # water on the ground, for the eye
+var rolls := 0.0           # the cart is moving
 var air := 0.0             # beat of the pump
 func start(k: float) -> Boss:
-	setup("diver", 1750.0 * k, 44.0, 25.0); art_face = -1.0; state = "walk"; chain = false; tall = 46.0; pump_hp = 400.0 * k
+	setup("diver", 1900.0 * k, 44.0, 25.0); art_face = -1.0; state = "walk"; chain = false; tall = 46.0; pump_hp = 400.0 * k
 	title = "The Harbour Master"; hint = "Break his air pump. His own anchor can do it, too."; phase_t = 2.0; return self
 func angry() -> bool: return hp < max_hp * 0.5
 func runs() -> bool: return is_instance_valid(pump) and not pump.dead
@@ -117,8 +119,11 @@ func blow(g, p: Vector2, r: float, dmg: float) -> void: g.shake(7); g.play("boom
 func strike(g, p: Vector2, r: float, dmg: float, back: float) -> void:
 	for c in g.cats + g.decoys: if not c.down and g.dist(c.position, p) < r + 3: g.hurt_cat(c, dmg, (c.position - p).normalized() * back)
 # ---- what the game asks
-func lead(_g, r: Actor, _dt: float) -> bool:
+func lead(g, r: Actor, dt: float) -> bool:
 	if r != pump: return false
+	var was := at
+	if state == "walk" and at.distance_to(position) > TAUT: r.position = at + g.steer(r, position) * minf(110.0, (at.distance_to(position) - TAUT) * 3) * dt; g.collide(r, true); at = r.position
+	rolls = lerpf(rolls, 1.0 if at.distance_to(was) > 10 * dt else 0.0, 0.2)
 	r.position = at; r.push = Vector2.ZERO; r.vel = Vector2.ZERO; r.stun = 0; r.nap = 0; r.squash = 0.25 + 0.25 * sin(air * 7); return true
 func on_hurt(_g, dmg: float, _trap: bool) -> float: return dmg * (1.6 if state == "open" else 0.1 if shut else 1.0)
 func on_die(_g) -> void: hooked = null; dry.clear()
