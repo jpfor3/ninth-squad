@@ -197,6 +197,7 @@ static func value(k: String, v, like, g):
 		"run": return run(v, g)
 		"marks": return marks(v)
 		"rank", "at": return whole(v, 1, Rank.LIST.size())
+		"show": return whole(v, 0, 2)
 		"book": return counts(v)
 		"found": return by(v, Save.SETS.keys(), func(x): return ids(x, slots) if x is Array else null)
 		"paid": return ids(v, Book.PAY.keys().reduce(func(a, s): return a + Book.pages(s).map(func(p): return p[0]), []))
