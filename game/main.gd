@@ -119,6 +119,7 @@ func _ready() -> void:
 		if a.begins_with("--skills="): sim_skill = int(a.substr(9))
 		if a.begins_with("--event="): Twist.force = a.substr(8)
 		if a.begins_with("--hero="): hero = a.substr(7)
+		Orders.arg(a)
 		if a.begins_with("--seed="): seed(int(a.substr(7)))
 	for q in ["pack_arsenal", "pack_elements", "pack_story", "pack_detail", "pack_gear", "pack_crew"]: Art.load_pack(q)
 	ground = Sprite2D.new(); ground.centered = false; ground.scale = Vector2(0.5, 0.5); ground.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR; ground.region_enabled = true; ground.region_rect = Rect2(-500, -400, 4200, 2800); ground.position = Vector2(-250, -200); add_child(ground)
@@ -209,7 +210,7 @@ func start_run(h: String) -> void:
 	best_was = best; cleared = 0; Station.xp.clear()
 	var story := not Story.now.is_empty(); bag = []; banked = false; did = {}; left = false; still_t = 0; naps.clear(); sim_t = 0
 	for s in Story.spots: if s.node: s.node.queue_free()
-	core = Save.d.core if story else ""; spell = Save.d.spell if story and Save.d.spells else ""; spell_cd = 0; crate = {}; trap_kind = Save.d.trap if story else "snap"; RatPack.reset(self); Arsenal.reset(self); Elements.reset(self); Feel.reset(); Watch.prepare(self); load_map(Story.now.map if story else street.map)
+	core = Save.d.core if story else ""; spell = Save.d.spell if story and Save.d.spells else ""; spell_cd = 0; crate = {}; trap_kind = Save.d.trap if story else "snap"; RatPack.reset(self); Arsenal.reset(self); Elements.reset(self); Feel.reset(); Orders.reset(); Watch.prepare(self); load_map(Story.now.map if story else street.map)
 	var team: Array = Save.pair(not story); if h not in team: team = [h, team[0]]
 	team.erase(h); team.push_front(h)
 	if story and Story.now.get("friend", "") in team: team.erase(Story.now.friend)
@@ -231,7 +232,7 @@ func next_wave() -> void:
 		cam.position = start_at; Arsenal.reset(self)
 		for d in decoys: d.queue_free()
 		decoys.clear()
-	Twist.reset(); mist = 0; picked = ""; state = "play"; paused = false; clear_t = 0; intro_t = 2.6; spawn_t = 1.6; queue.clear()
+	Orders.wave(self); Twist.reset(); mist = 0; picked = ""; state = "play"; paused = false; clear_t = 0; intro_t = 2.6; spawn_t = 1.6; queue.clear()
 	for c in cats:
 		Skill.wave(c); c.thick = "Thick Fur" in owned; c.tag = true; c.charged = false; c.traps = max_traps(c); c.ammo = c.mag; c.reload = 0; c.shield = 60.0 if "bulwark" in c.st.get("two", []) else 0.0
 	if Story.now:
@@ -604,6 +605,7 @@ func muzzle(c: Actor) -> Vector2: return c.position + Vector2(5 * signf(c.aim.x 
 func aim_at(c: Actor, p: Vector2) -> Vector2: return (p - (c.position + Vector2(0, -17))).normalized()
 func lock(c: Actor) -> Vector2:          # where auto aim points, or zero
 	if boss and dist(boss.position, c.position) < reach(c) and (boss.state == "stuck" or randf() < 0.0): return boss.aim_point(self)
+	var first := Orders.prey(self, c) if c.bot else Vector2.ZERO; if first != Vector2.ZERO: return first
 	var r: Actor = null; var seen: Array = []; var far := reach(c) + 20
 	for a in rats:
 		var d := dist(a.position, c.position)
@@ -730,6 +732,7 @@ func think(c: Actor) -> Vector2:      # the bot: stay with the squad, keep dista
 		var d2 := danger(c.position)
 		if d2 != Vector2.ZERO: go = d2 * 3
 	if fallen: go = go * 0.4 + steer(c, fallen.position, mate_field) * 1.4 if c.position.distance_to(fallen.position) > 26 else go * 0.2
+	elif lead and Orders.special(self, c): go = Orders.walk(self, c, lead, l, r)
 	elif lead and dist(lead.position, c.position) > 105: go += steer(c, lead.position, mate_field) * (1.0 if r == null or dist(lead.position, c.position) > 210 else 0.6)
 	var aim := Story.aim_for(self) if lead == null and Story.now else Vector2.INF
 	if aim != Vector2.INF:
@@ -737,10 +740,10 @@ func think(c: Actor) -> Vector2:      # the bot: stay with the squad, keep dista
 		else: go *= 0.3
 	elif lead == null and c.position.distance_to(Maps.LIST[here].centre) > 280: go += (Maps.LIST[here].centre - c.position).normalized() * 0.5
 	var crowd := rats_in(c.position, 70)
-	if crowd >= 4 and c.dash_cd <= 0: dash(c, go if go != Vector2.ZERO else -c.aim)
-	if c.traps > 1 and rats_in(c.position, 130) >= 3 and randf() < 0.012: set_trap(c, c.position, false)
+	if crowd >= Orders.crowd(self, c) and c.dash_cd <= 0: dash(c, go if go != Vector2.ZERO else -c.aim)
+	if c.traps > 1 and rats_in(c.position, 130) >= 3 and randf() < 0.012 * Orders.traps(self, c): set_trap(c, c.position, false)
 	if lead == null and spell and spell_cd <= 0 and rats_in(c.position, 140) > 3: cast(c)
-	if c.ult >= 1 and rats_in(c.position, 200) > 9: ultimate(c)
+	if c.ult >= 1 and rats_in(c.position, 200) > 9 and Orders.may(self, c): ultimate(c)
 	return go.limit_length(1)
 func hunt(c: Actor, to: Vector2) -> Vector2:     # walk around cover towards a rat
 	if field_t > 0.33 or hunt_field.is_empty(): hunt_field = fill(hunt_field, [to])
@@ -878,7 +881,7 @@ func step(dt: float) -> void:
 		if state != "play": return
 	for d in decoys.duplicate():
 		d.t -= dt; d.animate(dt); if d.t <= 0 or d.hp <= 0: puff(d.position, 8); decoys.erase(d); d.queue_free(); if is_instance_valid(d.loaded): boom(d.position, 120, 160 * power(d.loaded), d.loaded)
-	Story.step(self, dt); Drill.step(self, dt)
+	Story.step(self, dt); Drill.step(self, dt); Orders.step(self, dt)
 	if state != "play": return
 	RatPack.step(self, dt); Arsenal.step(self, dt); Gear.step(self, dt); Twist.step(self, dt); Elements.step(self, dt); Feel.step(self, dt); spread(); tick_bullets(dt); tick_traps(dt); tick_drops(dt)
 	if state != "play": return
@@ -928,7 +931,7 @@ func draw_decals() -> void:
 	for r in rats: if r.state == "aim": var m := r.position + Vector2(16 * r.face, -16); var k := clampf(1 - r.t / 0.65, 0, 1); c.draw_line(m, m + r.aim * 230, Color(1, 0.25, 0.12, 0.45 + 0.5 * k), 1.4 + 2.4 * k * k); c.draw_line(m, m + r.aim * 230 * k, Color(1, 0.9, 0.82, 0.8 * k), 1.2)
 	if Story.now and state == "play": Story.draw_ground(self, c)
 	if boss: boss.draw_ground(self, c); boss.draw_waves(self, c)
-	Twist.draw_ground(self, c); RatPack.draw_ground(self, c); Arsenal.draw_ground(self, c); Elements.draw_ground(self, c); Feel.draw_ground(self, c)
+	Orders.draw_ground(self, c); Twist.draw_ground(self, c); RatPack.draw_ground(self, c); Arsenal.draw_ground(self, c); Elements.draw_ground(self, c); Feel.draw_ground(self, c)
 func draw_top() -> void:
 	var c := top
 	if boss and not boss.dead: boss.draw_top(self, c)

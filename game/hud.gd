@@ -100,6 +100,8 @@ func _input(e: InputEvent) -> void:
 			elif k == KEY_Q: g.ultimate(g.me)
 			elif k == KEY_F: g.cast(g.me)
 			elif k == KEY_R: g.start_reload(g.me)
+			elif k == KEY_C: Orders.next(g)
+			elif k == KEY_V: Orders.call_ult(g)
 		elif k in [KEY_1, KEY_2, KEY_3] and g.state == "break": pick(k - KEY_1)
 		elif k == KEY_ENTER and g.state == "break": next()
 func playing() -> bool: return g.state == "play" and not g.paused
@@ -255,7 +257,7 @@ func battle() -> void:
 	bar(Vector2(62, 30), 122, 8, m.hp / m.max_hp, RED, 8, lag); if m.shield > 0: bar(Vector2(62, 26.5), 122 * minf(1, m.shield / 60.0), 2.4, 1.0, RIFT)
 	bar(Vector2(62, 43), 86, 4.6, clampf(1 - m.reload / Arsenal.GUNS[m.gun].reload, 0, 1) if m.reload > 0 else float(m.ammo) / m.mag, AMB, m.mag); Art.part(self, "face_" + m.kind, Vector2(36, 31), 1, Color.WHITE, true)
 	var o: Actor = g.cats[1] if g.cats.size() > 1 else null
-	if o: panel("p_squad", Vector2(28, 62)); label(self, Vector2(50, 75), o.kind.capitalize(), 13); label(self, Vector2(136, 75), "Down" if o.down else "Bot", 13, RED if o.down else SOFT, 2, false, semi); bar(Vector2(49, 79), 84, 4.4, o.hp / o.max_hp, AMB if o.hp < o.max_hp * 0.4 else RED); Art.part(self, "face_" + o.kind, Vector2(26, 75), 0.62, Color.WHITE, true)
+	if o: panel("p_squad", Vector2(28, 62)); label(self, Vector2(50, 74), o.kind.capitalize(), 13); label(self, Vector2(140, 74), "Down" if o.down else "Bot", 13, RED if o.down else SOFT, 2, false, semi); bar(Vector2(49, 78), 84, 4.4, o.hp / o.max_hp, AMB if o.hp < o.max_hp * 0.4 else RED); Art.part(self, "face_" + o.kind, Vector2(26, 75), 0.62, Color.WHITE, true)
 	# wave
 	var x := w / 2; var boss_name: bool = g.boss == null and Story.now and Story.now.kind == "boss"; draw_line(Vector2(x - 70, 0), Vector2(x - 70, 9), Color("8e9b99"), 3); draw_line(Vector2(x + 70, 0), Vector2(x + 70, 9), Color("8e9b99"), 3)
 	panel("p_wave", Vector2(x - 106, 4)); var b = g.boss
@@ -315,6 +317,7 @@ func battle() -> void:
 	elif o and o.down: strip(Vector2(x, 105), "%s is down. Stand close to help." % o.kind.capitalize(), 17, AMB)
 	arrows()
 	teach()
+	Orders.draw(self)
 # ---------------------------------------------------------------- lessons, one at a time, each until it has been done once
 func lesson() -> String:
 	if g.state != "play" or g.me == null or g.sim or g.me.down: return ""
@@ -377,6 +380,7 @@ func arrows() -> void:
 	var aim := Story.aim_for(g) if Story.now else Twist.aim(g)
 	if aim != Vector2.INF and not g.me.down: goal_arrow(aim)
 	if g.cats.size() > 1 and g.cats[1].down: list.append([g.cats[1].position, AMB])
+	elif g.cats.size() > 1 and Orders.now != "follow": list.append([g.cats[1].position, RIFT])
 	if g.rats.size() < 7: for r in g.rats: if not r is Boss: list.append([r.position, RED])
 	for q in list:
 		var p: Vector2 = t * (q[0] + Vector2(0, -12)); if full().grow(-4).has_point(p) or n > 6: continue

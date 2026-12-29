@@ -162,6 +162,7 @@ static func squad(h, o: Vector2, tall: float) -> void:
 		if col: Art.part(h, Gear.COLLARS[col].icon, cr.get_center() + Vector2(0, dn), 0.46, Color.WHITE, true)
 		else: Art.part(h, "collar_ninth", cr.get_center() + Vector2(0, dn), 0.42, Color(0.35, 0.42, 0.44, 0.8), true)
 	Skill.button(h, Rect2(a + Vector2(77, 17), Vector2(36, 36)), who, list == "skill")
+	if d.heroes.size() > 1: Orders.button(h, Rect2(a + Vector2(77, 81 + more), Vector2(36, 36)), who, list == "habit")
 	var b := a + Vector2(0, more); h.label(h, b + Vector2(16, 145), q.name, 20, BONE, 0, false, h.stencil); var nx := 25 + Kit.wide(h, q.name, 20, h.stencil); h.label(h, b + Vector2(nx, 145), "%s, level %d" % [q.role, Save.level(who)], 14, SOFT, 0, false, h.semi)
 	if Save.level(who) < 10: h.bar(b + Vector2(188, 136), 50, 6, Save.level_part(who), RIFT); h.label(h, b + Vector2(274, 145), "to %d" % (Save.level(who) + 1), 13, SOFT, 2, false, h.semi)
 	else: h.label(h, b + Vector2(274, 145), "Highest", 13, RIFT, 2)
@@ -183,6 +184,7 @@ static func squad(h, o: Vector2, tall: float) -> void:
 	elif who in pair: Kit.well(h, lr); h.label(h, lr.get_center() + Vector2(0, 5), "Partner", 14, RIFT, 1); Kit.act(h, rr, "swap", "Make leader", put.bind(g, who, 0), "steel", 14)
 	else: Kit.act(h, lr, "lead", "Make leader", put.bind(g, who, 0), "steel", 14); Kit.act(h, rr, "mate", "Make partner", put.bind(g, who, 1), "steel", 14)
 	if list == "skill": Skill.page(h, o + Vector2(458, 55), tall, who)
+	elif list == "habit": Orders.page(h, o + Vector2(458, 55), tall, who)
 	elif list: choices(h, o + Vector2(458, 55), tall)
 	else: stash(h, o + Vector2(458, 55), tall)
 static func put(g, k: String, i: int) -> void:
