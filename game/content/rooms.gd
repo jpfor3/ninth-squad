@@ -55,7 +55,7 @@ static func clean(v) -> Dictionary:
 	var out := {"lv": {}, "meal": [], "rested": [], "seen": []}; var marks := []
 	for k in LIST:
 		var n = v.lv.get(k, 0) if v.get("lv") is Dictionary else 0
-		if n is int and n > 0: out.lv[k] = mini(n, 3)
+		if (n is int or n is float) and n >= 1: out.lv[k] = int(minf(n, 3))      # a backup read as JSON has floats
 		marks.append("new_" + k); for i in 3: marks.append("%s_%d" % [k, i])
 	for q in [["meal", DISHES.keys(), 2], ["rested", Save.HEROES.keys(), 7], ["seen", marks, 99]]:
 		if v.get(q[0]) is Array: for e in v[q[0]]: if e is String and e in q[1] and e not in out[q[0]] and out[q[0]].size() < q[2]: out[q[0]].append(e)
