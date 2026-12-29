@@ -74,6 +74,7 @@ var rank := 1              # Watch rank of this run
 var seen := {}             # rats beaten in this run by kind, for the field book
 var met := {}              # bosses met in this run
 var sim_rank := 1
+var sim_skill := -1        # --skills=0 or 1: everyone on level 9 with the left or the right upgrades, 2: level 9 without
 var best_was := 0          # before this run
 var won := false
 var trauma := 0.0
@@ -114,6 +115,7 @@ func _ready() -> void:
 		if a.begins_with("--mode="): mode = a.substr(7)
 		if a.begins_with("--shift="): Watch.shift = int(a.substr(8))
 		if a.begins_with("--rank="): sim_rank = int(a.substr(7))
+		if a.begins_with("--skills="): sim_skill = int(a.substr(9))
 		if a.begins_with("--event="): Twist.force = a.substr(8)
 		if a.begins_with("--hero="): hero = a.substr(7)
 		if a.begins_with("--seed="): seed(int(a.substr(7)))
@@ -146,6 +148,7 @@ func _ready() -> void:
 			if h[0] == "station" and "full" in h:      # a field book with many pages
 				Save.d.rank = 6; Save.d.at = 6; var i := 0
 				for q in Book.RATS + Book.ELITES + Book.BOSSES: Save.d.book[q[0]] = [400, 40, 2, 9][i % 4]; i += 1
+				for k in Save.HEROES: Save.d.xp[k] = 60 * 30; Save.d.skill[k] = [0, 1, -1]
 			if h[0] == "result": pouch = {"scrap": 240, "leather": 14, "powder": 9, "plate": 3}; find(Save.loot(8, 2), Vector2.ZERO); finish(true); state = "after" if Station.epilogue() else "won"
 		elif h.size() > 1 and h[0] in ["wave", "shop"] and h[1].is_valid_int():
 			Save.mute = true; sim_from = clampi(int(h[1]), 1, 60); var lead: Array = Save.HEROES.keys().filter(func(k): return k in h)
@@ -158,6 +161,7 @@ func _ready() -> void:
 			if h[0] == "shop":
 				pouch = {"scrap": 240, "leather": 14, "powder": 9, "plate": 3}; for a in rats: a.queue_free()
 				rats.clear(); queue.clear(); boss = null; open_break()
+	if sim_skill >= 0: for k in Save.HEROES: Save.d.xp[k] = 60 * 64; if sim_skill < 2: Save.d.skill[k] = [sim_skill, sim_skill, sim_skill]
 	if sim and sim_mission: var q := sim_mission.split("-"); Story.pretend(int(q[0]) - 1, int(q[1]) - 1); give(); Story.begin(self, int(q[0]) - 1, int(q[1]) - 1)
 	elif sim: start_run(hero)
 func give() -> void:
@@ -210,7 +214,7 @@ func start_run(h: String) -> void:
 	me = cats[0]; Watch.equip(self); cam.position = me.position; music.play(); wave = maxi(0, sim_from - 1); if sim_from > 1: up = {"gun": sim_from / 2, "vest": sim_from / 2, "trap": sim_from / 3}; street.map = (wave / 5) % Maps.LIST.size(); street.boss = (wave / 5) % 3; load_map(street.map)
 	if story: wave = Story.now.level - 1; Story.setup(self)
 	next_wave()
-func max_traps(c: Actor = null) -> int: return maxi(1, Arsenal.TRAPS[trap_kind].charges + (1 if up.get("trap", 0) >= 3 else 0) - (1 if Gear.has(c, "twin") else 0))
+func max_traps(c: Actor = null) -> int: return maxi(1, Arsenal.TRAPS[trap_kind].charges + (1 if up.get("trap", 0) >= 3 else 0) - (1 if Gear.has(c, "twin") else 0) + Skill.traps(c))
 func next_wave() -> void:
 	wave += 1
 	if Story.now: Story.part += 1
@@ -222,7 +226,7 @@ func next_wave() -> void:
 		decoys.clear()
 	Twist.reset(); mist = 0; picked = ""; state = "play"; paused = false; clear_t = 0; intro_t = 2.6; spawn_t = 1.6; queue.clear()
 	for c in cats:
-		c.thick = "Thick Fur" in owned; c.tag = true; c.charged = false; c.traps = max_traps(c); c.ammo = c.mag; c.reload = 0; c.shield = 60.0 if "bulwark" in c.st.get("two", []) else 0.0
+		Skill.wave(c); c.thick = "Thick Fur" in owned; c.tag = true; c.charged = false; c.traps = max_traps(c); c.ammo = c.mag; c.reload = 0; c.shield = 60.0 if "bulwark" in c.st.get("two", []) else 0.0
 	if Story.now:
 		Story.fill(self); queue.shuffle(); Gear.bell(self)
 		if Story.now.kind == "boss": put_boss(Story.boss(self))
@@ -434,7 +438,7 @@ func size_up(w: Dictionary) -> void: w.s = str(int(w.n)) if w.n >= 20 else ""; w
 func puff(p: Vector2, n: int, tex := "smoke", v := 60.0, k := 1.0) -> void:
 	for i in n:
 		if parts.size() < 140: parts.append({"p": p, "v": Vector2.from_angle(randf() * TAU) * randf_range(0.2, 1) * v, "t": 0.0, "l": randf_range(0.25, 0.55), "n": tex, "k": randf_range(0.5, 1.1) * k})
-func power(c: Actor) -> float: return (1 + 0.2 * up.gun) * (1 + mist) * (1 + c.st.get("dmg", 0.0)) * (1 + Gear.ribbon(c)) * Watch.power(self) * (1.15 if Gear.pal(self, c) else 1.0)
+func power(c: Actor) -> float: return (1 + 0.2 * up.gun) * (1 + mist) * (1 + c.st.get("dmg", 0.0)) * (1 + Gear.ribbon(c)) * Watch.power(self) * (1.15 if Gear.pal(self, c) else 1.0) * Skill.power(self, c)
 # ---------------------------------------------------------------- damage
 func hurt_rat(r: Actor, dmg: float, src: Actor, dir := Vector2.ZERO, knock := 0.0, trap := false) -> void:
 	if r.dead: return
@@ -443,6 +447,7 @@ func hurt_rat(r: Actor, dmg: float, src: Actor, dir := Vector2.ZERO, knock := 0.
 	dmg = r.on_hurt(self, dmg, trap) if r is Boss else RatPack.on_hurt(self, r, dmg, src, dir, trap)
 	dmg = Elements.on_hurt(self, r, dmg, src)
 	dmg = Perks.damage(self, r, dmg, src, trap)
+	dmg = Skill.damage(self, r, dmg, src, trap)
 	if dmg <= 0: return
 	if not r.was_hit and "Weak Knees" in owned: r.slow = 2.0
 	r.was_hit = true; r.hp -= dmg; r.flash = 0.07
@@ -452,6 +457,7 @@ func hurt_rat(r: Actor, dmg: float, src: Actor, dir := Vector2.ZERO, knock := 0.
 func kill(r: Actor, src: Actor, trap: bool) -> void:
 	r.dead = true; rats.erase(r); kills += 1; Book.count(self, r); play("squeak", -4)
 	if trap: trap_kills += 1
+	Skill.on_kill(self, src, trap)
 	if "Red Mist" in owned and src and dist(src.position, r.position) < 95: mist += 0.02
 	for c in cats: c.ult = minf(1.0, c.ult + (0.028 if c == src else 0.012) * (1 + c.st.get("ult", 0.0)))
 	if src and is_instance_valid(src) and src in cats:
@@ -482,6 +488,7 @@ func hurt_cat(c: Actor, dmg: float, dir := Vector2.ZERO) -> void:
 	if c.safe > 0 or hold_t > 0: return
 	if c.thick: c.thick = false; say(c.position + Vector2(0, -58), "Thick Fur", Color("c98b55")); return
 	dmg = Perks.taken(self, c, dmg) * (1.3 if Watch.on(self, "glass") else 1.0) * (0.75 if Watch.weekly(self, "one") else 1.0) * (1.15 if Rank.on(self, 8) else 1.0)
+	if Skill.on(c, "root") and Skill.still(c): dmg *= 0.75
 	dmg *= pow(0.94, up.vest) * (1.0 + 0.04 * wave) * (1 - Save.soak(c.st.get("armour", 0)))
 	if c.shield > 0:
 		var cut := minf(c.shield, dmg); c.shield -= cut; dmg -= cut
@@ -490,7 +497,7 @@ func hurt_cat(c: Actor, dmg: float, dir := Vector2.ZERO) -> void:
 	c.safe = 0.12
 	if c == me: shake(4)
 	play("hurt")
-	if c.hp <= 0 and not Gear.saved(self, c):
+	if c.hp <= 0 and not Gear.saved(self, c) and not Skill.saved(self, c):
 		c.hp = 0; c.down = true; c.revive = 0; c.vel = Vector2.ZERO; say(c.position + Vector2(0, -50), "Down!", Color("ff9c86"), 18)
 		if cats.all(func(a): return a.down): lose()
 func boom(p: Vector2, r: float, dmg: float, src: Actor, trap := false, burning := false) -> void:
@@ -618,6 +625,7 @@ func start_reload(c: Actor) -> void:
 func dash(c: Actor, d: Vector2) -> void:
 	if c.down or c.dash_cd > 0: return
 	if c == me: did.dash = true
+	if Skill.on(c, "slide"): c.ammo = c.mag; c.reload = 0
 	if d == Vector2.ZERO: d = -c.aim if c.bot else c.aim
 	c.dash_dir = d.normalized(); c.dash_t = 0.17; c.dash_cd = 1.7 * (1.5 if Watch.on(self, "thin") else 1.0) * (0.7 if "runner" in c.st.get("two", []) else 1.0); c.safe = maxf(c.safe, 0.2 + (0.5 if "Landing Feet" in owned else 0.0)); c.dash_hit = {}; play("dash"); puff(c.position, 4, "smoke", 40); Gear.swap(self, c)
 	if "runner" in c.st.get("four", []):
@@ -626,29 +634,33 @@ func dash(c: Actor, d: Vector2) -> void:
 func ultimate(c: Actor) -> void:
 	if c.down or c.ult < 1.0: return
 	c.ult = 0; Gear.share(self, c); play("horn"); shake(5); if c == me: did.ult = true
-	if c.kind == "rook": hold_t = 4.0; say(c.position + Vector2(0, -60), "Hold the Line", Color("ffcf7a"), 20)
+	if c.kind == "rook":
+		hold_t = 6.0 if Skill.on(c, "line") else 4.0; if Skill.on(c, "rally"): for a in cats: if not a.down: a.hp = minf(a.max_hp, a.hp + a.max_hp * 0.25)
+		say(c.position + Vector2(0, -60), "Hold the Line", Color("ffcf7a"), 20)
 	elif c.kind != "boulder":
 		say(c.position + Vector2(0, -60), Save.HEROES[c.kind].ult, Color("ffcf7a"), 20)
 		match c.kind:
-			"ash": c.over = 5.0; c.reload = 0; c.ammo = c.mag
-			"vesper": still_t = 5.0
+			"ash": for a in cats: if a == c or (Skill.on(c, "both") and not a.down): a.over = 8.0 if Skill.on(c, "long") else 5.0; a.reload = 0; a.ammo = a.mag
+			"vesper": still_t = 8.0 if Skill.on(c, "silence") else 5.0
 			"sonjimon": nap(c)
 			"sable":
+				Skill.wind(self, c)
 				for a in cats: a.down = false; a.revive = 0; a.hp = minf(a.max_hp, maxf(a.hp, 0) + a.max_hp * 0.6); a.safe = 1.0; puff(a.position, 6)
 			"flint":
-				for i in 8: var q := c.position + Vector2.from_angle(TAU * i / 8) * Vector2(74, 52); if not in_wall(q): set_trap(c, q, true, true)
+				for i in 8: var q := c.position + Vector2.from_angle(TAU * i / 8) * Vector2(74, 52); if not in_wall(q): set_trap(c, q, true, true); if Skill.on(c, "storm"): traps[-1].k *= 1.6
 	else:
 		var bm: Array = Art.man.barrier.duplicate(); bm[4] = 42; bm[5] = 38; Art.man["bunker_1"] = bm
-		var b := Actor.new().setup("bunker", 420, 0, 20); b.position = c.position + c.aim * Vector2(60, 40); b.t = 9.0; world.add_child(b); decoys.append(b); say(c.position + Vector2(0, -60), "Bunker", Color("ffcf7a"), 20)
+		var b := Actor.new().setup("bunker", 840 if Skill.on(c, "deep") else 420, 0, 20); if Skill.on(c, "blast"): b.loaded = c
+		b.t = 9.0; b.position = c.position + c.aim * Vector2(60, 40); world.add_child(b); decoys.append(b); say(c.position + Vector2(0, -60), "Bunker", Color("ffcf7a"), 20)
 ## Take It Easy: everything around her falls asleep, bosses only nod off for a moment
 func nap(c: Actor) -> void:
 	naps.append({"p": c.position, "t": 0.0})
 	for r in rats:
 		if r.dead or dist(r.position, c.position) > 210: continue
 		if r is Boss: r.stun = maxf(r.stun, 1.2); say(r.position + Vector2(0, -104), "Yawns", Color("cdf3ff"), 17)
-		else: r.nap = 2.4 if r.elite else 4.0; r.stun = maxf(r.stun, r.nap); r.t = maxf(r.t, r.nap + 0.5); r.vel = Vector2.ZERO
+		else: r.nap = (2.4 if r.elite else 4.0) * (1.5 if Skill.on(c, "sleep") else 1.0); r.stun = maxf(r.stun, r.nap); r.t = maxf(r.t, r.nap + 0.5); r.vel = Vector2.ZERO
 func calm(r: Actor) -> float:      # rats near Sonjimon walk slower
-	for c in cats: if c.kind == "sonjimon" and not c.down and dist(c.position, r.position) < 150: return 0.75
+	for c in cats: if c.kind == "sonjimon" and not c.down and dist(c.position, r.position) < (240 if Skill.on(c, "wide") else 150): return 0.6 if Skill.on(c, "lazy") else 0.75
 	return 1.0
 func cast(c: Actor) -> void:
 	if spell == "" or spell_cd > 0 or c.down: return
@@ -657,8 +669,9 @@ func cast(c: Actor) -> void:
 	play("horn", -6); Elements.cast(self, c, spell)
 func tick_cat(c: Actor, dt: float) -> void:
 	c.cool -= dt; c.dash_cd -= dt; c.safe -= dt; c.t += dt; c.over -= dt
-	if c.kind == "boulder" and c.vel.length() < 14 and not c.down: c.shield = maxf(c.shield, minf(40.0, c.shield + dt * 9))
-	if c.kind == "sable" and not c.down: for a in cats: if not a.down: a.hp = minf(a.max_hp, a.hp + dt * 0.7)
+	Skill.tick(self, c, dt)
+	if c.kind == "boulder" and c.vel.length() < 14 and not c.down: c.shield = maxf(c.shield, minf(65.0 if Skill.on(c, "thick") else 40.0, c.shield + dt * 9))
+	if c.kind == "sable" and not c.down: Skill.heal(self, c, dt)
 	if c.reload > 0:
 		c.reload -= dt
 		if c.reload <= 0: c.ammo = c.mag
@@ -667,7 +680,7 @@ func tick_cat(c: Actor, dt: float) -> void:
 		if c.trap_t > 8: c.trap_t = 0; c.traps += 1
 	if c.down:
 		c.vel = Vector2.ZERO; var near := cats.any(func(a): return not a.down and dist(a.position, c.position) < 36)
-		c.revive = clampf(c.revive + dt * (0.9 if Gear.hand(self, c) else 0.45 if near else -0.2), 0, 1)
+		c.revive = clampf(c.revive + dt * (0.9 if Gear.hand(self, c) or (near and cats.any(func(a): return not a.down and Skill.on(a, "hands"))) else 0.45 if near else -0.2), 0, 1)
 		if c.revive >= 1: c.down = false; c.hp = c.max_hp * 0.5; c.safe = 1.5; play("win", -6); say(c.position + Vector2(0, -56), "Back up", Color("a8ec84"), 17)
 		c.animate(dt); return
 	if "Night Shift" in owned: c.hp = minf(c.max_hp, c.hp + dt * 1.2)
@@ -852,7 +865,7 @@ func step(dt: float) -> void:
 		else: tick_rat(r, dt * (0.35 if still_t > 0 else 1.0))
 		if state != "play": return
 	for d in decoys.duplicate():
-		d.t -= dt; d.animate(dt); if d.t <= 0 or d.hp <= 0: puff(d.position, 8); decoys.erase(d); d.queue_free()
+		d.t -= dt; d.animate(dt); if d.t <= 0 or d.hp <= 0: puff(d.position, 8); decoys.erase(d); d.queue_free(); if is_instance_valid(d.loaded): boom(d.position, 120, 160 * power(d.loaded), d.loaded)
 	Story.step(self, dt)
 	if state != "play": return
 	RatPack.step(self, dt); Arsenal.step(self, dt); Gear.step(self, dt); Twist.step(self, dt); Elements.step(self, dt); spread(); tick_bullets(dt); tick_traps(dt); tick_drops(dt)

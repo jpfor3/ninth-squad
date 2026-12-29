@@ -21,6 +21,9 @@ func plan() -> void:
 		for c in 4: jobs.append(func(): Station.set_tab("story"); Station.choose(c))
 		jobs.append(func(): Station.set_tab("squad"))
 		for k in Save.HEROES: jobs.append(func(): Station.set_who(k))
+		for lv in [1, 6, 9]: for k in Save.HEROES:
+			jobs.append(skills.bind(k, lv))
+			for i in 3: jobs.append(func(): if k in Save.d.heroes: Skill.take(m, k, i, i % 2))
 		for k in ["", "head", "body", "paws", "feet"]: jobs.append(func(): Station.set_who("rook"); Station.set_only(k))
 		for i in 25: jobs.append(func(): Station.set_only(""); var a := Station.sorted(); if i < a.size(): Station.set_pick(a[i]))
 		for i in 3: jobs.append(func(): if Station.pick: Station.act_wear(m, false))
@@ -75,3 +78,8 @@ func watch_one(i: int) -> void:
 func fill_book() -> void:
 	Save.d.rank = 10; for sd in ["rats", "elites", "bosses"]: for p in Book.pages(sd): Save.d.book[p[0]] = 999; Save.d.book[p[0] + "+"] = 1
 	for k in Save.SETS: Save.d.found[k] = Save.SLOTS.keys()
+
+func skills(k: String, lv: int) -> void:
+	for z in Save.HEROES: Save.d.xp[z] = 60 * (lv - 1) * (lv - 1)
+	Station.set_who(k)
+	if k in Save.d.heroes: Station.toggle("skill")

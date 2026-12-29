@@ -48,6 +48,9 @@ var st := {}               # bonuses from level and armour, see content/save.gd
 var shield := 0.0
 var over := 0.0            # Overclock
 var plague := 0
+var rush := 0.0            # Adrenaline, see content/skill.gd
+var eighth := false        # one deadly hit a wave
+var loaded: Actor          # whose bunker explodes
 var tag := true            # Ninth tag, once a wave
 var charged := false       # Riftwalker: the next hit fills its element
 var kick := 0.0

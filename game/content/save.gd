@@ -33,7 +33,7 @@ static var d := {}
 static var mute := false      # simulations never write
 static func fresh() -> Dictionary:
 	return {"done": {}, "heroes": ["rook"], "guns": ["shotgun"], "traps": ["snap"], "els": [], "slots": [], "spells": false, "bag": 0, "hard": false, "xp": {}, "eq": {}, "gun": {}, "trap": "snap", "core": "", "spell": "",
-		"stash": [], "bank": {"scrap": 0, "leather": 0, "powder": 0, "plate": 0}, "pair": ["rook", "boulder"], "taught": [], "stock": {}, "collars": [], "collar": {}, "run": {}, "marks": {}, "rank": 1, "at": 1, "book": {}, "found": {}, "paid": []}
+		"stash": [], "bank": {"scrap": 0, "leather": 0, "powder": 0, "plate": 0}, "pair": ["rook", "boulder"], "taught": [], "stock": {}, "collars": [], "collar": {}, "run": {}, "marks": {}, "rank": 1, "at": 1, "book": {}, "found": {}, "paid": [], "skill": {}}
 static func open(cf: ConfigFile) -> void:
 	d = fresh(); var s: Dictionary = cf.get_value("story", "data", {})
 	for k in s: if d.has(k) and typeof(s[k]) == typeof(d[k]): d[k] = s[k]
@@ -51,7 +51,7 @@ static func sets(h: String) -> Dictionary:
 	return n
 ## all bonuses of a hero as numbers; missing keys count as 0
 static func stats(h: String) -> Dictionary:
-	var s := {"armour": 0, "hp": 0.0, "dmg": 0.03 * (level(h) - 1), "crit": 0.08, "critd": 0.0, "speed": 0.0, "reload": 0.0, "dash": 0.0, "build": 0.0, "ult": 0.0, "mag": 0.0, "trap": 0.0, "nopush": 0.0, "two": [], "four": [], "collar": d.collar.get(h, "")}
+	var s := {"armour": 0, "hp": 0.0, "dmg": 0.03 * (level(h) - 1), "crit": 0.08, "critd": 0.0, "speed": 0.0, "reload": 0.0, "dash": 0.0, "build": 0.0, "ult": 0.0, "mag": 0.0, "trap": 0.0, "nopush": 0.0, "two": [], "four": [], "skills": [], "collar": d.collar.get(h, "")}
 	if Watch.lent: s.armour = 110; s.hp = 30.0; s.dmg = 0.12; s.collar = ""; return s      # the Night Order is the same for everyone
 	s.hp += 4.0 * (level(h) - 1)
 	for k in worn(h):
@@ -63,6 +63,7 @@ static func stats(h: String) -> Dictionary:
 	if "night" in s.two: s.crit += 0.12
 	if s.collar == "gold": s.armour = int(s.armour * 0.75)
 	if h == "vesper": s.dmg += 0.12
+	Skill.add(h, s)
 	return s
 static func soak(a: float) -> float: return a / (a + 260.0)      # share of damage that armour stops
 static func build(h: String) -> Actor:

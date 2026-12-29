@@ -79,9 +79,17 @@ static func fly(g, h: Dictionary, dt: float) -> void:
 	if not got.dead: g.hurt_rat(got, h.d * crit * (0.3 if front else 1.0), c, dir, 0)
 	if got.dead: Arsenal.night(c, crit); h.do = "home"; return
 	h.r = got
+	if Skill.on(c, "two") and not h.has("pair"): pair(g, c, h, got)
 	if not heavy(got): h.do = "reel"; h.n = 200.0; got.stun = maxf(got.stun, 0.6)
 	elif c == g.me and not c.bot and g.hud.move_vec().dot(dir) > 0.3 and g.dist(c.position, got.position) > 80: h.do = "zip"; h.n = 160.0; g.play("dash")      # walk towards it to be pulled over
 	else: h.do = "home"
+## Two on the Line: the nearest other small rat is hooked as well
+static func pair(g, c: Actor, h: Dictionary, got: Actor) -> void:
+	var b: Actor = null; var bd := 90.0
+	for r in g.rats: if r != got and not r.dead and not heavy(r) and g.dist(r.position, got.position) < bd: bd = g.dist(r.position, got.position); b = r
+	if b == null: return
+	g.hurt_rat(b, h.d * 0.6, c); if b.dead: return
+	b.stun = maxf(b.stun, 0.6); hooks.append({"p": b.position, "v": h.v, "l": 0.0, "by": c, "d": h.d, "r": b, "n": 200.0, "do": "reel", "pair": true})
 ## a small rat comes to you, through every trap on the way
 static func reel(g, h: Dictionary, dt: float) -> void:
 	if not alive(h.r): h.do = "home"; return

@@ -49,7 +49,7 @@ static func draw(h) -> void:
 	for q in [["story", "Story"], ["squad", "Squad"]] + ([["stall", "Stall"]] if Stall.is_open() else []) + [["watch", "Watch"], ["book", "Book"]]:
 		var r := Rect2(o + Vector2(x, 6), Vector2(66, 34)); var on: bool = tab == q[0]; Kit.act(h, r, "tab" + q[0], q[1], set_tab.bind(q[0]), "on" if on else "steel", 16)
 		if on: h.draw_rect(Rect2(r.position + Vector2(12, 37.5), Vector2(42, 3)), AMB)
-		if q[0] == "squad" and not on and (Save.d.stash.any(func(it): return it.get("new", false)) or Save.d.heroes.any(fresh_cat)): Kit.dot(h, Vector2(r.end.x - 8, r.position.y + 8))
+		if q[0] == "squad" and not on and (Save.d.stash.any(func(it): return it.get("new", false)) or Save.d.heroes.any(fresh_cat) or Save.d.heroes.any(Skill.due)): Kit.dot(h, Vector2(r.end.x - 8, r.position.y + 8))
 		if q[0] == "stall" and not on and Save.d.stock.get("new", true): Kit.dot(h, Vector2(r.end.x - 8, r.position.y + 8))
 		if q[0] == "book" and not on and Book.any_due(): Kit.dot(h, Vector2(r.end.x - 8, r.position.y + 8))
 		x += 70
@@ -133,7 +133,7 @@ static func squad(h, o: Vector2, tall: float) -> void:
 		else: Kit.well(h, r)
 		Art.part(h, "face_" + k, Vector2(r.position.x + 25, y - 1), 0.64, Color.WHITE if have else Color(0.2, 0.24, 0.26), true); h.label(h, Vector2(r.position.x + 52, y - 4), Save.HEROES[k].name, 16, BONE if have else Kit.DIM)
 		if have:
-			if fresh_cat(k): Kit.dot(h, Vector2(r.end.x - 9, r.position.y + 9))
+			if fresh_cat(k) or Skill.due(k): Kit.dot(h, Vector2(r.end.x - 9, r.position.y + 9))
 			h.label(h, Vector2(r.position.x + 52, y + 11), "Level %d" % Save.level(k), 13, SOFT, 0, false, h.semi); if k in pair: h.label(h, Vector2(r.end.x - 7, y + 11), "Leads" if pair[0] == k else "Partner", 13, AMB if pair[0] == k else RIFT, 2)
 			h.bar(Vector2(r.position.x + 52, y + 16), 76, 3, Save.level_part(k), RIFT)
 		else: Kit.lock(h, Vector2(r.position.x + 57, y + 5), 0.8); h.label(h, Vector2(r.position.x + 69, y + 11), "After " + where("hero", k), 13, Kit.DIM, 0, false, h.semi)
@@ -149,6 +149,7 @@ static func squad(h, o: Vector2, tall: float) -> void:
 		var dn := Kit.act(h, cr, "collar", "", toggle.bind("collar"), "on" if list == "collar" else "steel", 14, true, 4)
 		if col: Art.part(h, Gear.COLLARS[col].icon, cr.get_center() + Vector2(0, dn), 0.46, Color.WHITE, true)
 		else: Art.part(h, "collar_ninth", cr.get_center() + Vector2(0, dn), 0.42, Color(0.35, 0.42, 0.44, 0.8), true)
+	Skill.button(h, Rect2(a + Vector2(77, 17), Vector2(36, 36)), who, list == "skill")
 	var b := a + Vector2(0, more); h.label(h, b + Vector2(16, 145), q.name, 20, BONE, 0, false, h.stencil); var nx := 25 + Kit.wide(h, q.name, 20, h.stencil); h.label(h, b + Vector2(nx, 145), "%s, level %d" % [q.role, Save.level(who)], 14, SOFT, 0, false, h.semi)
 	if Save.level(who) < 10: h.bar(b + Vector2(188, 136), 50, 6, Save.level_part(who), RIFT); h.label(h, b + Vector2(274, 145), "to %d" % (Save.level(who) + 1), 13, SOFT, 2, false, h.semi)
 	else: h.label(h, b + Vector2(274, 145), "Highest", 13, RIFT, 2)
@@ -169,7 +170,8 @@ static func squad(h, o: Vector2, tall: float) -> void:
 		if pair.size() > 1: Kit.act(h, rr, "swap", "Swap with " + Save.HEROES[pair[1]].name, put.bind(g, pair[1], 0), "steel", 14)
 	elif who in pair: Kit.well(h, lr); h.label(h, lr.get_center() + Vector2(0, 5), "Partner", 14, RIFT, 1); Kit.act(h, rr, "swap", "Make leader", put.bind(g, who, 0), "steel", 14)
 	else: Kit.act(h, lr, "lead", "Make leader", put.bind(g, who, 0), "steel", 14); Kit.act(h, rr, "mate", "Make partner", put.bind(g, who, 1), "steel", 14)
-	if list: choices(h, o + Vector2(458, 55), tall)
+	if list == "skill": Skill.page(h, o + Vector2(458, 55), tall, who)
+	elif list: choices(h, o + Vector2(458, 55), tall)
 	else: stash(h, o + Vector2(458, 55), tall)
 static func put(g, k: String, i: int) -> void:
 	var p := Save.pair(false); p.erase(k)
