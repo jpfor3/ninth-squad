@@ -248,6 +248,9 @@ static func begin() -> void:
 	Bosses.want = want.get("boss", ""); Twist.force = want.get("event", ""); Recruits.want = want.get("rat", ""); g.sim_from = want.get("from", 0)
 	Watch.force = seats.map(func(q): return q.hero); Breaks.reset(); g.start_run(seats[0].hero); Watch.force = []; g.sim_from = 0
 	for i in g.cats.size(): g.cats[i].bot = seats[i].bot; if want.get("god"): g.cats[i].max_hp = 9999.0; g.cats[i].hp = 9999.0
+	if want.get("trap"): g.trap_kind = want.trap; for c in g.cats: c.traps = g.max_traps(c)
+	if want.get("core"): g.core = want.core
+	if want.get("spell"): g.spell = want.spell
 	g.me = g.cats[mine]; g.cam.position = g.me.position; Breaks.kept = Breaks.snapshot(g); Breaks.kept.wave = g.wave - 1
 ## everything a former run may have left behind and start_run() does not touch, because it does not matter for one player alone
 static func clean() -> void:
@@ -338,6 +341,7 @@ static func play(b: Dictionary) -> void:
 	remember()
 static func act(i: int, k: String, a: int, b: int) -> void:
 	if i >= g.cats.size() or seats[i].bot or closing: return
+	if args.has("say"): print("ACT ", tick, " ", i, " ", k, " ", a, " ", b, " ", g.state)
 	if g.state != "play": Breaks.act(g, i, k, a); return
 	if hold: return
 	var c: Actor = g.cats[i]
@@ -415,5 +419,5 @@ static func quit(gg) -> void:      # the button "End the run"
 static func pause_all(v: bool) -> void: if Link.role != "guest": orders.append({"do": "hold", "on": v})
 # ---------------------------------------------------------------- tests on this computer, see bake/team.sh
 static func arg(a: String) -> void:
-	if a.begins_with("--") and a.get_slice("=", 0) in ["--host", "--join", "--players", "--drive", "--trace", "--dump", "--every", "--hero", "--team", "--wave", "--boss", "--event", "--rat", "--until", "--kill", "--jitter", "--save", "--warm", "--seed", "--bots", "--sleep", "--back", "--spoil", "--god", "--say", "--build", "--key", "--gun", "--speed", "--fps", "--view"]: args[a.get_slice("=", 0).substr(2)] = a.get_slice("=", 1) if "=" in a else "1"
+	if a.begins_with("--") and a.get_slice("=", 0) in ["--host", "--join", "--players", "--drive", "--trace", "--dump", "--every", "--hero", "--team", "--wave", "--boss", "--event", "--rat", "--until", "--kill", "--jitter", "--save", "--warm", "--seed", "--bots", "--sleep", "--back", "--spoil", "--god", "--say", "--build", "--key", "--gun", "--speed", "--fps", "--view", "--trap", "--core", "--spell"]: args[a.get_slice("=", 0).substr(2)] = a.get_slice("=", 1) if "=" in a else "1"
 static func booted(gg) -> void: g = gg; if args.has("host") or args.has("join"): TeamBot.setup(gg)

@@ -25,7 +25,7 @@ static func setup(g) -> void:
 	if Team.args.has("warm"):      # this device has already played alone, in another street, with other rules
 		g.sim = true; g.sim_from = 13; Orders.habit = 2; Orders.always = "attack"; g.start_run("ash"); g.sim_from = 0; g.core = "storm"; for i in int(arg("warm")): if g.state == "play": g.step(0.021)
 		g.sim = false; Team.looks.randf(); g.sound_on = false; Feel.shaking = false
-	if Team.args.has("host"): Team.want = {"from": int(arg("wave", "0")), "boss": arg("boss"), "event": arg("event"), "rat": arg("rat"), "god": Team.args.has("god")}; print("HOST ", Link.local_host(int(arg("host"))))
+	if Team.args.has("host"): Team.want = {"from": int(arg("wave", "0")), "boss": arg("boss"), "event": arg("event"), "rat": arg("rat"), "god": Team.args.has("god"), "trap": arg("trap"), "core": arg("core"), "spell": arg("spell")}; print("HOST ", Link.local_host(int(arg("host"))))
 	else: print("JOIN ", Link.local_join(int(arg("join"))))
 	Lobby.me = arg("hero", "rook"); Lobby.mykey = arg("key", arg("hero")); Team.enter(g)
 static func slowly(box: Array) -> Array:      # late and uneven, but in order
@@ -55,7 +55,8 @@ static func paid(g) -> void:
 static func pause(g, dt: float) -> void:
 	wait -= dt; if wait > 0: return
 	wait = rng.randf_range(0.05, 0.3)
-	if g.state == "street": if Breaks.votes[Team.mine] < 0: Team.push("street", rng.randi_range(0, 1))
+	if g.state == "street":
+		if Breaks.votes[Team.mine] < 0: Team.push("street", rng.randi_range(0, 1))
 	elif Breaks.votes[Team.mine] < 0 and g.offer: Team.push("pick", rng.randi_range(0, g.offer.size() - 1))
 	elif rng.randf() < 0.6:
 		if rng.randf() < 0.7: Team.push("buy", Breaks.UPS[rng.randi_range(0, 2)])

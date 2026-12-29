@@ -25,7 +25,7 @@ static func seats(a: Array) -> Array:
 	return out
 static func wishes(v) -> Dictionary:      # test links and tests
 	if not v is Dictionary: return {}
-	return {"from": Backup.whole(v.get("from"), 0, 60), "boss": Backup.pick(v.get("boss"), Bosses.KINDS, ""), "event": Backup.pick(v.get("event"), Twist.EVENTS.keys() + ["elites", "none"], ""), "rat": Backup.pick(v.get("rat"), Recruits.KINDS.keys(), ""), "god": v.get("god") == true}
+	return {"from": Backup.whole(v.get("from"), 0, 60), "boss": Backup.pick(v.get("boss"), Bosses.KINDS, ""), "event": Backup.pick(v.get("event"), Twist.EVENTS.keys() + ["elites", "none"], ""), "rat": Backup.pick(v.get("rat"), Recruits.KINDS.keys(), ""), "god": v.get("god") == true, "trap": Backup.pick(v.get("trap"), Arsenal.TRAPS.keys(), ""), "core": Backup.pick(v.get("core"), Elements.COL.keys(), ""), "spell": Backup.pick(v.get("spell"), Elements.COL.keys(), "")}
 ## one save made of all cards. Only "taught" stays the player's own: it opens and closes hints, nothing else
 static func shared(list: Array) -> Dictionary:
 	var d := Save.fresh(); d.heroes = []; d.taught = own.get("taught", []); d.bag = 40; d.pair = list.slice(0, 2).map(func(q): return q.hero)
