@@ -37,7 +37,7 @@ static func fresh() -> Dictionary:
 static func open(cf: ConfigFile) -> void:
 	d = fresh(); var s: Dictionary = cf.get_value("story", "data", {})
 	for k in s: if d.has(k) and typeof(s[k]) == typeof(d[k]): d[k] = s[k]
-	Story.catch_up()
+	d.rooms = Rooms.clean(d.rooms); Story.catch_up()
 static func write(cf: ConfigFile) -> void: cf.set_value("story", "data", d)
 static func level(h: String) -> int: return mini(10, int(sqrt(d.xp.get(h, 0) / 60.0)) + 1)
 static func level_part(h: String) -> float:

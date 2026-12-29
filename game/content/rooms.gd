@@ -21,7 +21,7 @@ const LIST := {
 		"lv": [[{"scrap": 300, "leather": 14}, "Cats who stay home get 20% of the leader's experience."], [{"scrap": 650, "leather": 35}, "Cats who stay home get 40%, not 20%."], [{"scrap": 1300, "leather": 65}, "A cat who stayed home earns 25% more next time."]],
 		"say": [["sonjimon", "There is always one bed more than we need. Rook makes it every morning."]]},
 	"radio": {"name": "Radio room", "needs": "2-4", "at": Rect2(398, 140, 134, 114),
-		"lv": [[{"scrap": 350, "powder": 14}, "A won mission brings 3 more of what you have least of."], [{"scrap": 750, "powder": 30}, "Three streets to choose from, from wave 10 on."], [{"scrap": 1400, "powder": 55}, "From wave 10 on, ask once for other streets."]],
+		"lv": [[{"scrap": 350, "powder": 14}, "A won mission brings 3 more of what you have least of."], [{"scrap": 750, "powder": 30}, "From wave 10 on, three streets to choose from."], [{"scrap": 1400, "powder": 55}, "From wave 10 on, ask for other streets, once after each boss."]],
 		"say": [["ash", "I can hear the whole city from here. Most of it is asleep. I am going to record that."]]},
 	"bay": {"name": "Engine bay", "needs": "3-3", "at": Rect2(24, 262, 230, 102), "fight": true,
 		"lv": [[{"scrap": 400, "plate": 12}, "Traps come back 10% faster."], [{"scrap": 850, "plate": 24}, "Traps come back 20% faster."], [{"scrap": 1700, "plate": 44}, "Every cat carries one more trap."]],
@@ -49,6 +49,18 @@ static func is_open(k: String) -> bool: var n: String = LIST[k].needs; return n 
 static func level(k: String) -> int:
 	if sim_level >= 0: return sim_level
 	return clampi(int(Save.d.rooms.get("lv", {}).get(k, 0)), 0, 3) if is_open(k) else 0
+## what a save may hold here, whatever it says: known rooms at 0 to 3, one or two dishes, cats who rested, and the marks already seen
+static func clean(v) -> Dictionary:
+	if not v is Dictionary or v.is_empty(): return {}
+	var out := {"lv": {}, "meal": [], "rested": [], "seen": []}; var marks := []
+	for k in LIST:
+		var n = v.lv.get(k, 0) if v.get("lv") is Dictionary else 0
+		if n is int and n > 0: out.lv[k] = mini(n, 3)
+		marks.append("new_" + k); for i in 3: marks.append("%s_%d" % [k, i])
+	for q in [["meal", DISHES.keys(), 2], ["rested", Save.HEROES.keys(), 7], ["seen", marks, 99]]:
+		if v.get(q[0]) is Array: for e in v[q[0]]: if e is String and e in q[1] and e not in out[q[0]] and out[q[0]].size() < q[2]: out[q[0]].append(e)
+	if out.meal.is_empty(): out.erase("meal")
+	return out
 static func total() -> int: return LIST.keys().reduce(func(s, k): return s + level(k), 0)
 static func price(k: String) -> Dictionary: return LIST[k].lv[level(k)][0] if level(k) < 3 else {}
 static func can_build(k: String) -> bool: return is_open(k) and level(k) < 3 and Save.can_pay(price(k))
@@ -175,7 +187,7 @@ static func panel(h, q: Rect2) -> void:
 		var r := Rect2(t + Vector2(-2, 64 + i * 42), Vector2(228, 38)); Kit.well(h, r); if i == lv and open: Kit.frame(h, r, AMB, 1.6)
 		if i < lv: Kit.tick(h, r.position + Vector2(17, 19), 7)
 		else: h.label(h, r.position + Vector2(17, 25), str(i + 1), 17, AMB if i == lv and open else Kit.DIM, 1, false, h.stencil)
-		var s: String = d.lv[i][1]; var two: bool = Kit.wide(h, s, 13, h.semi) > 188; h.para(r.position + Vector2(33, 16 if two else 24), s, 13, 192, BONE if i <= lv and open else Kit.DIM, HORIZONTAL_ALIGNMENT_LEFT, 2)
+		var s: String = d.lv[i][1]; var two: bool = Kit.wide(h, s, 13, h.semi) > 192; h.para(r.position + Vector2(33, 16 if two else 24), s, 13, 192, BONE if i <= lv and open else Kit.DIM, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	var y := 206.0
 	if not open: h.para(t + Vector2(0, y), "Opens after mission %s, %s." % [d.needs, Story.by_id(d.needs).name], 14, 224, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	elif k == "kitchen" and lv: var r := Rect2(t + Vector2(-2, 194), Vector2(228, 34)); var dn := Kit.act(h, r, "menu", "", toggle, "steel", 14, true, 0); plate_of(h, r.position + Vector2(0, dn), 170, true)

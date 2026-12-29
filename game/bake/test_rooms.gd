@@ -28,6 +28,7 @@ func _process(_d) -> bool:
 	rich(); for i in 5: Rooms.build(m, "shop")
 	t("three levels", Rooms.level("shop") == 3 and Save.d.bank.scrap == 99999 - 600 - 1400); var c2 := ConfigFile.new(); Save.write(c2); c2.save("user://r.cfg"); var c3 := ConfigFile.new(); c3.load("user://r.cfg"); DirAccess.remove_absolute("user://r.cfg"); Save.open(c3); t("saved", Rooms.level("shop") == 3)
 	Save.d.rooms = {"lv": {"shop": 9, "gone": 2}, "meal": ["mud"], "seen": []}; t("odd save", Rooms.level("shop") == 3 and Rooms.total() == 3 and Rooms.meal() == [])
+	for q in [[], 3, {"lv": 4, "meal": "x"}, {"lv": {"shop": "3", "bay": -2, "dorm": 99, 5: 5}, "meal": ["tea", 7, "tea", "stew", "soup"], "rested": ["ivory", "ash", []], "seen": ["shop_0", "shop_9", null], "more": 1}]: var z := Rooms.clean(q); t("clean %s" % [q], str(z) == str(Rooms.clean(z)) and z.get("lv", {}).values().all(func(e): return e is int and e > 0 and e < 4)); if q is Dictionary and q.has("more"): t("only known things %s" % z, z == {"lv": {"dorm": 3}, "meal": ["tea", "stew"], "rested": ["ash"], "seen": ["shop_0"]})
 	# workshop: cheaper, and never a way to make money
 	for lv in 4: for r in 5: for l in 5:
 		rooms({"shop": lv}); var it := {"set": "bulwark", "slot": "head", "rar": r, "lvl": l}; var full := 60 * (l + 1) * (r + 1); t("price %d %d %d" % [lv, r, l], absi(Save.price(it).scrap - roundi(full * (1 - 0.1 * lv))) <= 1)
