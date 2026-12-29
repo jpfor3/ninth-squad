@@ -17,7 +17,8 @@ static func read() -> Dictionary:
 	return book
 ## what a cat wears as a small plain dictionary {"head": "bulwark", "collar": "bell"}: this is all another phone needs to know
 static func of(h: String) -> Dictionary:
-	var l := {}; if want: for s in Save.SLOTS: l[s] = want[Save.HEROES.keys().find(h) % want.size()]
+	var l := {}; if want and h not in asked: asked.append(h)
+	if want: for s in Save.SLOTS: l[s] = want[asked.find(h) % want.size()]
 	if want or Watch.lent: return l      # the Night Order lends everyone the same armour
 	for s in Save.worn(h): l[s] = Save.worn(h)[s].set
 	if Save.d.collar.get(h, ""): l["collar"] = Save.d.collar[h]
@@ -31,6 +32,7 @@ static func seen(look: Dictionary) -> Dictionary:
 static func trying(h: String, it: Dictionary) -> Dictionary:
 	var l := of(h); if it: l[it.slot] = it.set
 	return l
+static var asked: Array = []
 static var want: Array = []      # test links: #wave-9-rook-bulwark, #station-3-4-storm-night: the cats look like these sets, one after the other
 static func mode() -> int: return clampi(Save.d.show, 0, 2)
 static func turn(g) -> void: Save.d.show = (mode() + 1) % 3; g.save(); again(g)
@@ -39,10 +41,10 @@ static var told := -9999
 static func button(h, r: Rect2, middle: Vector2) -> void:
 	var show := mode(); var c := r.get_center() + Vector2(0, Kit.act(h, r, "show", "", tap.bind(h.g), "steel", 14, true, 4))
 	for i in 2:
-		var on := show == 0 or show == 1 and i == 1; var col := Kit.BONE if on else Kit.DIM; var p := c + (Vector2(-8.5, 0) if i == 0 else Vector2(8.5, 0))
+		var on := show == 0 or show == 1 and i == 1; var col := Kit.BONE if on else Kit.DIM; var p := c + (Vector2(-9, 0) if i == 0 else Vector2(9, 0))
 		if i == 0: h.draw_colored_polygon(PackedVector2Array([p + Vector2(-6.5, 2.5), p + Vector2(-6.5, -8.5), p + Vector2(-2.5, -5), p + Vector2(2.5, -5), p + Vector2(6.5, -8.5), p + Vector2(6.5, 2.5)]), col); h.draw_rect(Rect2(p + Vector2(-8, 4), Vector2(16, 3)), col)
 		else: h.draw_colored_polygon(PackedVector2Array([p + Vector2(-6.5, -7), p + Vector2(-3, -7), p + Vector2(0, -3), p + Vector2(3, -7), p + Vector2(6.5, -7), p + Vector2(4.8, 0), p + Vector2(6, 7), p + Vector2(-6, 7), p + Vector2(-4.8, 0)]), col)
-		if not on: for q in [[Kit.INK, 4.5], [Kit.DOWN, 2.0]]: h.draw_line(p + Vector2(-7, -8), p + Vector2(7, 8), q[0], q[1], true)
+		if not on: for q in [[Kit.INK, 3.4], [Kit.DOWN, 1.5]]: h.draw_line(p + Vector2(-8, -9), p + Vector2(8, 9), q[0], q[1], true)
 	if Time.get_ticks_msec() - told < 1800: var t: String = "Equipment: " + MODES[show]; var w := Kit.wide(h, t, 14) + 16; h.draw_rect(Rect2(middle - Vector2(w / 2, 11), Vector2(w, 22)), Color(Kit.INK, 0.86)); h.label(h, middle + Vector2(0, 5), t, 14, Kit.BONE, 1)
 static func tap(g) -> void: told = Time.get_ticks_msec(); turn(g)
 static func again(g) -> void: for c in g.cats: dress(c)

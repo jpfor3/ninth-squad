@@ -31,6 +31,8 @@
 - `python3 bake/pack_guests.py` draws them into `art/pack_guests.png` (`SHEET=1` for a page to look at); the drawings are in `concept/art/guests.py`.
 - `bake/test_save.gd` checks saving, wearing armour and that every gun, trap and cat can be unlocked. Copy it next to `project.godot` and run it with `./gd.sh --headless --script`.
 
+- Worn equipment: `python3 bake/pack_wear.py` writes it, `bake/wear_sheet.gd` draws contact sheets into `bake/new/` (`./gd.sh --headless --script bake/wear_sheet.gd -- kind=fight`, or `art`, `walk`, `guns`; also `cats=rook,ash sets=storm z=0.33 collar=1 name=x`), `./bake/tests.sh wear` checks it. Test links dress the cats: `#wave-9-rook-bulwark-storm`, first set for the leader, second for the partner.
+
 | File | What it holds |
 |---|---|
 | `main.gd` | waves, cats, bots, basic rats, damage, traps, drops, maps |
@@ -41,6 +43,7 @@
 | `content/jobs.gd`, `content/jobpage.gd` | side jobs of the cats, and their page |
 | `content/signature.gd` | the seven guns only one cat can use |
 | `content/save.gd` | heroes, armour sets, levels, stash, the save file |
+| `content/wear.gd` | worn equipment on the cats, in the fight and in the big pictures, and the switch for it. The pieces come from `bake/pack_wear.py` (`art/wear.json.gz`): run it again after a change to a cat in `concept/art/chars.py` or to a gun in `bake/detail.py` or `bake/pack_jobs.py` |
 | `content/rooms.gd` | the station that can be built up: rooms, prices, bonuses, dishes, and the page |
 | `content/kit.gd` | drawing kit for all menus: background, plates, sunk sections, buttons, armour cells |
 | `content/menus.gd` | title, pause, workshop break and the end of an endless run |
