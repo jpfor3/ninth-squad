@@ -7,7 +7,7 @@ func t(what: String, yes: bool) -> void:
 func seat(slot: int, h: String, bot := false) -> Dictionary: return {"slot": slot, "hero": h, "card": Purse.tidy(Purse.card(h)), "bot": bot}
 ## a letter and then ticks with the same presses every time; gives back all marks
 func play(list: Array, s: int, ticks: int) -> Array:
-	Link.close(); Link.role = "host"; Team.g = m; Team.start(JSON.parse_string("null") if list.is_empty() else {"seats": list, "seed": s, "tick": 0, "want": {"from": 4}}); var r := RandomNumberGenerator.new(); r.seed = 5; var a := []
+	Link.close(); Link.role = "host"; Team.g = m; Team.args = {"test": "1"}; Team.start(JSON.parse_string("null") if list.is_empty() else {"seats": list, "seed": s, "tick": 0, "want": {"from": 4}}); Team.args = {}; var r := RandomNumberGenerator.new(); r.seed = 5; var a := []
 	for i in ticks:
 		var hs := []; var ks := []; for q in list: hs.append(Team.write_hand(Vector2.from_angle(r.randf() * TAU) * r.randf(), Vector2.from_angle(r.randf() * TAU), 100, r.randf() < 0.7, r.randf() < 0.8)); ks.append([[r.randi_range(0, Team.KEYS.size() - 1), r.randi_range(-300, 900), r.randi_range(-300, 600)]] if r.randf() < 0.1 else [])
 		Team.play(Team.unbundle(Team.bundle(i + 1, hs, ks, []))); if Team.stage != "fight": break

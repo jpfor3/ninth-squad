@@ -16,6 +16,7 @@ const MORE := [1.0, 1.0, 1.0, 1.35, 1.7]       # rats for so many cats
 const TOUGH := [1.0, 1.0, 1.0, 1.08, 1.15]     # and their health
 const HEAVY := [1.0, 1.0, 1.0, 1.4, 1.8]       # health of a boss
 const KEYS := ["dash", "trap", "throw", "ult", "spell", "reload", "buy", "pick", "take", "ready", "street"]
+const LINKS := ["trace", "drive", "players", "until", "god", "hero", "save", "seed", "wave", "boss", "event", "rat", "gun", "trap", "core", "spell"]      # what a test link may say. Such a page never saves and only meets others like it
 const HELLO := 1; const PICK := 2; const HAND := 3; const MARK := 4; const BYE := 5
 const FOLK := 20; const REFUSE := 21; const START := 22; const BUNDLE := 23; const WAIT := 24; const DUMP := 25
 static var stage := ""      # "" nobody, "lobby", "fight", "after": the result
@@ -244,7 +245,7 @@ static func start(v) -> void:
 	if not v is Dictionary or not v.get("seats") is Array or not v.get("seed") is int or not v.get("tick") is int: return
 	var list := Purse.seats(v.seats); if list.size() < 2: return
 	if not on: Purse.own = Save.d
-	seats = list; seed0 = v.seed; tick = v.tick; mine = 0; want = Purse.wishes(v.get("want"))
+	seats = list; seed0 = v.seed; tick = v.tick; mine = 0; want = Purse.wishes(v.get("want")) if args else {}
 	for i in seats.size(): if seats[i].slot == (0 if Link.role != "guest" else Link.slot): mine = i
 	on = true; stage = "fight"; closing = false; why = ""; hold = false; todo.clear(); out.clear(); clock = 0; silent = 0; deep = 1; filling = true; marks.clear(); texts.clear(); line = {}
 	seed(hash([seed0, "start"])); inside = true; begin(); inside = false; Purse.start(g); remember()
@@ -430,6 +431,6 @@ static func arg(a: String) -> void:
 static func booted(gg) -> void:
 	g = gg
 	if OS.has_feature("web"):      # #team-drive=bot&seed=3&until=4&trace: pages in real browsers, see bake/test_lines.mjs
-		var s := str(JavaScriptBridge.eval("location.hash", true)); if s.begins_with("#team-"): for a in s.substr(6).split("&"): arg("--" + a)
+		var s := str(JavaScriptBridge.eval("location.hash", true)); if s.begins_with("#team-"): for a in s.substr(6).left(300).split("&"): if a.get_slice("=", 0) in LINKS: arg("--" + a)
 		if args: TeamBot.setup(gg)
 	if args.has("host") or args.has("join") or args.has("balance"): TeamBot.setup(gg)

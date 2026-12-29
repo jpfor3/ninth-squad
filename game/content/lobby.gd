@@ -15,12 +15,12 @@ static var sorry := 0.0
 static func key() -> String:      # the same after the page was loaded again
 	if mykey: return mykey
 	mykey = Team.args.get("key", "%08x%08x" % [randi(), randi()])
-	if OS.has_feature("web"): var s = JavaScriptBridge.eval("(()=>{try{let k=localStorage.nsPlayer;if(!k){k='%s';localStorage.nsPlayer=k}return k}catch(e){return ''}})()" % mykey, true); if s is String and s != "": mykey = s
+	if OS.has_feature("web") and Team.args.is_empty(): var s = JavaScriptBridge.eval("(()=>{try{let k=localStorage.nsPlayer;if(!k){k='%s';localStorage.nsPlayer=k}return k}catch(e){return ''}})()" % mykey, true); if s is String and s != "": mykey = s
 	return mykey
 static func build() -> String:
 	if Team.args.has("build"): return Team.args.build
 	var s = JavaScriptBridge.eval("typeof BUILD==='string'?BUILD:''", true) if OS.has_feature("web") else ""
-	return s if s is String and s != "" else "dev"
+	return (s if s is String and s != "" else "dev") + (" test" if Team.args and OS.has_feature("web") else "")
 static func enter() -> void:
 	folk = []; keys = {}; said = ""; busy = false; asked = 9; bots = 0
 	if me == "": me = Save.pair(false)[0]
