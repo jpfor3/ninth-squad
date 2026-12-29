@@ -152,6 +152,7 @@ func _ready() -> void:
 		if h.size() > 2 and h[0] in ["mission", "station", "result"] and h[1].is_valid_int() and h[2].is_valid_int():      # #mission-2-3, #station-3-1 with everything before it finished, never saved
 			Save.mute = true; Story.pretend(clampi(int(h[1]), 1, Story.CH.size()) - 1, clampi(int(h[2]), 1, 6) - 1); sim_with = PackedStringArray(h.slice(3)); give()
 			if h[0] != "station": Station.ch = clampi(int(h[1]), 1, Story.CH.size()) - 1; Station.mi = clampi(int(h[2]), 1, 6) - 1; Story.begin(self, clampi(int(h[1]), 1, Story.CH.size()) - 1, clampi(int(h[2]), 1, 6) - 1)
+			if h[0] == "mission" and "last" in h: Story.part = Story.now.get("parts", 1) - 1; next_wave()      # #mission-3-5-last: the last wave
 			if h[0] == "station": state = "home"; for i in 4: if "rooms%d" % i in h: Rooms.pretend(i); Station.tab = "rooms"      # #station-4-1-rooms2
 			if h[0] == "station" and "full" in h:      # a field book with many pages
 				Save.d.rank = 6; Save.d.at = 6; var i := 0
