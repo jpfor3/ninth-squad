@@ -166,6 +166,7 @@ static func medic(g, r: Actor, tg: Actor, d: float, dir: Vector2) -> Vector2:
 		if q > 100 and d > 110: return (hurt.position - r.position).normalized()
 	return hold(g, r, tg, d, dir, 130, 180)
 static func thief(g, r: Actor, dt: float, tg: Actor, d: float, dir: Vector2) -> Vector2:
+	if r.state in ["tip", "hoard"] or r.st.get("ev", "") == "hoard": return Twist.tick(g, r, dt, tg, d, dir)
 	if r.state != "loot":
 		if d < 25 + r.radius and r.t <= 0:
 			var n := mini(int(g.pouch.scrap) / 4, 6); r.t = 1.0

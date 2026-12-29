@@ -86,7 +86,7 @@ static func wound(r: Actor, t: float, dps: float, by: Actor, trap: bool) -> void
 	var i := r.get_instance_id(); var o: Dictionary = dots.get(i, {})
 	dots[i] = {"r": r, "t": t, "d": maxf(dps, o.get("d", 0.0)), "by": by, "trap": trap, "n": o.get("n", 0.4)}
 # ---------------------------------------------------------------- traps
-static func power(g, t: Dictionary) -> float: return t.k * (1 + 0.25 * g.up.trap) * (1 + (0.05 * (own.size() + g.traps.size()) if "Minefield" in g.owned else 0.0))
+static func power(g, t: Dictionary) -> float: return t.k * Gear.springs(t) * (1 + 0.25 * g.up.trap) * (1 + (0.05 * (own.size() + g.traps.size()) if "Minefield" in g.owned else 0.0))
 static func hit(g, t: Dictionary, r: Actor, dmg: float) -> void:
 	if t.el: Elements.apply(g, r, t.el, t.by, 1.0)
 	if r.dead: return

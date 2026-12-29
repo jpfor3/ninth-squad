@@ -250,7 +250,7 @@ static func ahead(x: Dictionary, y: Dictionary) -> bool:
 static func better(it: Dictionary, hs: Array) -> bool:
 	return hs.any(func(k): var w: Dictionary = Save.worn(k).get(it.slot, {}); return w.is_empty() or Save.armour(it) > Save.armour(w))
 ## one bonus of a piece as [name, number, text]
-const WORD := {"speed": "Speed", "hp": "Health", "reload": "Reload speed", "dash": "Dash distance", "dmg": "Damage", "nopush": "Cannot be pushed", "build": "Element build-up", "ult": "Ultimate charge", "mag": "Magazine", "crit": "Critical chance", "critd": "Critical damage"}
+const WORD := {"speed": "Speed", "hp": "Health", "reload": "Reload speed", "dash": "Dash distance", "dmg": "Damage", "nopush": "Cannot be pushed", "build": "Element build-up", "ult": "Ultimate charge", "mag": "Magazine", "crit": "Critical chance", "critd": "Critical damage", "trap": "Trap damage"}
 static func value(it: Dictionary, k: String) -> float:
 	if it.is_empty(): return 0.0
 	var p: Array = Save.SETS[it.set][it.slot]; return 0.0 if p[2] != k else 1.0 if k == "nopush" else p[3] * (1 + 0.2 * it.rar)

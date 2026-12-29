@@ -22,6 +22,8 @@ var state := ""
 var elite := false
 var bad_step := false
 var was_hit := false
+var traits: Array = []     # of an elite, see content/twist.gd
+var plate := 0.0
 var target: Actor
 # cats only
 var gun := ""

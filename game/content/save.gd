@@ -22,7 +22,11 @@ const SETS := {
 	"night": {"name": "Nightstalker", "mat": "powder", "two": "Critical chance +12%", "four": "A critical kill makes you untouchable for a second",
 		"head": ["Night goggles", 13, "crit", 0.04, "Critical chance +4%"], "body": ["Shadow cloak", 24, "dmg", 0.05, "Damage +5%"], "paws": ["Steady gloves", 9, "critd", 0.25, "Critical damage +25%"], "feet": ["Silent soles", 10, "speed", 0.03, "Speed +3%"]},
 	"rift": {"name": "Riftwalker", "mat": "powder", "two": "Your dash swaps gun core and spell", "four": "After a swap, your next hit has full effect",
-		"head": ["Split visor", 14, "build", 0.2, "Elements build up 20% faster"], "body": ["Edge mantle", 27, "ult", 0.15, "Ultimate charges 15% faster"], "paws": ["Fault gloves", 11, "dmg", 0.05, "Damage +5%"], "feet": ["Offset boots", 12, "dash", 0.15, "Dash distance +15%"]}}
+		"head": ["Split visor", 14, "build", 0.2, "Elements build up 20% faster"], "body": ["Edge mantle", 27, "ult", 0.15, "Ultimate charges 15% faster"], "paws": ["Fault gloves", 11, "dmg", 0.05, "Damage +5%"], "feet": ["Offset boots", 12, "dash", 0.15, "Dash distance +15%"]},
+	"trapper": {"name": "Trapper", "mat": "leather", "two": "Traps come back 35% faster", "four": "Dash over your trap: it goes off, 50% stronger",
+		"head": ["Wire hood", 15, "hp", 15.0, "Health +15"], "body": ["Tool coat", 30, "trap", 0.12, "Trap damage +12%"], "paws": ["Spring gloves", 10, "trap", 0.08, "Trap damage +8%"], "feet": ["Soft treads", 13, "speed", 0.03, "Speed +3%"]},
+	"handler": {"name": "Handler", "mat": "leather", "two": "Partner: 15% more damage, back up faster", "four": "Your ultimate fills half of your partner's",
+		"head": ["Tag-reader hood", 15, "hp", 15.0, "Health +15"], "body": ["Keeper's coat", 29, "hp", 25.0, "Health +25"], "paws": ["Handler's gloves", 10, "reload", 0.12, "Reload 12% faster"], "feet": ["Quiet clogs", 13, "speed", 0.04, "Speed +4%"]}}
 const STASH := 40
 static var d := {}
 static var mute := false      # simulations never write
@@ -46,7 +50,7 @@ static func sets(h: String) -> Dictionary:
 	return n
 ## all bonuses of a hero as numbers; missing keys count as 0
 static func stats(h: String) -> Dictionary:
-	var s := {"armour": 0, "hp": 0.0, "dmg": 0.03 * (level(h) - 1), "crit": 0.08, "critd": 0.0, "speed": 0.0, "reload": 0.0, "dash": 0.0, "build": 0.0, "ult": 0.0, "mag": 0.0, "nopush": 0.0, "two": [], "four": [], "collar": d.collar.get(h, "")}
+	var s := {"armour": 0, "hp": 0.0, "dmg": 0.03 * (level(h) - 1), "crit": 0.08, "critd": 0.0, "speed": 0.0, "reload": 0.0, "dash": 0.0, "build": 0.0, "ult": 0.0, "mag": 0.0, "trap": 0.0, "nopush": 0.0, "two": [], "four": [], "collar": d.collar.get(h, "")}
 	if Watch.lent: s.armour = 110; s.hp = 30.0; s.dmg = 0.12; s.collar = ""; return s      # the Night Order is the same for everyone
 	s.hp += 4.0 * (level(h) - 1)
 	for k in worn(h):
@@ -74,8 +78,8 @@ static func bonus(it: Dictionary) -> String:
 	var rx := RegEx.create_from_string("\\d+"); var m := rx.search(p[4])
 	return rx.sub(p[4], str(roundi(int(m.get_string()) * (1 + 0.2 * it.rar)))) if m else p[4]
 static func name_of(it: Dictionary) -> String: return SETS[it.set][it.slot][0]
-## sets that can drop: Riftwalker needs a core and a spell. Half of all drops belong to a set your leader already wears.
-static func kinds() -> Array: return SETS.keys().filter(func(k): return k != "rift" or d.spells)
+## sets that can drop: Riftwalker needs a core and a spell, Trapper comes with chapter 2, Handler with chapter 3. Half of all drops belong to a set your leader already wears.
+static func kinds() -> Array: return SETS.keys().filter(func(k): return {"rift": d.spells, "trapper": Story.is_open(1, 0), "handler": Story.is_open(2, 0)}.get(k, true))
 static func pick_set() -> String:
 	var mine: Array = sets(pair(false)[0]).keys().filter(func(k): return k in kinds())
 	return mine.pick_random() if mine and randf() < 0.5 else kinds().pick_random()

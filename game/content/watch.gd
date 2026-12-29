@@ -84,11 +84,12 @@ static func fill(g) -> void:
 	if on(g, "officers"): for i in 3: q.insert(r.randi_range(0, q.size()), "elite")
 	if weekly(g, "elites"): var c := maxi(4, q.size() / 3); q.clear(); for i in c: q.append("elite")
 	if weekly(g, "borrowed") and n > 1: g.arm(g.me, mix(r, Arsenal.GUNS.keys().filter(func(k): return k != g.me.gun))[0])
-	g.total = q.size() + (1 if small else 0)
+	Twist.begin(g); g.total = q.size() + (1 if small else 0)
 	if small: g.put_boss(boss(g))
 ## one line when a wave starts
 static func line(g) -> String:
 	if Story.now or g.boss: return ""
+	if Twist.ev: return Twist.line(g)
 	if g.shape == "column": return "They all come from one side."
 	if g.shape == "quiet": return "Few rats, but the strong ones."
 	if g.mode == "week": return "%s: %s" % WEEKS[week_rule(g.run_key)]

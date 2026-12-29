@@ -30,6 +30,17 @@ static func bell(g) -> void:      # as many elites again, at least one
 	if not any(g, "bell") or g.queue.size() < 4: return
 	for i in maxi(1, g.queue.count("elite")): g.queue.insert(randi() % g.queue.size(), "elite"); g.total += 1
 static func pull(c: Actor) -> float: return 200.0 if has(c, "magnet") else 78.0
+# ---------------------------------------------------------------- Trapper and Handler
+static func springs(t: Dictionary) -> float: return 1 + t.by.st.get("trap", 0.0) if is_instance_valid(t.by) else 1.0
+## Trapper: dashing over your own trap sets it off, half as strong again
+static func trip(g, c: Actor) -> void:
+	for t in g.traps: if t.by == c and t.st == "armed" and t.fly <= 0 and not t.free and g.dist(t.p, c.position) < 22: t.k *= 1.5; g.spring(t, null); t.t = 0.1; g.say(t.p + Vector2(0, -30), "Tripped", Color("ffb35a"), 14)
+	for t in Arsenal.own: if t.by == c and t.kind == "cheese" and t.fly <= 0 and t.t > 0 and g.dist(t.p, c.position) < 24: t.k *= 1.5; t.t = 0.0; g.say(t.p + Vector2(0, -30), "Tripped", Color("ffb35a"), 14)
+## Handler: whoever fights beside this cat
+static func pal(g, c: Actor) -> bool: return g.cats.any(func(a): return a != c and not a.down and "handler" in a.st.get("two", []))
+static func hand(g, c: Actor) -> bool: return g.cats.any(func(a): return a != c and not a.down and "handler" in a.st.get("two", []) and g.dist(a.position, c.position) < 36)
+static func share(g, c: Actor) -> void:
+	if "handler" in c.st.get("four", []): for a in g.cats: if a != c: a.ult = minf(1.0, a.ult + 0.5); g.say(a.position + Vector2(0, -58), "Your turn", Color("ffcf7a"), 15)
 # ---------------------------------------------------------------- Riftwalker
 static func swap(g, c: Actor) -> void:
 	if c != g.me or not "rift" in c.st.get("two", []) or g.core == "" or g.spell == "" or g.core == g.spell: return

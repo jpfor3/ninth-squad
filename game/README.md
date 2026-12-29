@@ -10,10 +10,11 @@
 - `./bake/missions.sh` lets bots play all 24 missions, `./bake/missions.sh 5 2-4 3-1` plays two of them with seed 5.
 - `bake/test_menus.gd` walks through every menu and presses the buttons, run it like `test_save.gd`.
 - `bake/test_gear.gd` checks every collar, the harpoon, the turret, Riftwalker and what drops, run it like `test_save.gd`.
-- `bake/pack_gear.py` makes the icons of the harpoon and Riftwalker; the page it writes is rendered with `concept/shoot.mjs`.
+- `bake/pack_gear.py` makes the icons of the harpoon and the Riftwalker, Handler and Trapper sets; the page it writes is rendered with `concept/shoot.mjs`.
 - `WITH=harpoon,turret,twin ./bake/missions.sh` lets the bots play with chosen gear; test links take it too: `#mission-3-4-harpoon-turret`.
 - `bake/test_stall.gd` checks the stall's prices and stock, the full backpack and experience in the endless mode, run it like `test_save.gd`.
 - `bake/test_watch.gd` checks the endless mode: streets, rules, saved runs, Night Order and weekly rules, run it like `test_save.gd`.
+- `bake/test_twist.gd` checks elite traits, street events and the Trapper and Handler sets, run it like `test_save.gd`. Test links: `#wave-8-shells` (or `tip`, `pay`, `hoard`, `supply`, `elites`); bots take `--event=shells`, and `--event=none` switches both off to compare.
 - `./bake/watch.sh 8 "1 2 3"` lets bots play the endless mode up to wave 8 with three seeds; `ARGS="--mode=week --shift=7"` plays next week's rule, `--mode=day` the Night Order.
 - `bake/test_save.gd` checks saving, wearing armour and that every gun, trap and cat can be unlocked. Copy it next to `project.godot` and run it with `./gd.sh --headless --script`.
 
@@ -27,6 +28,7 @@
 | `content/kit.gd` | drawing kit for all menus: background, plates, sunk sections, buttons, armour cells |
 | `content/menus.gd` | title, pause, workshop break and the end of an endless run |
 | `content/gear.gd` | collars, harpoon, scrap turret, the element swap of the Riftwalker set |
+| `content/twist.gd` | traits of elite rats and the event of each street |
 | `content/watch.gd` | the endless mode: waves, streets, saved run, Night Order, weekly rules and prizes |
 | `content/stall.gd` | Tick's stall: stock, prices, buying, selling and swapping |
 | `content/station.gd` | story map, squad, stash, dialogue and mission results |

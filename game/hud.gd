@@ -299,6 +299,7 @@ func battle() -> void:
 		var a := clampf(g.intro_t * 2, 0, 1); var s: String = (Story.now.name if Story.now and Story.part < 2 else "Wave %d" % (Story.part if Story.now else g.wave)) if g.boss == null else g.boss.title; label(self, Vector2(x, 96 if Story.goal_mode() else 88), s, 32, Color(BONE, a), 1, true, stencil)
 		label(self, Vector2(x, 116 if Story.goal_mode() else 108), Story.now.goal if Story.now and not g.boss else Watch.line(g) if Watch.line(g) else {1: "Hold the street outside the fire station.", 2: "Troopers shoot. Watch for the red line.", 3: "Shields stop most bullets, but not mousetraps or rockets.", 4: "One more before the boss.", }.get(g.wave, g.boss.hint if g.boss else "They keep coming."), 16, Color(BONE, a), 1, true, semi)
 	elif ban: var a := clampf(ban.t, 0, 1); label(self, Vector2(x, 88), ban.a, 30, Color(Color("ff9a5a"), a), 1, true, stencil); label(self, Vector2(x, 108), ban.b, 15, Color(BONE, a), 1, true, semi)
+	elif Twist.ev and Twist.note(g): strip(Vector2(x, 72), Twist.note(g), tz(14), VIO)
 	if m.down:
 		draw_rect(Rect2(x - 150, 92, 300, 72), Color(INK, 0.78)); label(self, Vector2(x, 122), "You are down", 30, BONE, 1, false, stencil); label(self, Vector2(x, 141), ("%s is helping you" if m.revive > 0 else "%s is coming to get you") % o.kind.capitalize() if o and not o.down else "Nobody can help", 14, SOFT, 1, false, semi); bar(Vector2(x - 80, 149), 156, 7, m.revive, Color("a8ec84"))
 	elif o and o.down: strip(Vector2(x, 105), "%s is down. Stand close to help." % o.kind.capitalize(), 17, AMB)
@@ -361,7 +362,7 @@ func arrows() -> void:
 	# show where the next rats or a fallen friend are when off screen
 	var t := view(); var n := 0; var list: Array = []; var drawn: Array = []
 	if g.boss and not full().grow(-4).has_point(t * (g.boss.position + Vector2(0, -34))): boss_arrow(t * (g.boss.position + Vector2(0, -34)))
-	var aim := Story.aim_for(g) if Story.now else Vector2.INF
+	var aim := Story.aim_for(g) if Story.now else Twist.aim(g)
 	if aim != Vector2.INF and not g.me.down: goal_arrow(aim)
 	if g.cats.size() > 1 and g.cats[1].down: list.append([g.cats[1].position, AMB])
 	if g.rats.size() < 7: for r in g.rats: if not r is Boss: list.append([r.position, RED])
