@@ -13,6 +13,9 @@ def pose(n, f, *box): PH[0] = None; add(n, *box, draw(f))
 # ---------------------------------------------------------------- bosses: <kind>_1 stands, _w0.. walk, others are poses
 box = (134, 146, 64, 138, .86, 84, 150)
 poses("piper", lambda: draw(G.piper), *box); pose("piper_play", lambda: G.piper("play"), 166, 146, 96, 138, .86, 84, 150); pose("piper_lost", lambda: G.piper("lost"), 156, 116, 88, 108, .86, 84, 150)
+box = (126, 136, 66, 124, .74, 86, 150)
+poses("diver", lambda: draw(G.diver), *box); pose("diver_throw", lambda: G.diver("throw"), *box); pose("diver_open", lambda: G.diver("open"), 126, 112, 66, 100, .74, 86, 150)
+pose("diver_anchor", G.anchor, 56, 64, 28, 9, .74, 0, 0); pose("pump_1", G.pump, 78, 76, 39, 70, .62, 65, 150); pose("pump_0", lambda: G.pump(True), 78, 60, 39, 54, .62, 65, 150)
 # ---------------------------------------------------------------- rats
 import mobs2 as M2
 for k in ("drummer", "umbrella", "umbrella_shut", "glider"): setattr(M, k, getattr(G, k))

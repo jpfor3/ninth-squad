@@ -92,6 +92,15 @@ song.boss_piper = () => { const m = new Mix(144, 64), k = 57, c = ['i', 'i', 'VI
   const P = "5/.5 6/.5 5/.5 3/.5 1/1 3/.5 4/.5 | 5/1 8/.5 7/.5 5/2 | 4/.5 5/.5 4/.5 2/.5 7,/1 2/.5 4/.5 | 5/.5 4/.5 2/1 4/2 | 5/.5 6/.5 5/.5 3/.5 1/1 3/.5 5/.5 | 7/1 8/.5 7/.5 5/1 3/1 | 4/.5 3/.5 2/.5 4/.5 3/.5 2/.5 7,/1 | 1/3 -/1";
   line(m, 'base', P, k + 12, whistle, .3, .1, .45); line(m, 'base', "8/1.5 7/.5 6/1 8/1 | 7/1 5/1 3/2 | 6/1 8/.5 7/.5 6/1 4/1 | 5/3 3/.5 4/.5 | 6/.5 7/.5 8/.5 6/.5 3'/1 1'/1 | 2'/1 7/1 4'/1 2'/1 | #7/.5 1'/.5 2'/.5 #7/.5 5/1 4'/1 | 2'/2 #7/1 -/1", k + 12, whistle, .3, .1, .45, 32); line(m, 'base', "1/2 5,/2 | 1/2 3/2 | 7,/2 4/2 | 2/4 | 3/2 1/2 | 5/2 3/2 | 4/2 2/2 | 1/4", k, horns, .17, -.25, .4); line(m, 'base', "3'/2 1'/2 | 7/4 | 8/2 6/2 | 5/4 | 6/2 8/2 | 7/2 2'/2 | #7/2 2'/2 | #7/4", k, horns, .2, -.25, .45, 32); return m };
 
+/** The Harbour Master: a work song under water, the pump keeps the beat */
+song.boss_diver = () => { const m = new Mix(100, 64), k = 50, c = ['i', 'i', 'VI', 'V', 'i', 'III', 'iv', 'V', 'VI', 'VII', 'i', 'i', 'iv', 'VI', 'V', 'V'];
+  bars(c, (i, h) => { const b = i * 4, r = hz(deg(k - 12, h[0]) - (h[0] > 4 ? 12 : 0)); beat(m, 'base', i % 4 === 3 ? 'x..x..x.x..xx.x.' : 'x..x....x..x....', b, thud, .7, 0, .1); beat(m, 'base', '....x.......x...', b, () => taiko(1.3), .5, -.15, .25);
+    beat(m, 'base', 'x.......o.......', b, () => clank(.6), .2, .45, .35); beat(m, 'base', '....x.......x..-', b, () => rise(.34), .1, -.45, .2); beat(m, 'base', 'o.-.o.-.o.-.o.-.', b, () => shaker(), .16, .3);
+    for (const [t, l, f] of [[0, .7, 1], [.75, .6, 1], [2, .7, 1], [2.75, .4, 1], [3.25, .5, 1.5]]) m.put('base', b + t, bass(r, l, { cut: 300, env: 900 }), .52, 0, .04); chord(m, 'base', b, h, k + 12, (f, d) => pad(f, d, { cut: 700, env: 500, a: .3 }), 3.8, .12, .6, .7);
+    for (const t of [.5, 1.5, 2.5, 3.5]) h.forEach((d, j) => m.put('base', b + t, strs(hz(deg(k, d)), .25), .15, j * .35 - .35, .25)); if (i % 2 === 0) m.put('base', b, bell(hz(deg(k + 12, 1)), 2.6), .15, -.5, .8) });
+  const W = "1/1 1/.5 3/.5 5/1 5/1 | 6/1 5/1 3/2 | 4/1 4/.5 6/.5 8/1 6/1 | 5/3 -/1 | 8/1 7/.5 8/.5 5/1 3/1 | 7/1 5/1 3/2 | 4/1 6/1 5/1 4/1 | 5/2 #7,/2 | 8/1.5 6/.5 3'/1 1'/1 | 2'/1.5 7/.5 4'/2 | 3'/1 2'/.5 1'/.5 5/2 | 5/1 8/1 3'/2 | 4'/1 3'/.5 1'/.5 6/2 | 8/1 6/1 1'/2 | 7/1 5/1 2'/1 #7/1 | 5/3 -/1";
+  line(m, 'base', W, k, horns, .36, -.1, .4); line(m, 'base', W, k + 12, reed, .19, .15, .45); return m };
+
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(song);
 for (const n of names) { const t0 = Date.now(); reseed(n.length * 977 + n.charCodeAt(0)); const m = song[n](), o = m.render(.85), all = Object.values(o), mix = [0, 1].map(c => o.base[c].map((x, i) => x + (o.drive ? o.drive[c][i] : 0)));
   const g = .15 / Math.hypot(rms(mix[0]), rms(mix[1])) * Math.SQRT2, lim = b => b.map(x => { x *= g; const a = Math.abs(x); return a < .6 ? x : Math.sign(x) * (.6 + .35 * Math.tanh((a - .6) / .35)) });

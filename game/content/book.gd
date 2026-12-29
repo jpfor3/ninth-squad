@@ -30,7 +30,8 @@ const BOSSES := [
 	["brood", "Brood Mother", "brood_1", 3, "Burst her eggs right beside her.", "She sings to the eggs in the pauses. That is why there are pauses.", "She leaps twice in a row."],
 	["king", "The Rat King", "king_1", 3, "Dash through the rings and leave the light.", "Twelve years with one hand on the door. He asked us what the weather is like.", "The rings come in pairs."],
 	["conductor", "The Conductor", "conductor_1", 3, "Step off the beat. Hit him when he bows.", "He kept one train moving for twelve years, because nobody told him he could stop.", "A second express comes the other way."],
-	["piper", "The Piper", "piper_1", 3, "Hit him while he plays. The tune breaks and he is open.", "He taught music at the lower school. The night the Rift came he played, and everyone found the way out in the dark.", "The ring has no gap. Dash through it."]]
+	["piper", "The Piper", "piper_1", 3, "Hit him while he plays. The tune breaks and he is open.", "He taught music at the lower school. The night the Rift came he played, and everyone found the way out in the dark.", "The ring has no gap. Dash through it."],
+	["diver", "The Harbour Master", "diver_1", 3, "Break his air pump, then hit him while the helmet is open.", "Two families live behind the lower gate. He has kept it dry every night since the Rift, alone, by hand.", "The flood comes twice."]]
 const SIDES := {"rats": "Rats", "elites": "Elites", "bosses": "Bosses", "sets": "Armour", "ranks": "Ranks"}
 const PAY := {"rats": 150, "elites": 200, "bosses": 300, "sets": 250}
 static var side := "rats"
@@ -93,7 +94,7 @@ static func draw(h, o: Vector2, tall: float) -> void:
 	for s in SIDES:
 		var r := Rect2(a + Vector2(14 + n * 75.5, 12), Vector2(72, 34)); Kit.act(h, r, "side" + s, SIDES[s], set_side.bind(s), "on" if side == s else "steel", 14, true, 1); n += 1
 		if PAY.has(s) and due(s): Kit.dot(h, Vector2(r.end.x - 6, r.position.y + 6))
-	var cols := ceili(ps.size() / 2.0); var w := (372.0 - (cols - 1) * 6) / cols; var t := (tall - 58 - 38 - 6) / 2
+	var rows := 3 if ps.size() > 12 else 2; var cols := ceili(ps.size() / float(rows)); var w := (372.0 - (cols - 1) * 6) / cols; var t := (tall - 58 - 38 - (rows - 1) * 6) / rows
 	for i in ps.size():
 		var r := Rect2(a + Vector2(16 + (i % cols) * (w + 6), 56 + (i / cols) * (t + 6)), Vector2(w, t)); var known := have(side, i) > 0
 		if i == at: Kit.chosen(h, r)

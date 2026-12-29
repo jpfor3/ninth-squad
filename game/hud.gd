@@ -33,7 +33,7 @@ var least := 12            # smallest text in combat, larger on small phones
 var hint_box := Rect2()
 var ask := 0.0             # time left to confirm leaving
 const FACES := {"foreman": ["foreman_1", 0.0, 0.0, 0.6], "colossus": ["colossus_1", 0.0, 0.0, 0.7], "brood": ["brood_1", 0.0, 0.0, 0.6], "king": ["king_1", 0.2, 0.0, 0.6], "conductor": ["conductor_1", 0.18, 0.02, 0.56],
-	"piper": ["piper_1", 0.1, 0.0, 0.66]}      # sprite and the square around the face
+	"piper": ["piper_1", 0.1, 0.0, 0.66], "diver": ["diver_1", 0.2, 0.0, 0.56]}      # sprite and the square around the face
 const VIO := Color("d9a0ff")
 const PICS := {"Pounce": "gear_night_feet", "Red Mist": "k_collar_blood", "Cornered": "gun_smg", "Slam the Door": "gear_bulwark_paws", "Weak Knees": "k_trap_wire", "Empty Chamber": "gun_pistols", "Long Night Eyes": "gear_night_head", "Thick Fur": "gear_night_body", "Landing Feet": "gear_runner_feet", "Warm Blood": "k_mat_vial",
 	"Spare Springs": "k_trap_jump", "Minefield": "k_gadget_mine", "Bad Step": "trap_nails", "Exit Plan": "trap_snap", "Domino": "k_trap_plate", "Sharp Turn": "k_mat_rotor", "Finish It": "mat_claw", "Second Look": "mat_lens", "Lick Wounds": "gadget_medkit", "Scar Tissue": "k_mat_sinew", "Long Throw": "gear_runner_paws",

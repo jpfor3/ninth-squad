@@ -432,7 +432,7 @@ func near_rat(p: Vector2, r: float) -> Actor:
 	var b: Actor = null; var bd := r
 	for a in rats:
 		var d := dist(a.position, p) - (25.0 if a is Boss else 0.0)
-		if d < bd and a.position.x > 4 and a.position.x < MAP.x - 4: bd = d; b = a
+		if d < bd and not Bosses.shut(a) and a.position.x > 4 and a.position.x < MAP.x - 4: bd = d; b = a
 	return b
 func rats_in(p: Vector2, r: float) -> int:
 	var n := 0
@@ -613,7 +613,7 @@ func lock(c: Actor) -> Vector2:          # where auto aim points, or zero
 	var r: Actor = null; var seen: Array = []; var far := reach(c) + 20
 	for a in rats:
 		var d := dist(a.position, c.position)
-		if d < far and a.position.x > 4 and a.position.x < MAP.x - 4 and a.position.y > 4 and not Recruits.skip(c, a): seen.append([d + Signature.later(c, a), a])
+		if d < far and a.position.x > 4 and a.position.x < MAP.x - 4 and a.position.y > 4 and not Recruits.skip(c, a) and not Bosses.shut(a): seen.append([d + Signature.later(c, a), a])
 	seen.sort_custom(func(a, b): return a[0] < b[0])
 	for i in mini(5, seen.size()):
 		if clear_shot(c.position, seen[i][1].position): r = seen[i][1]; break
