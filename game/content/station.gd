@@ -46,14 +46,16 @@ static func draw(h) -> void:
 	Kit.band(h, o.y); var b := Rect2(o + Vector2(12, 6), Vector2(44, 34)); Kit.act(h, b, "back", "", func(): g.state = "title", "steel", 14, true, 6)
 	h.draw_polyline(PackedVector2Array([b.get_center() + Vector2(4, -9), b.get_center() + Vector2(-5, 0), b.get_center() + Vector2(4, 9)]), BONE, 3, true)
 	h.label(h, o + Vector2(68, 31), "Station Nine", 21, BONE, 0, false, h.stencil); var x := 212.0
-	for q in [["story", "Story"], ["squad", "Squad"]] + ([["stall", "Stall"]] if Stall.is_open() else []) + [["watch", "Watch"], ["book", "Book"]]:
-		var r := Rect2(o + Vector2(x, 6), Vector2(66, 34)); var on: bool = tab == q[0]; Kit.act(h, r, "tab" + q[0], q[1], set_tab.bind(q[0]), "on" if on else "steel", 16)
-		if on: h.draw_rect(Rect2(r.position + Vector2(12, 37.5), Vector2(42, 3)), AMB)
+	var st := 58.5 if Stall.is_open() else 70.0
+	for q in [["story", "Story"], ["squad", "Squad"], ["rooms", "Rooms"]] + ([["stall", "Stall"]] if Stall.is_open() else []) + [["watch", "Watch"], ["book", "Book"]]:
+		var r := Rect2(o + Vector2(x, 6), Vector2(st - 4, 34)); var on: bool = tab == q[0]; Kit.act(h, r, "tab" + q[0], q[1], set_tab.bind(q[0]), "on" if on else "steel", 16)
+		if on: h.draw_rect(Rect2(r.position + Vector2(10, 37.5), Vector2(st - 24, 3)), AMB)
 		if q[0] == "squad" and not on and (Save.d.stash.any(func(it): return it.get("new", false)) or Save.d.heroes.any(fresh_cat) or Save.d.heroes.any(Skill.due)): Kit.dot(h, Vector2(r.end.x - 8, r.position.y + 8))
 		if q[0] == "story" and not on and JobPage.any_fresh(): Kit.dot(h, Vector2(r.end.x - 8, r.position.y + 8))
 		if q[0] == "stall" and not on and Save.d.stock.get("new", true): Kit.dot(h, Vector2(r.end.x - 8, r.position.y + 8))
+		if q[0] == "rooms" and not on and Rooms.fresh(): Kit.dot(h, Vector2(r.end.x - 8, r.position.y + 8))
 		if q[0] == "book" and not on and Book.any_due(): Kit.dot(h, Vector2(r.end.x - 8, r.position.y + 8))
-		x += 70
+		x += st
 	Kit.purse(h, o + Vector2(566, 6), Save.d.bank); Kit.slide(h, "home" + tab)
 	match tab:
 		"story": story(h, o, tall)
@@ -61,6 +63,7 @@ static func draw(h) -> void:
 		"watch": Watch.draw(h, o, tall)
 		"stall": Stall.draw(h, o, tall)
 		"book": Book.draw(h, o, tall)
+		"rooms": Rooms.draw(h, o, tall)
 	if note: h.label(h, o + Vector2(422, tall + 62), note, 14, AMB, 1, true)
 	h.draw_set_transform(Vector2.ZERO)
 # ---------------------------------------------------------------- story map
@@ -120,6 +123,7 @@ static func chosen() -> Dictionary: return JobPage.mission() if JobPage.on else 
 static func talk(h) -> void:
 	var g = h.g; var m := chosen(); speech(h, m.talk, m.name, m.goal, advance.bind(h, m), "Fight" if line >= m.talk.size() - 1 else "Next"); var y: float = h.size.y / 2 + 100; var x: float = h.size.x / 2
 	Kit.act(h, Rect2(x - 330, y, 110, 44), "leave", "Back", func(): g.state = "home", "steel", 16)
+	if line >= m.talk.size() - 1: Rooms.table(h, Rect2(x - 210, y, 306, 44), Rect2(x - 330, y - 180, 660, 166))
 	if line < m.talk.size() - 1: Kit.act(h, Rect2(x - 210, y, 110, 44), "skip", "Skip", func(): line = m.talk.size() - 1, "steel", 16)
 static func speech(h, lines: Array, head: String, sub: String, go: Callable, word: String) -> void:
 	var f: Rect2 = h.full(); var k := maxf(f.size.x / 2600.0, f.size.y / 1400.0); var stage: int = Story.now.map if Story.now else chosen().get("map", Story.CH[ch].map); h.draw_texture_rect_region(street_of(stage), f, Rect2(300, 300, f.size.x / k, f.size.y / k), Color(0.8, 0.84, 0.86)); Kit.backdrop(h, 0.5); Kit.slide(h, "talk%d" % line); var x: float = h.size.x / 2; var y: float = h.size.y / 2
@@ -390,7 +394,7 @@ static func result(h, win: bool) -> void:
 	var g = h.g; Kit.backdrop(h, 0.72); var o := Kit.origin(h); var more := Kit.room(h); Kit.band(h, o.y); var tall := 252 + more; var a := o + Vector2(12, 58); var job := JobPage.of(Story.now.id); var on_way := JobPage.step(job) if win and Story.fresh.is_empty() else []
 	h.label(h, o + Vector2(16, 31), Story.now.name if win else Story.lost_text(g), 23, BONE, 0, false, h.stencil)
 	h.label(h, o + Vector2(828, 30), "Side job finished" if win and job and job[1] == 2 else ENDS.get(Story.now.id, "Chapter complete" if Story.now.kind == "boss" else "Mission complete") if win else Story.now.name, 15, RIFT if win else SOFT, 2); Kit.slide(h, "result")
-	Kit.plate(h, Rect2(a, Vector2(404, tall))); Kit.head(h, a + Vector2(18, 28), ("On the way" if on_way else "Opened") if win else "Keep trying")
+	Kit.plate(h, Rect2(a, Vector2(404, tall))); Kit.head(h, a + Vector2(18, 28), ("On the way" if on_way else "Opened") if win else "Keep trying", Rooms.rest_text())
 	if Story.fresh.is_empty() and not on_way: h.para(a + Vector2(18, 56), "Nothing new this time, but the armour and experience count." if win else Story.advice(g), 16, 366); for i in mini(2, g.cats.size()): Art.part(h, "art_" + g.cats[i].kind, a + Vector2(140 + i * 124, 144 + more / 2), 0.56, Color.WHITE if win else Color(0.75, 0.75, 0.75), true) if not win else Vector2.ZERO
 	var got := Story.fresh.map(Story.opens_text) if not on_way else [on_way]; var fn := got.size()
 	var news: Array = Jobs.LIST.keys().filter(JobPage.fresh) if win and job.is_empty() else []

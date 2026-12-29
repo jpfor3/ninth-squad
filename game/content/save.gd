@@ -33,7 +33,7 @@ static var d := {}
 static var mute := false      # simulations never write
 static func fresh() -> Dictionary:
 	return {"done": {}, "heroes": ["rook"], "guns": ["shotgun"], "traps": ["snap"], "els": [], "slots": [], "spells": false, "bag": 0, "hard": false, "xp": {}, "eq": {}, "gun": {}, "trap": "snap", "core": "", "spell": "",
-		"stash": [], "bank": {"scrap": 0, "leather": 0, "powder": 0, "plate": 0}, "pair": ["rook", "boulder"], "taught": [], "stock": {}, "collars": [], "collar": {}, "run": {}, "marks": {}, "rank": 1, "at": 1, "book": {}, "found": {}, "paid": [], "skill": {}, "own": []}
+		"stash": [], "bank": {"scrap": 0, "leather": 0, "powder": 0, "plate": 0}, "pair": ["rook", "boulder"], "taught": [], "stock": {}, "collars": [], "collar": {}, "run": {}, "marks": {}, "rank": 1, "at": 1, "book": {}, "found": {}, "paid": [], "skill": {}, "own": [], "rooms": {}}
 static func open(cf: ConfigFile) -> void:
 	d = fresh(); var s: Dictionary = cf.get_value("story", "data", {})
 	for k in s: if d.has(k) and typeof(s[k]) == typeof(d[k]): d[k] = s[k]
@@ -71,7 +71,7 @@ static func build(h: String) -> Actor:
 	c.st = s; c.gun = gun(h); c.mag = mag(c); c.ammo = c.mag; c.add_gun()
 	var n: String = Arsenal.GUNS[c.gun].get("art", "")
 	if n: Art.put(c.arm, n)
-	return c
+	Rooms.fit(c); return c
 static func mag(c: Actor) -> int: return int(ceil(Arsenal.GUNS[c.gun].mag * (1 + c.st.get("mag", 0.0))))
 ## the bonus of a piece in words, with its quality counted in
 static func bonus(it: Dictionary) -> String:
@@ -98,7 +98,7 @@ static func keep(it: Dictionary) -> bool:
 static func scraps(it: Dictionary) -> Dictionary: return {"scrap": 30 * (it.rar + 1) + spent(it).scrap / 2, SETS[it.set].mat: 4 + 2 * it.rar + spent(it).mat / 2}
 ## what the levels of a piece have cost, half of it comes back
 static func spent(it: Dictionary) -> Dictionary: return {"scrap": 30 * it.lvl * (it.lvl + 1) * (it.rar + 1), "mat": 3 * it.lvl * (it.lvl + 1)}
-static func price(it: Dictionary) -> Dictionary: return {"scrap": 60 * (it.lvl + 1) * (it.rar + 1), SETS[it.set].mat: 6 * (it.lvl + 1)}
+static func price(it: Dictionary) -> Dictionary: return Rooms.cheaper({"scrap": 60 * (it.lvl + 1) * (it.rar + 1), SETS[it.set].mat: 6 * (it.lvl + 1)})
 static func can_pay(c: Dictionary) -> bool: return c.keys().all(func(k): return d.bank[k] >= c[k])
 static func pay(c: Dictionary) -> void: for k in c: d.bank[k] -= c[k]
 static func gain(c: Dictionary) -> void: for k in c: if d.bank.has(k): d.bank[k] += int(c[k])

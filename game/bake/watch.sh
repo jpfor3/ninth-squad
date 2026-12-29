@@ -1,6 +1,6 @@
 #!/bin/bash
 # plays the first waves of the Long Watch with each cat leading: ./bake/watch.sh [until] ["seeds"]
-cd "$(dirname "$0")/.."; U=${1:-5}; S=${2:-1 2 3 4}; export U ARGS; # ARGS="--mode=week --shift=7"
+cd "$(dirname "$0")/.."; U=${1:-5}; S=${2:-1 2 3 4}; export U ARGS; # ARGS="--mode=week --shift=7", ARGS="--rooms=3" for a full station
  mkdir -p bake/new/w
 one(){ ./gd.sh --headless --fixed-fps 25 -- --sim --until=$U --hero=$1 --seed=$2 $ARGS > bake/new/w/$1_$2.log 2>&1 & p=$!; (sleep ${LIMIT:-60}; kill $p 2>/dev/null) & w=$!; wait $p; kill $w 2>/dev/null; }
 export -f one; for h in ${CATS:-rook boulder sonjimon ash sable flint vesper}; do for s in $S; do echo "$h $s"; done; done | xargs -P 8 -L1 bash -c 'one $0 $1' 2>/dev/null

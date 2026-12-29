@@ -70,6 +70,7 @@ var one_gate := -1
 var xp_more := 0           # waves that count twice
 var full := false          # all ten waves of the Night Order
 var prize := ""
+var asked := 0              # the wave after which the radio was asked for other streets
 var rank := 1              # Watch rank of this run
 var seen := {}             # rats beaten in this run by kind, for the field book
 var met := {}              # bosses met in this run
@@ -116,11 +117,13 @@ func _ready() -> void:
 		if a.begins_with("--mode="): mode = a.substr(7)
 		if a.begins_with("--shift="): Watch.shift = int(a.substr(8))
 		if a.begins_with("--rank="): sim_rank = int(a.substr(7))
+		if a.begins_with("--rooms="): Rooms.sim_level = int(a.substr(8))
+		if a.begins_with("--meal="): Rooms.sim_meal = a.substr(7).split(",")
 		if a.begins_with("--skills="): sim_skill = int(a.substr(9))
 		if a.begins_with("--event="): Twist.force = a.substr(8)
 		if a.begins_with("--hero="): hero = a.substr(7)
 		if a.begins_with("--seed="): seed(int(a.substr(7)))
-	for q in ["pack_arsenal", "pack_elements", "pack_story", "pack_detail", "pack_gear", "pack_crew"]: Art.load_pack(q)
+	for q in ["pack_arsenal", "pack_elements", "pack_story", "pack_detail", "pack_gear", "pack_crew", "pack_rooms"]: Art.load_pack(q)
 	ground = Sprite2D.new(); ground.centered = false; ground.scale = Vector2(0.5, 0.5); ground.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR; ground.region_enabled = true; ground.region_rect = Rect2(-500, -400, 4200, 2800); ground.position = Vector2(-250, -200); add_child(ground)
 	decal = Node2D.new(); add_child(decal); decal.draw.connect(draw_decals)
 	world = Node2D.new(); world.y_sort_enabled = true; add_child(world)
@@ -143,10 +146,11 @@ func _ready() -> void:
 		if h.size() > 2 and h[0] in ["mission", "station", "result"] and h[1].is_valid_int() and h[2].is_valid_int():      # #mission-2-3, #station-3-1 with everything before it finished, never saved
 			Save.mute = true; Story.pretend(clampi(int(h[1]), 1, Story.CH.size()) - 1, clampi(int(h[2]), 1, 6) - 1); sim_with = PackedStringArray(h.slice(3)); give()
 			if h[0] != "station": Station.ch = clampi(int(h[1]), 1, Story.CH.size()) - 1; Station.mi = clampi(int(h[2]), 1, 6) - 1; Story.begin(self, clampi(int(h[1]), 1, Story.CH.size()) - 1, clampi(int(h[2]), 1, 6) - 1)
-			if h[0] == "station": state = "home"
+			if h[0] == "station": state = "home"; for i in 4: if "rooms%d" % i in h: Rooms.pretend(i); Station.tab = "rooms"      # #station-4-1-rooms2
 			if h[0] == "station" and "full" in h:      # a field book with many pages
 				Save.d.rank = 6; Save.d.at = 6; var i := 0
 				for q in Book.RATS + Book.ELITES + Book.BOSSES: Save.d.book[q[0]] = [400, 40, 2, 9][i % 4]; i += 1
+				Rooms.pretend(-1)
 				for k in Save.HEROES: Save.d.xp[k] = 60 * 30; Save.d.skill[k] = [0, 1, -1]
 			if h[0] == "result": pouch = {"scrap": 240, "leather": 14, "powder": 9, "plate": 3}; find(Save.loot(8, 2), Vector2.ZERO); finish(true); state = "after" if Station.epilogue() else "won"
 		elif h.size() > 2 and h[0] in ["job", "result"] and Jobs.LIST.has(h[1]) and h[2].is_valid_int():      # #job-rook-1, #result-rook-3, never saved
@@ -209,7 +213,7 @@ func start_run(h: String) -> void:
 	best_was = best; cleared = 0; Station.xp.clear()
 	var story := not Story.now.is_empty(); bag = []; banked = false; did = {}; left = false; still_t = 0; naps.clear(); sim_t = 0
 	for s in Story.spots: if s.node: s.node.queue_free()
-	core = Save.d.core if story else ""; spell = Save.d.spell if story and Save.d.spells else ""; spell_cd = 0; crate = {}; trap_kind = Save.d.trap if story else "snap"; RatPack.reset(self); Arsenal.reset(self); Elements.reset(self); Feel.reset(); Watch.prepare(self); load_map(Story.now.map if story else street.map)
+	core = Save.d.core if story else ""; spell = Save.d.spell if story and Save.d.spells else ""; spell_cd = 0; crate = {}; trap_kind = Save.d.trap if story else "snap"; RatPack.reset(self); Arsenal.reset(self); Elements.reset(self); Feel.reset(); Watch.prepare(self); Rooms.begin(self); load_map(Story.now.map if story else street.map)
 	var team: Array = Save.pair(not story); if h not in team: team = [h, team[0]]
 	team.erase(h); team.push_front(h)
 	if story and Story.now.get("friend", "") in team: team.erase(Story.now.friend)
@@ -221,7 +225,7 @@ func start_run(h: String) -> void:
 	me = cats[0]; Watch.equip(self); cam.position = me.position; wave = maxi(0, sim_from - 1); if sim_from > 1: up = {"gun": sim_from / 2, "vest": sim_from / 2, "trap": sim_from / 3}; street.map = (wave / 5) % Maps.LIST.size(); street.boss = (wave / 5) % 3; load_map(street.map)
 	if story: wave = Story.now.level - 1; Story.setup(self)
 	next_wave()
-func max_traps(c: Actor = null) -> int: return maxi(1, Arsenal.TRAPS[trap_kind].charges + (1 if up.get("trap", 0) >= 3 else 0) - (1 if Gear.has(c, "twin") else 0) + Skill.traps(c))
+func max_traps(c: Actor = null) -> int: return maxi(1, Arsenal.TRAPS[trap_kind].charges + (1 if up.get("trap", 0) >= 3 else 0) - (1 if Gear.has(c, "twin") else 0) + Skill.traps(c) + Rooms.traps())
 func next_wave() -> void:
 	wave += 1
 	if Story.now: Story.part += 1
@@ -323,7 +327,7 @@ func story_crate() -> void:      # in the story the crate only holds what you ha
 func finish(win: bool) -> void:     # bring home what was found, once per run
 	if banked: return
 	banked = true; Book.close(self); pouch.scrap = int(pouch.scrap * Rank.pay(self))
-	if Story.now and win: Story.finish(self)
+	if Story.now and win: Story.finish(self); Rooms.supplies(self, win)
 	var k := 1.0 if win or Story.now.is_empty() else 0.5; var g := {}
 	for m in pouch: g[m] = pouch[m] * k
 	Save.gain(g)
@@ -334,7 +338,7 @@ func finish(win: bool) -> void:     # bring home what was found, once per run
 		var got := int(((cleared + xp_more) * 10 + (wave_done() / 5 - (wave_done() - cleared) / 5) * 30) * Rank.pay(self))
 		for i in cats.size(): var h: String = cats[i].kind; if h in Save.d.heroes: Station.xp[h] = int(got * (1.0 if i == 0 else 0.6)); Save.d.xp[h] = Save.d.xp.get(h, 0) + Station.xp[h]
 		if cleared >= 5: Stall.roll()
-	save()
+	Rooms.rest(self); save()
 func wave_done() -> int: return wave if state in ["won", "break"] else wave - 1
 func find(it: Dictionary, p: Vector2) -> void:
 	if it.is_empty(): return
@@ -685,12 +689,12 @@ func tick_cat(c: Actor, dt: float) -> void:
 		c.reload -= dt
 		if c.reload <= 0: c.ammo = c.mag
 	if c.traps < max_traps(c):
-		c.trap_t += dt * (2.0 if c.kind == "flint" else 1.0) * (1.35 if "trapper" in c.st.get("two", []) else 1.0) * (1.25 if Gear.has(c, "clock") else 1.0)
+		c.trap_t += dt * (2.0 if c.kind == "flint" else 1.0) * (1.35 if "trapper" in c.st.get("two", []) else 1.0) * (1.25 if Gear.has(c, "clock") else 1.0) * Rooms.pace()
 		if c.trap_t > 8: c.trap_t = 0; c.traps += 1
 	if c.down:
 		c.vel = Vector2.ZERO; var near := cats.any(func(a): return not a.down and dist(a.position, c.position) < 36)
-		c.revive = clampf(c.revive + dt * (0.9 if Gear.hand(self, c) or (near and cats.any(func(a): return not a.down and Skill.on(a, "hands"))) else 0.45 if near else -0.2), 0, 1)
-		if c.revive >= 1: c.down = false; c.hp = c.max_hp * 0.5; c.safe = 1.5; play("win", -6); say(c.position + Vector2(0, -56), "Back up", Color("a8ec84"), 17)
+		c.revive = clampf(c.revive + dt * (0.9 if Gear.hand(self, c) or (near and cats.any(func(a): return not a.down and Skill.on(a, "hands"))) else 0.45 if near else -0.2) * (Rooms.nurse() if near else 1.0), 0, 1)
+		if c.revive >= 1: Rooms.helped = true; c.down = false; c.hp = c.max_hp * 0.5; c.safe = 1.5; play("win", -6); say(c.position + Vector2(0, -56), "Back up", Color("a8ec84"), 17)
 		c.animate(dt); return
 	if "Warm Blood" in owned: c.hp = minf(c.max_hp, c.hp + dt * 1.2)
 	var want := Vector2.ZERO
@@ -840,7 +844,7 @@ func _process(dt: float) -> void:
 	dt = minf(dt, 0.05) * Feel.pace(dt)
 	if freeze > 0: freeze -= dt; return
 	if state == "play" and not paused: step(dt)
-	elif sim and Story.now and state in ["won", "over", "after"]: print("END %s %s t=%.0f bag=%d" % [Story.now.id, state, run_time, bag.size()]); get_tree().quit(); return
+	elif sim and Story.now and state in ["won", "over", "after"]: print("END %s %s t=%.0f bag=%d got=%d/%d/%d/%d" % ([Story.now.id, state, run_time, bag.size()] + pouch.values())); get_tree().quit(); return
 	elif sim and state in ["won", "break"]:
 		if state == "won": print("FOREMAN BEATEN at %.0fs, trap kills %d of %d" % [run_time, trap_kills, kills]); open_break()
 		if wave >= sim_end and Story.now.is_empty(): get_tree().quit(); return
