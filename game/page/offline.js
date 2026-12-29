@@ -4,7 +4,7 @@ const FILES=$FILES,BUILD='$BUILD';
 window.NSO=(()=>{
 const BIG=['index.wasm','index.pck','index.more.pck'],HOME=new URL('./',location.href).href,PAGE=HOME+'index.html',net=window.fetch.bind(window),jobs=[];
 const at=n=>HOME+n+'?v='+FILES[n][0];
-let room=Promise.resolve(null),able=false,used=false,bad=false,fresh=false,looked=0;
+let room=Promise.resolve(null),able=false,used=false,asked=false,bad=false,fresh=false,looked=0;
 const name='ninth-squad '+new URL(HOME).pathname;
 try{if(window.isSecureContext&&window.caches&&crypto.subtle&&/^http/.test(location.protocol)){able=true;room=caches.open(name).catch(()=>null)}}catch(e){}
 const hash=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].slice(0,8).map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -17,7 +17,7 @@ async function open(n){
  const c=await room;if(!c)return net(at(n));
  let hit=null;try{hit=await c.match(at(n))}catch(e){}
  if(hit){used=true;return hit}
- const r=await net(at(n));if(!r.ok||!r.body)return r;
+ asked=true;const r=await net(at(n));if(!r.ok||!r.body)return r;
  const all=new Uint8Array(FILES[n][1]),from=r.body.getReader();let size=0,held=null,over=false;
  return new Response(new ReadableStream({async pull(out){for(;;){
   const {done,value}=await from.read();
@@ -63,6 +63,6 @@ return{open,finish:()=>finish().then(ok=>{NSO.whole=ok},()=>{}),whole:false,isNe
   // ask the browser not to clear the saved game. Firefox would show a question, so there it is only used if already allowed
   (async()=>{try{const s=navigator.storage;if(!s||!s.persist||await s.persisted())return;if(/Firefox/.test(navigator.userAgent)&&(await navigator.permissions.query({name:'persistent-storage'})).state!=='granted')return;await s.persist()}catch(e){}})();
  },
- // the game did not start from stored files: if there is a network, the next try loads them again
- failed(){if(used)net('build.txt?t='+Date.now(),{cache:'no-store'}).then(r=>{if(r.ok)return caches.delete(name)}).catch(()=>{})}};
+ // the game did not start although all files came from the store: if there is a network, the next try loads them again
+ failed(){if(used&&!asked)net('build.txt?t='+Date.now(),{cache:'no-store'}).then(r=>{if(r.ok)return caches.delete(name)}).catch(()=>{})}};
 })();

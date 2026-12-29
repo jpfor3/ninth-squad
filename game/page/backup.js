@@ -35,7 +35,7 @@ function ask(){const b=[];if(navigator.clipboard&&navigator.clipboard.readText)b
  panel('Put progress back',b);field.placeholder='The code goes here. It starts with NS1.';field.addEventListener('paste',()=>setTimeout(check,50));if(!matchMedia('(pointer:coarse)').matches)field.focus()}
 // lids: [[name, x, y, w, h], ...] as shares of the page; what is not in the list goes
 function lay(list,text){code=text;const keep={};for(const [n,x,y,w,h] of list){keep[n]=1;let b=lids[n];
-  if(!b){b=lids[n]=tag('button','position:fixed;z-index:5;margin:0;padding:0;border:0;border-radius:5px;background:transparent;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:#ffffff30','',document.body);b.type='button';b.setAttribute('aria-label',n==='share'?'Share my progress':'Copy my progress');b.onclick=n==='share'?share:copy}
+  if(!b){b=lids[n]=tag('button','position:fixed;z-index:5;margin:0;padding:0;border:0;border-radius:5px;background:transparent;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:#ffffff30','',document.body);b.type='button';b.setAttribute('aria-label',n==='share'?'Share my progress':'Copy my progress');b.onclick=()=>{if(innerWidth>innerHeight)n==='share'?share():copy()}}
   Object.assign(b.style,{left:x*100+'%',top:y*100+'%',width:w*100+'%',height:h*100+'%'})}
  for(const n in lids)if(!keep[n]){lids[n].remove();delete lids[n]}}
 return{lay,show,ask,close,say:note,canShare:()=>!!navigator.share,next:()=>news.length?JSON.stringify(news.shift()):''}

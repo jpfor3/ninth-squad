@@ -293,7 +293,7 @@ static var share := false
 static var look_t := 0
 static var newer := false
 static func web() -> bool: return OS.has_feature("web")
-static func js(s: String) -> String: return str(JavaScriptBridge.eval(s, true)) if web() else ""
+static func js(s: String) -> String: return str(JavaScriptBridge.eval("String(%s)" % s, true)) if web() else ""
 static func enter(g) -> void:
 	on = true; found = {}; note = ""; text = make(g); share = js("nsBack.canShare()") == "true"
 	if back == null: var cf := at_disk(BEFORE); if good(cf): back = cf
@@ -311,7 +311,7 @@ static func got(g, s: String) -> void:
 	var q := open(s, g)
 	if q.has("why"): say(WHY[q.why], true); js("nsBack.say(%s, true)" % JSON.stringify(WHY[q.why]))
 	else: found = q; note = ""; js("nsBack.close()")
-static func use(g) -> void: put(g, found); found = {}; text = make(g); say("Done. What was here before is kept below, one tap brings it back.")
+static func use(g) -> void: put(g, found); found = {}; text = make(g); say("Done. What was here before is kept on the right, one tap brings it back.")
 static func revert(g) -> void: undo(g); text = make(g); say("Your earlier progress is back.")
 static func hear(g) -> void:      # what happened in the HTML parts
 	if not web(): return
@@ -331,10 +331,11 @@ static func lids(h, list: Array) -> void:
 static func date(t: int) -> String:
 	if t <= 0: return ""
 	var q := Time.get_datetime_dict_from_unix_time(t + int(Time.get_time_zone_from_system().bias) * 60); return "%d %s %d" % [q.day, ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][q.month - 1], q.year]
+static func wave_of(n: int) -> String: return "none yet" if n < 1 else "1 wave" if n == 1 else "%d waves" % n
 static func among(d: Dictionary, a: Array) -> int: return a.filter(func(k): return d.done.has(k)).size()
 static func rows(d: Dictionary, best: int) -> Array:
 	return [["Missions", "%d of %d" % [among(d, missions()), missions().size()]], ["Side jobs", "%d of %d" % [among(d, side_jobs()), side_jobs().size()]], ["Cats", "%d of %d" % [d.heroes.size(), Save.HEROES.size()]],
-		["Best watch", "%d waves" % best if best else "none yet"], ["Saved run", "after wave %d" % d.run.wave if d.run else "none"]]
+		["Best watch", wave_of(best)], ["Saved run", "after wave %d" % d.run.wave if d.run else "none"]]
 static func table(h, p: Vector2, w: float, list: Array, other: Array = []) -> void:
 	for i in list.size():
 		var y := p.y + i * 25; h.label(h, Vector2(p.x, y), list[i][0], 15, Kit.SOFT, 0, false, h.semi); h.label(h, Vector2(p.x + w, y), list[i][1], 16, Kit.AMB if other and other[i][1] != list[i][1] else Kit.BONE, 2)
@@ -356,7 +357,7 @@ static func draw(h) -> void:
 		if not back: h.para(r + Vector2(20, 146), "Sound, music and shake are not part of a code. What a code replaces is kept, so you can bring it back.", 14, 368, Kit.SOFT, HORIZONTAL_ALIGNMENT_LEFT, 4)
 		else:
 			var q := r + Vector2(0, 136); var d: Dictionary = back.get_value("story", "data", {}); Kit.plate(h, Rect2(q, Vector2(408, tall - 136))); Kit.head(h, q + Vector2(18, 30), "Replaced progress", "saved " + date(back.get_value("run", "when", 0)) if back.get_value("run", "when", 0) else "")
-			h.para(q + Vector2(20, 54), "%d missions, %d cats, best watch %d waves. Bringing it back swaps it with what you have now." % [d.get("done", {}).size(), d.get("heroes", []).size(), back.get_value("run", "best", 0)], 14, 368, Kit.SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2); Kit.act(h, Rect2(q + Vector2(20, tall - 136 - 62), Vector2(368, 44)), "undo", "Bring it back", revert.bind(g), "steel", 17)
+			h.para(q + Vector2(20, 54), "%d missions, %d of %d cats, best watch: %s. Bringing it back swaps it with what you have now." % [among(d, missions()) if d.get("done") is Dictionary else 0, d.get("heroes", ["rook"]).size(), Save.HEROES.size(), wave_of(back.get_value("run", "best", 0))], 14, 368, Kit.SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2); Kit.act(h, Rect2(q + Vector2(20, tall - 136 - 62), Vector2(368, 44)), "undo", "Bring it back", revert.bind(g), "steel", 17)
 	if note: h.label(h, Vector2(o.x + 422, foot), note, 15, Kit.DOWN if warn else Kit.RIFT, 1, true)
 	h.draw_set_transform(Vector2.ZERO)
 static func compare(h, l: Vector2, r: Vector2, more: float) -> void:
