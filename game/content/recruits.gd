@@ -1,5 +1,5 @@
 class_name Recruits
-## Five rats that join the endless mode later. Pictures: <kind>_* in art/pack_guests. RatPack calls step, clear and the drawing.
+## Five rats that join the endless mode later, and the story from chapter three on (content/nights.gd). Pictures: <kind>_* in art/pack_guests. RatPack calls step, clear and the drawing.
 ## digger: goes under and comes up behind you. umbrella: sends shots back. drummer: his beat makes the others sprint, one hit silences him.
 ## netter: a net holds you, a dash frees you. glider: flies over walls and traps, his load falls where he is shot down.
 const KINDS := {
@@ -136,7 +136,7 @@ static func tick(g, r: Actor, dt: float, tg: Actor, d: float, dir: Vector2) -> V
 			if r.t <= 0 and d < 250 and RatPack.inside(g, r) and RatPack.sight(g, r.position, tg.position) >= 1.0:
 				var to: Vector2 = tg.position + tg.vel * 0.35; r.t = randf_range(3.6, 4.6); g.play("launch", -8); nets.append({"from": r.position, "p": to if not g.in_wall(to) else tg.position, "t": CAST}); return Vector2.ZERO
 			return RatPack.hold(g, r, tg, d, dir, 110, 200) if r.t > 0.8 else g.steer(r, tg.position)
-		"glider": return glider(g, r, dt, tg, d, dir)
+		"glider": var to := Nights.steal(g, r); return glider(g, r, dt, tg, d, dir) if to == Vector2.INF else to
 	return Vector2.ZERO
 static func digger(g, r: Actor, dt: float, tg: Actor, d: float, dir: Vector2) -> Vector2:
 	match r.state:

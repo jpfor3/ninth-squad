@@ -55,6 +55,7 @@ static func catch_up(best: int) -> void:
 	for it in Save.d.stash: found(it)
 	for h in Save.d.eq: for s in Save.d.eq[h]: found(Save.d.eq[h][s])
 	for c in 5: if Story.is_done(c, 5): var k: String = ["foreman", "brood", "colossus", "king", "conductor"][c]; Save.d.book[k] = maxi(1, Save.d.book.get(k, 0))
+	for q in [["6-4", "piper"], ["6-6", "lamps"]]: if Save.d.done.has(q[0]): Save.d.book[q[1]] = maxi(1, Save.d.book.get(q[1], 0))
 	if best >= Rank.WAVE: Save.d.rank = maxi(2, Save.d.rank)
 # ---------------------------------------------------------------- pages
 static func pages(s: String) -> Array: return {"rats": RATS, "elites": ELITES, "bosses": BOSSES}.get(s, Save.SETS.keys().map(func(k): return [k, Save.SETS[k].name, "", 4]) if s == "sets" else Rank.LIST.map(func(q): return ["", q[0], "", 1]))

@@ -58,7 +58,7 @@ static func build(g) -> void:
 	for p in KEGS[g.here]: kegs.append({"p": p, "hp": 45.0, "lit": 0.0, "max": FUSE, "gone": 0.0, "by": null, "node": add(g, Art.sprite("keg_0"), p)})
 	for q in LEVERS[g.here]: levers.append({"k": q[0], "p": q[1], "cd": 0.0, "hold": 0.0, "hurt": 0.0, "left": true, "i": levers.size(), "pic": "", "node": add(g, Art.sprite("lever_%s_0" % pic(q[0])), q[1])})
 	if g.here == 1: for p in [Vector2(676, 552), Vector2(918, 648)]: lights.append(add(g, Art.sprite("cross_0"), p))
-	if g.here == 2: for q in POOLS: pools.append({"p": q[0], "r": q[1], "pic": "a" if q[1] > 80 else "b", "cd": 0.0, "zap": 0.0, "want": "", "by": null, "ice": 0.0, "cold": 0.0, "slid": {}, "warn": 0.0, "foe": null})
+	if g.here == 2: for q in POOLS: pools.append({"p": q[0], "r": q[1] * Nights.deep(), "pic": "a" if q[1] > 80 else "b", "cd": 0.0, "zap": 0.0, "want": "", "by": null, "ice": 0.0, "cold": 0.0, "slid": {}, "warn": 0.0, "foe": null})
 	if g.here == 3:
 		for q in GATES:
 			var n := Node2D.new(); var w: float = q[2] - q[1]; var many := roundi(w / 44.0)
@@ -329,7 +329,7 @@ static func draw_ground(g, c: CanvasItem) -> void:
 			var to: Vector2 = l.p.move_toward(q.p, l.p.distance_to(q.p) - q.r * 0.7); var line := PackedVector2Array(); for i in 9: line.append(l.p.lerp(to, i / 8.0) + Vector2(sin(i * 1.9 + q.p.x) * 4, sin(i * PI / 8) * 12))
 			c.draw_polyline(line, Color("0d1719"), 5, true); c.draw_polyline(line, VOLT if glow > 0 else Color("4a3f36"), 2.4, true)
 	for q in pools:
-		Art.blit(c, ("ice_" if q.ice > 0 else "puddle_") + q.pic, q.p, 1.0, Color(1, 1, 1, 0.92 if q.ice > 1.2 or int(q.ice * 8) % 2 == 0 else 0.6))
+		Art.blit(c, ("ice_" if q.ice > 0 else "puddle_") + q.pic, q.p, Nights.deep(), Color(1, 1, 1, 0.92 if q.ice > 1.2 or int(q.ice * 8) % 2 == 0 else 0.6))
 		if q.ice <= 0: for i in 2: var u := fmod(t * 0.22 + i * 0.5 + q.p.x * 0.01, 1.0); g.oval(c, q.p, q.r * (0.2 + 0.6 * u), Color(0.82, 0.96, 0.93, 0.3 * sin(u * PI)), 1.2)
 	for q in gates: var n := roundi((q.b - q.a) / 44.0); for i in n: Art.blit(c, "slot", Vector2(q.a + i * (q.b - q.a) / n, q.y - 4), 1.045)
 	for q in grates: Art.blit(c, "grate", q.p)

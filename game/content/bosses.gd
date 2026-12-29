@@ -1,7 +1,7 @@
 class_name Bosses
 ## All bosses by number (g.street.boss) and kind, and which of the later ones wait in the streets of the Long Watch.
 const KINDS := ["foreman", "colossus", "brood", "king", "conductor", "piper", "diver", "lamps"]
-const LATER := [5, 6, 7]         # only in the endless mode
+const LATER := [5, 6, 7]         # the streets of the endless mode get them later; in the story they belong to missions 6-4, 3-5 and 6-6
 const WEEK := [0, 1, 2, 5, 6, 7]      # the order of "Bosses only"
 static var want := ""      # test links and bots: this boss in every street, #wave-20-piper or --boss=piper
 static func shut(a: Actor) -> bool: return (a as Boss).shut if a is Boss else a.kind == "lamps_b" and a.thick
