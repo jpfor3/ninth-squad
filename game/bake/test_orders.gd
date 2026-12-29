@@ -55,7 +55,9 @@ func attack() -> void:
 func habits() -> void:
 	var c := go("ash"); t("balanced is the plain bot", not Orders.special(m, c) and Orders.crowd(m, c) == 4 and Orders.may(m, c) and Orders.traps(m, c) == 1.0); var gap := {}
 	for i in 3: c = go("ash"); Orders.pick(m, "ash", 0, i); c.position = Vector2(760, 520); rat("shield", Vector2(690, 520)); run(3); gap[i] = m.dist(c.position, Vector2(690, 520))
-	t("careful keeps away, bold does not: %s" % gap, gap[0] > gap[1] and gap[1] >= gap[2]); Orders.pick(m, "ash", 0, 0); c = go("ash"); run(0.1); RatPack.acid.append({"p": c.position, "r": 36.0, "t": 5.0, "bite": 0.0}); run(1); t("careful leaves acid", m.dist(c.position, RatPack.acid[0].p) > 36); RatPack.clear(); Orders.pick(m, "ash", 0, 1); t("the leader has no habits", not Orders.special(m, m.me))
+	t("careful keeps away, bold does not: %s" % gap, gap[0] > gap[1] and gap[1] >= gap[2]); Orders.pick(m, "ash", 0, 0); c = go("ash"); run(0.1); RatPack.acid.append({"p": c.position, "r": 36.0, "t": 5.0, "bite": 0.0}); run(1); t("careful leaves acid", m.dist(c.position, RatPack.acid[0].p) > 36); RatPack.clear(); Orders.pick(m, "ash", 0, 1); c = go("ash"); run(0.1); RatPack.acid.append({"p": c.position, "r": 36.0, "t": 5.0, "bite": 0.0}); run(1); t("balanced too", m.dist(c.position, RatPack.acid[0].p) > 36); RatPack.acid[0].p = m.me.position; run(1); t("a player has to do that alone", Orders.sidestep(m, m.me) == Vector2.ZERO); RatPack.clear()
+	var s := rat("sniper", Vector2(1000, 520)); s.state = "lock"; s.t = 9; s.revive = 400; s.aim = (c.position + Vector2(0, -15) - RatPack.eye(s)).normalized(); t("an aimed rifle", Orders.shots(m, c.position) != Vector2.ZERO and Orders.shots(m, c.position + Vector2(0, 60)) == Vector2.ZERO)
+	t("the leader has no habits", not Orders.special(m, m.me))
 func ults() -> void:
 	var c := go("ash"); for i in 12: rat("shield", Vector2(800 + i * 8, 470)); Orders.pick(m, "ash", 1, 1); c.ult = 1; run(1); t("waits for the call", c.ult >= 1); key(KEY_V); t("called", c.ult < 1 and c.over > 0); c.ult = 0.5; key(KEY_V); t("not before it is full", c.ult == 0.5)
 	Orders.pick(m, "ash", 1, 0); c.ult = 1; run(1); t("by itself", c.ult < 1)
@@ -65,7 +67,7 @@ func lasting() -> void:
 	Save.d.erase("habit"); cf = ConfigFile.new(); Save.write(cf); Save.open(cf); t("an old save knows no habits", Orders.of("boulder") == [1, 0]); Watch.weekly(m, "one"); m.cats[1].queue_free(); m.cats.resize(1); key(KEY_C); t("nobody to order", Orders.now == "follow" and Orders.ready(m) == null)
 func words() -> void:
 	for k in Save.HEROES: for o in Orders.LIST: t("three lines %s %s" % [k, o], Orders.LINES[k][o].size() == 3); for s in Orders.LINES[k][o]: t("short: " + s, s.length() < 28 and "!" not in s and s[-1] in ".?")
-	var c := go(); key(KEY_C); key(KEY_C); run(0.6); t("answers the last tap", Orders.line.get("s", "") in Orders.LINES.boulder.attack); var s: String = Orders.line.s; key(KEY_C); run(0.7); t("not at once again", Orders.line.s == s or Orders.line.is_empty()); run(8); for i in 3: key(KEY_C)
+	var c := go(); key(KEY_C); key(KEY_C); run(0.6); t("answers the last tap", Orders.line.get("s", "") in Orders.LINES.boulder.attack); var s: String = Orders.line.s; key(KEY_C); run(0.7); t("not at once again", Orders.line.is_empty()); run(8); for i in 3: key(KEY_C)
 	Orders.set_order(m, "attack"); run(0.7); t("another line next time", Orders.line.s != s); c.down = true; run(0.1); t("the fallen are silent", Orders.line.is_empty())
 	m.sim = true; go(); Orders.set_order(m, "hold"); run(1); t("bots do not talk", Orders.line.is_empty()); m.sim = false
 func page() -> void: m.state = "home"; Station.set_tab("squad"); Station.set_who("boulder"); Station.toggle("habit")
