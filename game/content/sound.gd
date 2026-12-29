@@ -38,6 +38,7 @@ static func step(g, dt: float) -> void:
 	if g.sim: return
 	ended = ended + dt if g.state in ["won", "over", "after"] else 0.0
 	var n := want(g) if g.music_on else ""
+	if n and not ResourceLoader.exists("res://sfx/music/%s.wav" % n): n = "street"      # still on its way
 	if n != now: put(g, n)
 	drums = move_toward(drums, crowd(g), dt * (0.8 if crowd(g) > drums else 0.4))
 	for d in decks.duplicate():

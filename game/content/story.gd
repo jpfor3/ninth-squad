@@ -103,6 +103,7 @@ static func freight(k: String) -> Sprite2D: var s := Art.sprite(k); s.scale = Ve
 ## the rats of this part
 static func fill(g) -> void:
 	var n: int = g.wave; g.queue.clear()
+	if now.kind == "drill": g.total = 0; return
 	if now.kind == "hold": mix(g, 8 + n * 2 if g.cats.size() < 2 else mini(12 + n * 4, 64))
 	elif now.kind == "boss": mix(g, 8 + n)
 	else: mix(g, 6 if g.cats.size() < 2 else mini(10 + n, 18) if now.kind == "hunt" else 10 + n)
@@ -175,6 +176,7 @@ static func path(g, key: String, to: Vector2) -> PackedInt32Array:
 	return lanes[key][0]
 ## where the leader should go now, INF if anywhere is fine
 static func aim_for(g) -> Vector2:
+	if Drill.on(): return Drill.spot
 	if not goal_mode() or done < 0: return Vector2.INF
 	match now.kind:
 		"points", "carry":
@@ -211,6 +213,7 @@ static func note(g) -> String:
 		"hunt": return "Bring him down" if mark else "He is close"
 	return ""
 static func draw_ground(g, c: CanvasItem) -> void:
+	if Drill.on(): Drill.draw_ground(g, c); return
 	if not goal_mode() or done < 0: return
 	var rift := Color("7ff5e6"); var amb := GOAL; var pu: float = 0.5 + 0.5 * sin(g.run_time * 4)
 	if now.kind == "points":

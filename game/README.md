@@ -39,6 +39,8 @@
 | `content/twist.gd` | traits of elite rats and the event of each street |
 | `content/watch.gd` | the endless mode: waves, streets, saved run, Night Order, weekly rules and prizes |
 | `content/skill.gd` | personal upgrades: two to choose from at levels 3, 6 and 9 for every cat |
+| `content/drill.gd` | the practice round before the first mission |
+| `content/more.gd` | web only: picks up the second file with most of the music, see `shell.html` and the preset "More" |
 | `content/rank.gd` | the ten ranks of the endless mode |
 | `content/book.gd` | the field book: pages, counts and rewards |
 | `content/stall.gd` | Tick's stall: stock, prices, buying, selling and swapping |

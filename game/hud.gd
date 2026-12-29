@@ -83,10 +83,10 @@ func _input(e: InputEvent) -> void:
 		auto = false
 		if e.button_index == MOUSE_BUTTON_LEFT:
 			if e.pressed:
-				if not tap(get_transform().affine_inverse() * e.position): mouse_fire = playing()
+				if not tap(get_transform().affine_inverse() * e.position): mouse_fire = playing() and not Drill.hides("gun")
 			else: mouse_fire = false; pressed = ""
 		elif e.button_index == MOUSE_BUTTON_RIGHT:
-			if e.pressed: rmb = playing()
+			if e.pressed: rmb = playing() and not Drill.hides("trap")
 			elif rmb:
 				rmb = false
 				if playing(): g.set_trap(g.me, world_mouse(), true)
@@ -94,7 +94,8 @@ func _input(e: InputEvent) -> void:
 		var k: int = e.physical_keycode
 		if k in [KEY_ESCAPE, KEY_P] and g.state == "play": g.paused = not g.paused
 		elif playing():
-			if k == KEY_SPACE: g.dash(g.me, move_vec())
+			if Drill.hides({KEY_SPACE: "dash", KEY_E: "trap", KEY_Q: "ult", KEY_F: "spell"}.get(k, "move")): pass
+			elif k == KEY_SPACE: g.dash(g.me, move_vec())
 			elif k == KEY_E: g.set_trap(g.me, g.me.position, false)
 			elif k == KEY_Q: g.ultimate(g.me)
 			elif k == KEY_F: g.cast(g.me)
@@ -106,6 +107,7 @@ func down(i: int, p: Vector2) -> void:
 	if tap(p) or not playing(): return
 	var d := dials()
 	for k in ["spell", "trap", "dash", "ult", "gun"]:
+		if Drill.hides(k): continue
 		if p.distance_to(d[k][0]) < d[k][1] + (8 if k != "gun" else 14):
 			if k == "dash": g.dash(g.me, move_vec())
 			elif k == "ult": g.ultimate(g.me)
@@ -183,6 +185,7 @@ func ring(p: Vector2, r: float, n: int, k: float, col: Color) -> void:
 		var gap := minf(0.09, sp / n * 0.25) if n > 1 else 0.0; var a := a0 + sp * i / n + gap / 2; var b := a0 + sp * (i + 1) / n - gap / 2; var q := clampf(k - i, 0, 1)
 		if q > 0: draw_arc(p, r, a, lerpf(a, b, q), 24, Color(col, col.a * (1.0 if q >= 1 else 0.45)), 4.4, true)
 func dial(key: String, icon: String, iz: float, n: int, k: float, col: Color, cnt := "") -> void:
+	if Drill.hides(key): return
 	var d: Array = dials()[key]; var p: Vector2 = d[0]; var r: float = d[1]; var held := not finger(key).is_empty(); var s := 0.95 if held else 1.0; var see := 1.0 - 0.6 * float(fades.get(key, 0.0)); var tint := Color(1, 1, 1, see)
 	if lesson() == key: draw_arc(p, r + 9 + 3 * sin(Time.get_ticks_msec() / 130.0), 0, TAU, 40, VIO, 3.5, true)
 	Art.part(self, "dial_%d" % r, p + Vector2(0, 2), s, tint, true); ring(p + Vector2(0, -1), r - 3.4, n, k, Color(col, see))
@@ -238,6 +241,7 @@ func sure() -> void:
 	if Story.now: leave()
 	else: g.left = true; g.lose()
 func leave() -> void:
+	if Drill.on(): Drill.close(g); return
 	g.paused = false; g.finish(false); var t := "story" if Story.now else "watch"; Station.enter(g); Station.tab = t
 func battle() -> void:
 	var w := size.x; var m: Actor = g.me; if m == null: return
@@ -261,6 +265,10 @@ func battle() -> void:
 		bar(Vector2(x - 89, 44.5), 172, 3, b.hp / b.max_hp, Color("8a3a30")); strip(Vector2(x, 68), "Break the plates: %d left" % b.left(), tz(14), VIO)
 	elif b: label(self, Vector2(x, 27), b.title, 19, BONE, 1, false, stencil); bar(Vector2(x - 90, 34), 172, 9, b.hp / b.max_hp, RED, 4)
 	elif boss_name: label(self, Vector2(x, 34), Story.now.name, 20, BONE, 1, false, stencil)
+	elif Drill.on():
+		label(self, Vector2(x, 27), Story.now.name, 17, BONE, 1, false, stencil); for i in 6: bar(Vector2(x - 90 + i * 30.2, 36), 25, 7, 1.0 if i < Drill.at else 0.0, RIFT)
+		if Drill.text(): strip(Vector2(x, 68), Drill.text(), tz(15), VIO)
+		Kit.act(self, Rect2(16, 66, 118, 34), "skip", "Skip practice", Drill.close.bind(g), "steel", 14, true, 6)
 	elif Story.goal_mode():
 		var tag: String = {"escort": "Cart", "hunt": "Target", "guard": Story.now.get("what", "").capitalize()}.get(Story.now.kind, ""); var tw := maxi(46, int(Kit.wide(self, tag, 13, semi)) + 8) if tag else 0
 		label(self, Vector2(x, 27), Story.now.name, 17, BONE, 1, false, stencil); var kind: String = Story.now.kind
@@ -294,7 +302,7 @@ func battle() -> void:
 	dial("trap", Arsenal.TRAPS[g.trap_kind].icon, 40, g.max_traps(m), m.traps + (m.trap_t / 8 if m.traps < g.max_traps(m) else 0.0), RIFT, "%d / %d" % [m.traps, g.max_traps(m)])
 	dial("dash", "dash", 54, 1, clampf(1 - m.dash_cd / 1.7, 0, 1), BONE); dial("ult", "collar_ninth", 28, 9, m.ult * 9, AMB)
 	if g.spell: dial("spell", "el_" + g.spell, 32, 1, clampf(1 - g.spell_cd / 8.0, 0, 1), EL[g.spell], "%d s" % ceil(g.spell_cd) if g.spell_cd > 0 else "")
-	if m.ult >= 1: label(self, dials().ult[0] + Vector2(32, 4), "Ready", 13, AMB, 0, true)
+	if m.ult >= 1 and not Drill.hides("ult"): label(self, dials().ult[0] + Vector2(32, 4), "Ready", 13, AMB, 0, true)
 	if g.paused: return
 	if g.intro_t > 0:
 		var a := clampf(g.intro_t * 2, 0, 1); var s: String = (Story.now.name if Story.now and Story.part < 2 else "Wave %d" % (Story.part if Story.now else g.wave)) if g.boss == null else g.boss.title; label(self, Vector2(x, 96 if Story.goal_mode() else 88), s, 32, Color(BONE, a), 1, true, stencil)
@@ -309,12 +317,14 @@ func battle() -> void:
 # ---------------------------------------------------------------- lessons, one at a time, each until it has been done once
 func lesson() -> String:
 	if g.state != "play" or g.me == null or g.sim or g.me.down: return ""
+	if Drill.on(): return Drill.key()
 	for k in ["move", "gun", "dash", "trap"]: if k not in Save.d.taught: return k
 	if g.me.ult >= 1 and "ult" not in Save.d.taught: return "ult"
 	if g.spell and g.spell_cd <= 0 and "spell" not in Save.d.taught: return "spell"
 	return ""
 func wait_for_lesson() -> bool: return Story.now and Story.now.id == "1-1" and Story.part == 1 and g.run_time < 14 and lesson() in ["move", "gun"]
 func learn() -> void:
+	if Drill.on(): return
 	var k := lesson()
 	if k == "": return
 	var ok: bool = {"move": g.did.get("move", 0.0) > 0.7, "gun": g.did.get("fire", 0.0) > 0.7, "dash": g.did.has("dash"), "trap": g.did.has("trap"), "ult": g.did.has("ult"), "spell": g.did.has("spell")}[k]
@@ -322,7 +332,7 @@ func learn() -> void:
 func teach() -> void:
 	hint_box = Rect2()
 	var k := lesson()
-	if k == "" or (k not in ["move", "gun"] and g.rats_in(g.me.position, 70) >= 2): return      # no reading while rats bite
+	if k == "" or (k not in ["move", "gun"] and g.rats_in(g.me.position, 70) >= 2 and not Drill.on()): return      # no reading while rats bite
 	var t: Array = {"move": ["Move with your left thumb", "Move with W, A, S and D"], "gun": ["Hold to fire. It aims by itself, drag to aim yourself.", "Hold the mouse button to fire"], "dash": ["Dash: nothing can hurt you while you dash", "Space: dash, nothing can hurt you meanwhile"], "trap": ["Tap to set a mousetrap, drag to throw it", "E sets a mousetrap, right button throws it"], "ult": ["Your ultimate is ready. Tap it.", "Your ultimate is ready. Press Q."], "spell": ["Tap to cast your spell", "F casts your spell"]}[k]
 	var s: String = t[0 if touch else 1]; var w := bold.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 28; var at := Vector2(24, size.y - 172)
 	if k != "move": var d: Array = dials()[k]; at = Vector2(d[0].x + d[1] + 14, d[0].y - 17) if k == "ult" else Vector2(d[0].x - d[1] - 16 - w, d[0].y - 17)

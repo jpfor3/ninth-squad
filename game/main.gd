@@ -836,7 +836,7 @@ func tick_bullets(dt: float) -> void:
 			if b.k == "rocket" and core: for a in rats: if dist(a.position, b.p) < 60: Elements.apply(self, a, core, b.by, 1.0)
 # ---------------------------------------------------------------- frame
 func _process(dt: float) -> void:
-	Sound.step(self, dt)
+	Sound.step(self, dt); More.step(dt)
 	dt = minf(dt, 0.05)
 	if freeze > 0: freeze -= dt; return
 	if state == "play" and not paused: step(dt)
@@ -878,7 +878,7 @@ func step(dt: float) -> void:
 		if state != "play": return
 	for d in decoys.duplicate():
 		d.t -= dt; d.animate(dt); if d.t <= 0 or d.hp <= 0: puff(d.position, 8); decoys.erase(d); d.queue_free(); if is_instance_valid(d.loaded): boom(d.position, 120, 160 * power(d.loaded), d.loaded)
-	Story.step(self, dt)
+	Story.step(self, dt); Drill.step(self, dt)
 	if state != "play": return
 	RatPack.step(self, dt); Arsenal.step(self, dt); Gear.step(self, dt); Twist.step(self, dt); Elements.step(self, dt); spread(); tick_bullets(dt); tick_traps(dt); tick_drops(dt)
 	if state != "play": return
@@ -890,7 +890,7 @@ func step(dt: float) -> void:
 	parts = parts.filter(func(p): return p.t < p.l)
 	for w in words: w.t += dt; w.p.y -= 26 * dt
 	words = words.filter(func(w): return w.t < 0.8)
-	if rats.is_empty() and queue.is_empty() and not (Story.goal_mode() and Story.done >= 0) and Twist.births.is_empty() and not Twist.waits():
+	if rats.is_empty() and queue.is_empty() and not Drill.on() and not (Story.goal_mode() and Story.done >= 0) and Twist.births.is_empty() and not Twist.waits():
 		clear_t += dt
 		if clear_t > 1.3: end_wave()
 	if sim and run_time > (600 if Story.now else 1500): print("TIMEOUT wave ", wave, " rats ", rats.map(func(r): return [r.kind, r.position])); get_tree().quit()
