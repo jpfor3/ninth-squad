@@ -16,6 +16,8 @@ poses("piper", lambda: draw(G.piper), *box); pose("piper_play", lambda: G.piper(
 box = (126, 136, 66, 124, .74, 86, 150)
 poses("diver", lambda: draw(G.diver), *box); pose("diver_throw", lambda: G.diver("throw"), *box); pose("diver_open", lambda: G.diver("open"), 126, 112, 66, 100, .74, 86, 150)
 pose("diver_anchor", G.anchor, 56, 64, 28, 9, .74, 0, 0); pose("pump_1", G.pump, 78, 76, 39, 70, .62, 65, 150); pose("pump_0", lambda: G.pump(True), 78, 60, 39, 54, .62, 65, 150)
+for i, n in enumerate(("lamps", "lamps_b")):
+    poses(n, lambda: draw(G.lampfig, i), 108, 142, 62, 132, .74, 84, 150); pose(n + "_run", lambda: G.lampfig(i, "run"), 160, 124, 106, 114, .74, 84, 150); pose(n + "_dark", lambda: G.lampfig(i, "dark"), 156, 112, 98, 100, .74, 84, 150)
 # ---------------------------------------------------------------- rats
 import mobs2 as M2
 for k in ("drummer", "umbrella", "umbrella_shut", "glider"): setattr(M, k, getattr(G, k))

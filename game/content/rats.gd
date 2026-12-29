@@ -203,7 +203,7 @@ static func sniper(g, r: Actor, tg: Actor, d: float, dir: Vector2) -> Vector2:
 		r.state = "laser"; r.t = 1.1; r.revive = 0; r.aim = (tg.position + Vector2(0, -15) - eye(r)).normalized(); return Vector2.ZERO
 	return hold(g, r, tg, d, dir, 170, 280) if sight(g, r.position, tg.position) >= 1.0 else g.steer(r, tg.position)
 static func on_hurt(g, r: Actor, dmg: float, src: Actor, dir: Vector2, trap: bool) -> float:
-	dmg = Recruits.on_hurt(g, r, dmg, dir, trap)
+	dmg = Recruits.on_hurt(g, r, dmg, dir, trap) * (g.boss.guard(r) if g.boss else 1.0)
 	if r.kind == "brute" and trap and not r.thick and r.stun > 0.3 and r.state != "dazed":
 		r.thick = true; r.stun = 0.12; g.say(r.position + Vector2(0, -62), "Tears free", Color("ff9c86"), 15); g.play("clang", -4)
 	var s = guard.get(r)

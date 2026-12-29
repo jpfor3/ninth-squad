@@ -31,7 +31,8 @@ const BOSSES := [
 	["king", "The Rat King", "king_1", 3, "Dash through the rings and leave the light.", "Twelve years with one hand on the door. He asked us what the weather is like.", "The rings come in pairs."],
 	["conductor", "The Conductor", "conductor_1", 3, "Step off the beat. Hit him when he bows.", "He kept one train moving for twelve years, because nobody told him he could stop.", "A second express comes the other way."],
 	["piper", "The Piper", "piper_1", 3, "Hit him while he plays. The tune breaks and he is open.", "He taught music at the lower school. The night the Rift came he played, and everyone found the way out in the dark.", "The ring has no gap. Dash through it."],
-	["diver", "The Harbour Master", "diver_1", 3, "Break his air pump, then hit him while the helmet is open.", "Two families live behind the lower gate. He has kept it dry every night since the Rift, alone, by hand.", "The flood comes twice."]]
+	["diver", "The Harbour Master", "diver_1", 3, "Break his air pump, then hit him while the helmet is open.", "Two families live behind the lower gate. He has kept it dry every night since the Rift, alone, by hand.", "The flood comes twice."],
+	["lamps", "The Lamplighters", "lamps_1", 3, "Hurt the one without the flame. Stand in its way to put it out.", "Brother and sister. Every evening they lit 212 lamps down there, so that everyone found their own door.", "They turn around and run again."]]
 const SIDES := {"rats": "Rats", "elites": "Elites", "bosses": "Bosses", "sets": "Armour", "ranks": "Ranks"}
 const PAY := {"rats": 150, "elites": 200, "bosses": 300, "sets": 250}
 static var side := "rats"

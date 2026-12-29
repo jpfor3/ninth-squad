@@ -21,7 +21,7 @@ func _process(_d) -> bool:
 	if n == 1: m = load("res://main.tscn").instantiate(); root.add_child(m)
 	if n < 4: return false
 	m.set_process(false); Save.mute = true; Twist.force = "none"; Story.pretend(3, 5)
-	lists(); streets(); piper(); recruits(); diver()
+	lists(); streets(); piper(); recruits(); diver(); lamps()
 	print("bosses: %d fine, %d failed" % [ok, bad]); quit(); return true
 func lists() -> void:
 	t("names", Watch.NAMES.size() == Bosses.KINDS.size())
@@ -112,3 +112,22 @@ func diver() -> void:
 	b.position = Vector2(960, 520); me.position = Vector2(900, 520); b.phase_t = 0; run(0.1); t("steam when close", b.state == "wind_steam" and Feel.danger(m, me.position)); lose(); run(1.0); t("hot", lose() > 5)
 	# the cart follows, and everything ends with him
 	b.at = b.position + Vector2(200, 0); b.phase_t = 99; me.position = b.position + Vector2(-300, 0); run(2.0); t("pulls the cart along", b.at.distance_to(b.position) < 190); b.shut = false; b.state = "open"; m.hurt_rat(b, 1e9, me); t("over", m.boss == null and m.rats.is_empty())
+
+func lamps() -> void:
+	var b: Lamps = boss(7); var me: Actor = m.me; run(0.1); t("two of them", b.there() and m.rats.has(b.sis) and b.lit == 0 and b.shut); b.phase_t = 99; b.position = Vector2(930, 520); b.sis.position = Vector2(670, 520); var s: Actor = b.sis
+	var h := b.hp; m.hurt_rat(b, 100, me); t("too bright", h - b.hp <= 12.5); h = b.hp; m.hurt_rat(s, 100, me); run(0.04); t("she takes it for both", h - b.hp >= 99 and s.hp == Lamps.DEPOT); t("aim at her", m.lock(me).x < me.position.x)
+	b.lit = 1; run(0.04); h = b.hp; m.hurt_rat(s, 100, me); run(0.04); t("now she is bright", h - b.hp <= 12.5 and m.lock(me).x > me.position.x)
+	# the flame
+	b.pattern = 0; b.phase_t = 0; me.position = Vector2(800, 700); m.cats[1].position = Vector2(200, 800); b.position = Vector2(930, 520); s.position = Vector2(670, 520); b.pattern = 0; run(0.04); t("throws the flame", b.state == "wind_toss" and not Feel.danger(m, Vector2(800, 520))); run(2.0); t("he has it", b.lit == 0 and b.state == "walk")
+	b.position = Vector2(930, 520); s.position = Vector2(670, 520); b.pattern = 0; b.phase_t = 0; run(0.04); me.position = Vector2(800, 520); lose(); run(1.6); t("caught", b.state == "dark" and b.lit == -1 and lose() == 0); h = b.hp; m.hurt_rat(b, 100, me); m.hurt_rat(s, 100, me); run(0.04); t("both open", h - b.hp >= 315); b.phase_t = 0; run(0.1); t("a new flame", b.lit >= 0 and b.state == "walk")
+	# wire
+	b.position = Vector2(930, 520); s.position = Vector2(670, 520); me.position = Vector2(800, 520); b.pattern = 1; b.phase_t = 0; run(0.04); t("wire", b.state == "wind_wire" and Feel.danger(m, me.position)); lose(); run(1.2); t("burns", b.state == "wire" and lose() > 5); var a := b.position; run(0.5); t("turns", b.position.distance_to(a) > 15); run(3.0)
+	# oil
+	b.position = Vector2(930, 520); s.position = Vector2(670, 520); me.position = Vector2(800, 520); b.pattern = 3; b.phase_t = 0; run(0.04); t("oil", b.jars.size() >= 3 and Feel.danger(m, me.position)); lose(); run(1.1); t("lands", lose() > 5 and not b.fires.is_empty()); run(1.0); t("burns on", lose() > 3); run(4.0); t("burns out", b.fires.is_empty())
+	# the run
+	b = boss(7, true); me = m.me; run(0.1); s = b.sis; b.position = Vector2(930, 520); s.position = Vector2(670, 520); b.pattern = 5; b.phase_t = 0; run(0.04); t("two lanes", b.state == "wind_cross" and b.lanes.size() == 2); me.position = b.lanes[0].a + b.lanes[0].d * 100; t("known", Feel.danger(m, me.position)); lose(); run(1.5); t("run over", lose() > 5); for i in 80: if b.state == "cross": run(0.02)
+	t("and back when wise", b.state == "wind_cross"); run(3.0); t("then rest", b.state != "cross" and b.lanes.is_empty())
+	# the light
+	b.fires.clear(); b.jars.clear(); b.lit = 0; b.state = "walk"; b.position = Vector2(930, 520); s.position = Vector2(670, 520); b.pattern = 7; b.phase_t = 0; run(0.04); t("light", b.state == "wind_flash"); me.position = b.position + Vector2(-110, 0); t("known too", Feel.danger(m, me.position)); lose(); run(1.2); t("blinds", lose() > 5)
+	b.state = "walk"; b.pattern = 7; b.phase_t = 0; run(0.04); me.position = b.position + Vector2(-40, 0); t("safe close to him", b.state == "wind_flash" and not Feel.danger(m, me.position)); lose(); run(1.2); t("sees nothing", lose() == 0)
+	b.lit = 0; run(0.04); m.hurt_rat(s, 1e8, me); run(0.04); t("over together", m.boss == null and m.rats.is_empty())

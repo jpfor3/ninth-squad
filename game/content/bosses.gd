@@ -1,11 +1,11 @@
 class_name Bosses
 ## All bosses by number (g.street.boss) and kind, and which of the later ones wait in the streets of the Long Watch.
-const KINDS := ["foreman", "colossus", "brood", "king", "conductor", "piper", "diver"]
-const LATER := [5, 6]         # only in the endless mode
-const WEEK := [0, 1, 2, 5, 6]      # the order of "Bosses only"
+const KINDS := ["foreman", "colossus", "brood", "king", "conductor", "piper", "diver", "lamps"]
+const LATER := [5, 6, 7]         # only in the endless mode
+const WEEK := [0, 1, 2, 5, 6, 7]      # the order of "Bosses only"
 static var want := ""      # test links and bots: this boss in every street, #wave-20-piper or --boss=piper
-static func shut(a: Actor) -> bool: return a is Boss and (a as Boss).shut
-static func create(i: int) -> Boss: return [Boss, Colossus, Brood, King, Conductor, Piper, Diver][i].new()
+static func shut(a: Actor) -> bool: return (a as Boss).shut if a is Boss else a.kind == "lamps_b" and a.thick
+static func create(i: int) -> Boss: return [Boss, Colossus, Brood, King, Conductor, Piper, Diver, Lamps][i].new()
 static func asked(g) -> void: if want in KINDS and not g.street.is_empty(): g.street.boss = KINDS.find(want)
 static func weekly(g, w: int) -> int: return WEEK[(w - 1) % WEEK.size()] if g.edition > 0 else (w - 1) % 3
 ## the boss behind the second street, i = bosses beaten; b = who would wait there. Runs from before (edition 0) keep theirs.

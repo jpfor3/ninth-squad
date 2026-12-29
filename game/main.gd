@@ -759,7 +759,7 @@ func tick_rat(r: Actor, dt: float) -> void:
 		r.burn -= dt; var b := int(r.burn * 3)
 		if b != int((r.burn + dt) * 3): hurt_rat(r, 6 * (1 + 0.2 * up.gun), r.burn_by)
 		if r.dead: return
-	if boss and boss.lead(self, r, dt): r.animate(dt); return
+	if boss and boss.lead(self, r, dt): r.animate(dt); boss.moved(r); return
 	var tg := near_cat(r.position); var want := Vector2.ZERO
 	if tg and r.stun <= 0:
 		var d := dist(tg.position, r.position); var dir := (tg.position - r.position).normalized()

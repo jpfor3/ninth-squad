@@ -101,6 +101,16 @@ song.boss_diver = () => { const m = new Mix(100, 64), k = 50, c = ['i', 'i', 'VI
   const W = "1/1 1/.5 3/.5 5/1 5/1 | 6/1 5/1 3/2 | 4/1 4/.5 6/.5 8/1 6/1 | 5/3 -/1 | 8/1 7/.5 8/.5 5/1 3/1 | 7/1 5/1 3/2 | 4/1 6/1 5/1 4/1 | 5/2 #7,/2 | 8/1.5 6/.5 3'/1 1'/1 | 2'/1.5 7/.5 4'/2 | 3'/1 2'/.5 1'/.5 5/2 | 5/1 8/1 3'/2 | 4'/1 3'/.5 1'/.5 6/2 | 8/1 6/1 1'/2 | 7/1 5/1 2'/1 #7/1 | 5/3 -/1";
   line(m, 'base', W, k, horns, .36, -.1, .4); line(m, 'base', W, k + 12, reed, .19, .15, .45); return m };
 
+/** The Lamplighters: a quick waltz for two, one voice answers the other. Six beats a bar */
+song.boss_lamps = () => { const m = new Mix(168, 96), k = 52, c = ['i', 'VI', 'iv', 'V', 'i', 'III', 'VII', 'V', 'VI', 'III', 'iv', 'i', 'VI', 'VII', 'V', 'V'];
+  bars(c, (i, h) => { const b = i * 6; beat(m, 'base', i % 4 === 3 ? 'x..x..x.x.xx' : 'x.....x..o..', b, thud, .72, 0, .08, .5); beat(m, 'base', i % 2 ? '..x.x...x.xx' : '..x.x...x.x.', b, snare, .3, .1, .14, .5); beat(m, 'base', 'x-o-o-x-o-o-', b, () => hat(), .15, .35, .08, .5);
+    for (const [t, d, l] of [[0, 0, .9], [2.5, 0, .4], [3, 2, .9], [5, 1, .6]]) m.put('base', b + t, bass(hz(deg(k - 12, h[d]) - (h[0] > 5 ? 12 : 0)), l * .36 + .1, { cut: 340 }), .5, 0, .04);
+    for (const t of [1, 2, 4, 5]) h.forEach((d, j) => m.put('base', b + t, strs(hz(deg(k, d)), .2), .17, j * .4 - .4, .25)); for (let j = 0; j < 12; j++) m.put('base', b + j * .5, pluck(hz(deg(k + 12, h[[0, 1, 2, 1, 2, 1, 0, 1, 2, 1, 2, 1][j]])), .35, { damp: .4, bright: .7 }), j % 3 ? .17 : .27, j % 2 ? .45 : -.45, .3);
+    if (i % 4 === 0) m.put('base', b, crash(), .16, .2, .4); if (i % 2 === 0) m.put('base', b, bell(hz(deg(k + 24, h[0])), 1.6), .09, -.5, .8) });
+  const HE = "5/2 4/1 3/2 1/1 | -/6 | 6/2 5/1 4/2 6/1 | -/6 | 8/2 7/1 5/2 3/1 | -/6 | 7/2 6/1 4/2 2/1 | -/6 | 8/2 3'/1 1'/2 6/1 | 5/2 7/1 3'/3 | 4'/2 3'/1 1'/2 6/1 | 8/2 5/1 3/3 | 6/1 8/1 3'/1 1'/2 6/1 | 7/1 2'/1 4'/1 2'/2 7/1 | #7/1 2'/1 5'/1 4'/2 2'/1 | #7/3 5/3";
+  const SHE = "-/6 | 1'/2 8/1 6/2 3/1 | -/6 | 7/2 5/1 2'/2 #7/1 | -/6 | 3'/2 2'/1 7/2 5/1 | -/6 | 2'/2 1'/1 #7/3 | 3/6 | 3/3 5/3 | 6/6 | 5/6 | 8/3 6/3 | 7/3 4'/3 | 2'/6 | 5/2 4/1 2/3";
+  line(m, 'base', HE, k, horns, .38, -.3, .4); line(m, 'base', HE, k + 12, (f, d) => cello(f, d), .2, -.3, .4); line(m, 'base', SHE, k + 12, reed, .27, .35, .45); return m };
+
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(song);
 for (const n of names) { const t0 = Date.now(); reseed(n.length * 977 + n.charCodeAt(0)); const m = song[n](), o = m.render(.85), all = Object.values(o), mix = [0, 1].map(c => o.base[c].map((x, i) => x + (o.drive ? o.drive[c][i] : 0)));
   const g = .15 / Math.hypot(rms(mix[0]), rms(mix[1])) * Math.SQRT2, lim = b => b.map(x => { x *= g; const a = Math.abs(x); return a < .6 ? x : Math.sign(x) * (.6 + .35 * Math.tanh((a - .6) / .35)) });

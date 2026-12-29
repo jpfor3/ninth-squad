@@ -15,7 +15,7 @@ const GIFTS := {
 const WEEKS := {
 	"bosses": ["Bosses only", "Every wave is a boss with a few guards."], "borrowed": ["Borrowed guns", "You get another gun in every wave."],
 	"one": ["One of nine", "No partner and a third fewer rats. You deal 40% more, take 25% less."], "elites": ["Officers' week", "A third of the rats, but all of them elites."]}
-const NAMES := ["The Foreman", "Iron Colossus", "Brood Mother", "The Rat King", "The Conductor", "The Piper", "The Harbour Master"]
+const NAMES := ["The Foreman", "Iron Colossus", "Brood Mother", "The Rat King", "The Conductor", "The Piper", "The Harbour Master", "The Lamplighters"]
 const PRIZE := {"day": [[5, "150 scrap"], [10, "Rare armour"]], "week": [[5, "250 scrap"], [10, "Epic armour"]]}
 static var lent := false          # Night Order: cats without your levels and armour
 static var force: Array = []      # the team of a saved run

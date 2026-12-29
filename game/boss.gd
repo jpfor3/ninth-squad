@@ -25,7 +25,7 @@ func start(k: float) -> Boss:
 	chain_hp *= k; chain_max = chain_hp
 	ball_spr = Art.sprite("ball"); return self
 const NEWS := {"foreman": "He has learned: his stuck ball sends out a ring. Dash through it.", "colossus": "It has learned: the beam comes back.", "brood": "She has learned: she leaps twice.", "king": "He has learned: the rings come in pairs.", "conductor": "He has learned: a second express comes the other way.",
-	"piper": "He has learned: the ring has no gap. Dash through it.", "diver": "He has learned: the flood comes twice. Look for new dry ground."}
+	"piper": "He has learned: the ring has no gap. Dash through it.", "diver": "He has learned: the flood comes twice. Look for new dry ground.", "lamps": "They have learned: after the run they turn around and run again."}
 func learn() -> void: wise = true; hint = NEWS[kind]
 func pulse(g, p: Vector2) -> void: waves.append({"p": p, "r": 18.0, "hit": []})
 func tick_waves(g, dt: float) -> void:
@@ -138,5 +138,8 @@ func on_die(g) -> void: pass
 func lead(_g, _r: Actor, _dt: float) -> bool: return false
 ## where the gun of cat c should point, if not at aim_point
 func aim_for(g, _c: Actor) -> Vector2: return aim_point(g)
+## how much of a hit goes through on a rat that belongs to him, and a look at it after it moved
+func guard(_r: Actor) -> float: return 1.0
+func moved(_r: Actor) -> void: pass
 ## one line below his health bar
 func note() -> String: return ""
