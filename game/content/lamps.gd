@@ -94,7 +94,7 @@ func choose(g, tg: Actor) -> void:
 	if gap > 420 or gap < 70: phase_t = 0.3; pattern -= 1; return
 	match (pattern / 2) % 4:
 		1: state = "wind_wire"; phase_t = 1.05; mid = (position + sis.position) / 2; wide = gap / 2; turn = (position - mid).angle(); spin = 1.0 if randf() < 0.5 else -1.0; g.play("click")
-		2: oil(g); rest(1.7)
+		2: oil(g); rest(2.2)
 		3: aim_cross(g, tg); again = wise
 		0: state = "wind_flash"; phase_t = 1.15; g.play("click")
 # ---- the flame
@@ -117,7 +117,7 @@ func burning(g, dt: float) -> void:
 	for j in jars.duplicate():
 		j.t -= dt
 		if j.t > 0: continue
-		jars.erase(j); g.play("snap", -4); fires.append({"p": j.p, "t": 3.2, "bite": 0.0}); g.puff(j.p, 4, "flame", 60)
+		jars.erase(j); g.play("snap", -4); fires.append({"p": j.p, "t": 2.4, "bite": 0.0}); g.puff(j.p, 4, "flame", 60)
 		for c in g.cats + g.decoys: if not c.down and g.dist(c.position, j.p) < OIL + 3: g.hurt_cat(c, 14, (c.position - j.p).normalized())
 		if g.state != "play": return
 	for f in fires.duplicate():
