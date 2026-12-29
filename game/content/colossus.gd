@@ -79,7 +79,7 @@ func sweep(g, dt: float) -> void:
 # ---- armour
 func hit_plate(g, i: int, dmg: float) -> void:
 	if i < 0 or plate_hp[i] <= 0 or dead: return
-	plate_hp[i] -= dmg; plates[i].modulate = Color.WHITE.lerp(Color(1.0, 0.55, 0.42), 1 - maxf(0, plate_hp[i]) / plate_max)
+	g.tally("plate%d" % i, spot(i) + Vector2(0, -10), dmg, Color("c9d3d2")); plate_hp[i] -= dmg; plates[i].modulate = Color.WHITE.lerp(Color(1.0, 0.55, 0.42), 1 - maxf(0, plate_hp[i]) / plate_max)
 	if plate_hp[i] > 0: return
 	plates[i].visible = false; var p := spot(i); g.puff(p, 8, "smoke", 110); g.shake(8); g.play("snap"); g.play("boom", -6)
 	wreck.append({"p": position + Vector2(randf_range(-60, 60), randf_range(12, 34)), "t": 0.0, "from": p})
@@ -130,9 +130,7 @@ func draw_top(g, c: CanvasItem) -> void:
 	if state == "beam":
 		var a := core_at(); var b := position + Vector2.from_angle(beam_a) * beam_len + Vector2(0, -6); var w := 1 + 0.2 * sin(g.run_time * 60)
 		c.draw_line(a, b, Color(1, 0.35, 0.1, 0.55), 15 * w, true); c.draw_line(a, b, Color("ffb052"), 8 * w, true); c.draw_line(a, b, Color("fff6e0"), 3.5, true); c.draw_circle(a, 9 * w, Color("ffb052")); c.draw_circle(a, 5, Color("fff6e0")); c.draw_circle(b, 8 * w, Color("ffb052"))
-	if left() > 0:
-		for i in 4: var r := Rect2(position + Vector2(-38 + i * 19, -136), Vector2(17, 6)); c.draw_rect(r, Color("0b1113")); if plate_hp[i] > 0: c.draw_rect(Rect2(r.position + Vector2.ONE, Vector2(15 * plate_hp[i] / plate_max, 4)), Color("b4bab2"))
-	elif state != "beam": c.draw_circle(core_at(), 12 + 2 * sin(g.run_time * 9), Color(1, 0.7, 0.3, 0.3))
+	if left() == 0 and state != "beam": c.draw_circle(core_at(), 12 + 2 * sin(g.run_time * 9), Color(1, 0.7, 0.3, 0.3))
 func on_die(g) -> void:
 	shells.clear()
 	for i in 4: g.parts.append({"p": position + Vector2(randf_range(-40, 40), randf_range(-90, -10)), "v": Vector2.ZERO, "t": 0.0, "l": 0.3 + i * 0.08, "n": "burst", "k": 1.5}); g.puff(position + Vector2(0, -50), 5, "flame", 140)

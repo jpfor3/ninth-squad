@@ -370,7 +370,15 @@ func rats_in(p: Vector2, r: float) -> int:
 	return n
 func shake(v: float) -> void: trauma = maxf(trauma, v)
 func say(p: Vector2, t: String, c := Color.WHITE, z := 15) -> void:
-	if words.size() < 26: words.append({"p": p + Vector2(randf_range(-5, 5), 0), "t": 0.0, "s": t, "c": c, "z": z})
+	if words.size() < 40: words.append({"p": p + Vector2(randf_range(-5, 5), 0), "t": 0.0, "s": t, "c": c, "z": z})
+## damage numbers: quick hits on one target add up, new numbers stack upwards, small ones stay hidden until they add up to 20
+func tally(id: String, p: Vector2, dmg: float, c := Color.WHITE) -> void:
+	for w in words: if w.get("id", "") == id and w.t < 0.15: w.n += dmg; size_up(w); if w.c == Color.WHITE: w.c = c; return
+	var many := words.filter(func(w): return w.has("n") and w.n >= 20)
+	if many.size() >= 12: words.erase(many[0])
+	for i in 4: if many.any(func(w): return absf(w.p.y - p.y) < 14 and absf(w.p.x - p.x) < 26): p.y -= 14
+	var w := {"id": id, "n": dmg, "p": p, "t": 0.0, "s": "", "c": c, "z": 13}; size_up(w); words.append(w)
+func size_up(w: Dictionary) -> void: w.s = str(int(w.n)) if w.n >= 20 else ""; w.z = 20 if w.n >= 1000 else 17 if w.n >= 200 else 13
 func puff(p: Vector2, n: int, tex := "smoke", v := 60.0, k := 1.0) -> void:
 	for i in n:
 		if parts.size() < 140: parts.append({"p": p, "v": Vector2.from_angle(randf() * TAU) * randf_range(0.2, 1) * v, "t": 0.0, "l": randf_range(0.25, 0.55), "n": tex, "k": randf_range(0.5, 1.1) * k})
@@ -386,7 +394,7 @@ func hurt_rat(r: Actor, dmg: float, src: Actor, dir := Vector2.ZERO, knock := 0.
 	if not r.was_hit and "Weak Knees" in owned: r.slow = 2.0
 	r.was_hit = true; r.hp -= dmg; r.flash = 0.07
 	if not (r is Boss): r.push += dir * knock * (0.4 if r.elite or r.kind in ["shield", "brute"] else 1.0)
-	if dmg >= 20 or r is Boss: say(r.position + Vector2(0, -38 if not r is Boss else -92), str(int(dmg)), Color("ffe07a") if trap else Color.WHITE, 13)
+	if not (r is Colossus and r.left() > 0): tally(str(r.get_instance_id()), r.position + Vector2(0, -38 if not r is Boss else -92), dmg, Color("ffe07a") if trap else Color.WHITE)      # plates count their own hits
 	if r.hp <= 0: kill(r, src, trap)
 func kill(r: Actor, src: Actor, trap: bool) -> void:
 	r.dead = true; rats.erase(r); kills += 1; play("squeak", -4)
@@ -450,11 +458,15 @@ func ball_hits(b: Boss, p: Vector2, r: float, dmg: float) -> void:
 func slam(p: Vector2, r: float, dmg: float, b: Boss) -> void:
 	shake(9); play("boom"); puff(p, 10, "smoke", 130, 1.2); b.hit = {}; ball_hits(b, p, r, dmg)
 # ---------------------------------------------------------------- traps
+## where a thrown trap comes down: in front of a wall, never inside it
+func landing(c: Actor, to: Vector2) -> Vector2:
+	to = c.position + (to - c.position).limit_length(170)
+	for i in 12: var p := to.lerp(c.position, i / 12.0); if not in_wall(p): return p
+	return c.position
 func set_trap(c: Actor, to: Vector2, thrown: bool, free := false) -> bool:
 	if c.down or (c.traps < 1 and not free): play("click"); return false
-	if thrown:
-		var d: Vector2 = to - c.position; to = c.position + d.limit_length(170)
-	if in_wall(to): to = c.position
+	if thrown: to = landing(c, to)
+	elif in_wall(to): to = c.position
 	var mine := traps.filter(func(t): return t.by == c)
 	if mine.size() >= 8: mine[0].node.queue_free(); traps.erase(mine[0]); if not free: c.traps = mini(max_traps(), c.traps + 1)
 	if not free: c.traps -= 1; if c == me: did.trap = true
@@ -809,10 +821,11 @@ func draw_decals() -> void:
 	for a in cats:
 		if a.down:
 			oval(c, a.position, 34, Color(1, 1, 1, 0.12)); oval(c, a.position, 34, Color("a8ec84"), 3.5, -PI / 2, -PI / 2 + TAU * a.revive)
-		else: oval(c, a.position, 13, Color(rift if a == me else Color.WHITE, 0.85 if a == me else 0.35), 1.8)
+		elif a == me: oval(c, a.position, 14, Color(0.04, 0.07, 0.08, 0.7), 5.0); oval(c, a.position, 14, rift, 2.8)
+		else: oval(c, a.position, 13, Color(1, 1, 1, 0.35), 1.8)
 		if hold_t > 0 and not a.down: oval(c, a.position, 26, Color(1, 0.8, 0.4, 0.22)); oval(c, a.position, 26, Color("ffcf7a"), 2)
 	if me and state == "play" and not me.down and hud.throwing():
-		var to: Vector2 = me.position + (hud.throw_point() - me.position).limit_length(170); oval(c, to, 16, Color(rift, 0.3)); oval(c, to, 16, rift, 2); oval(c, me.position, 170 , Color(rift, 0.25), 1)
+		var to: Vector2 = landing(me, hud.throw_point()); oval(c, to, 16, Color(rift, 0.3)); oval(c, to, 16, rift, 2); oval(c, me.position, 170 , Color(rift, 0.25), 1)
 	for r in rats: if r.state == "aim": var m := r.position + Vector2(16 * r.face, -16); c.draw_line(m, m + r.aim * 230, Color(1, 0.25, 0.12, 0.75), 1.6)
 	if Story.now and state == "play": Story.draw_ground(self, c)
 	if boss: boss.draw_ground(self, c)
@@ -830,5 +843,7 @@ func draw_top() -> void:
 		if r.elite and r.hp < r.max_hp: c.draw_rect(Rect2(r.position + Vector2(-16, -52), Vector2(32, 4)), Color("0b1113")); c.draw_rect(Rect2(r.position + Vector2(-15, -51), Vector2(30 * r.hp / r.max_hp, 2)), Color("ffcf7a"))
 	for p in parts:
 		var q: float = p.t / p.l; Art.blit(c, p.n, p.p, p.k * (0.55 + 0.6 * q), Color(1, 1, 1, 1 - q * q))
-	for w in words: hud.label(c, w.p, w.s, w.z, Color(w.c, minf(1, (0.8 - w.t) * 4)), 1, true)
+	for w in words: if w.s: hud.label(c, w.p, w.s, w.z, Color(w.c, minf(1, (0.8 - w.t) * 4)), 1, true)
+	if me and state == "play" and not me.down and rats_in(me.position, 60) >= 4:      # find yourself in the crowd
+		var q := me.position + Vector2(0, -60 + 2 * sin(run_time * 7)); c.draw_colored_polygon(PackedVector2Array([q + Vector2(-12, -15), q + Vector2(12, -15), q + Vector2(0, 4)]), Color("0b1113")); c.draw_colored_polygon(PackedVector2Array([q + Vector2(-8, -12.5), q + Vector2(8, -12.5), q + Vector2(0, 0)]), Color("7ff5e6"))
 	for a in cats: if a != me and not a.down: hud.label(c, a.position + Vector2(0, -58), a.kind.capitalize(), 10, Color(1, 1, 1, 0.6), 1, true)

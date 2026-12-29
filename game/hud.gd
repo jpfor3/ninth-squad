@@ -26,7 +26,13 @@ var fades := {}            # dial -> how much it is see-through
 var web_edge := 0.0; var edge_t := 0.0
 var camera := 0            # side of the camera cut-out: -1 left, 1 right, 0 unknown
 var notch := 0.0           # test link "-notch": width of a camera cut-out
+var alarm := false         # low health
+var pain := 0.0            # just hit, fades
+var scrap_t := 0.0         # the scrap counter lights up
+var least := 12            # smallest text in combat, larger on small phones
+var hint_box := Rect2()
 var ask := 0.0             # time left to confirm leaving
+const FACES := {"foreman": ["foreman_1", 0.0, 0.0, 0.6], "colossus": ["colossus_1", 0.0, 0.0, 0.7], "brood": ["brood_1", 0.0, 0.0, 0.6], "king": ["king_1", 0.2, 0.0, 0.6]}      # sprite and the square around the face
 const VIO := Color("d9a0ff")
 const PICS := {"Pounce": "gear_night_feet", "Red Mist": "k_collar_blood", "Cornered": "gun_smg", "Slam the Door": "gear_bulwark_paws", "Weak Knees": "k_trap_wire", "Empty Chamber": "gun_pistols", "Long Night Eyes": "gear_night_head", "Thick Fur": "gear_night_body", "Landing Feet": "gear_runner_feet", "Night Shift": "k_mat_vial",
 	"Spare Springs": "k_trap_jump", "Minefield": "k_gadget_mine", "Bad Step": "trap_nails", "Exit Plan": "trap_snap", "Domino": "k_trap_plate", "Sharp Turn": "k_mat_rotor", "Finish It": "mat_claw", "Second Look": "mat_lens", "Lick Wounds": "gadget_medkit", "Scar Tissue": "k_mat_sinew", "Long Throw": "gear_runner_paws",
@@ -133,6 +139,7 @@ func toggle_sound() -> void: g.sound_on = not g.sound_on; AudioServer.set_bus_mu
 func feed(a: String, b: String, ic: String) -> void:
 	feeds.append({"a": a, "b": b, "i": ic, "t": 3.0}); if feeds.size() > 4: feeds.pop_front()
 func gain(k: String, n: int) -> void:
+	if k == "scrap": scrap_t = 0.3; return      # the counter shows it
 	for f in feeds: if f.get("k") == k: f.n += n; f.b = "+%d" % f.n; f.t = 2.2; return
 	feed(k.capitalize(), "+%d" % n, "mat_" + k); feeds[-1].k = k; feeds[-1].n = n
 func banner(a: String, b: String) -> void: ban = {"a": a, "b": b, "t": 4.2}
@@ -146,6 +153,7 @@ func fit() -> void:
 	var left := inset; var right := inset
 	if g.state != "play" and inset > 0 and camera != 0: var thin := minf(inset, 20.0); left = inset if camera < 0 else thin; right = inset if camera > 0 else thin      # menus only avoid the side with the camera
 	var wide := v.x - left - right; var k := 1.0 if g.state == "play" or inset == 0 else minf(1, wide / 844.0)
+	var css: float = DisplayServer.window_get_size().x / maxf(0.5, DisplayServer.screen_get_scale()) / v.x; least = clampi(ceili(12.0 / maxf(0.1, css)), 12, 14) if css < 0.97 else 12
 	position = Vector2(left, 0); scale = Vector2(k, k); size = Vector2(wide, v.y) / k
 func full() -> Rect2: return get_transform().affine_inverse() * get_viewport_rect()
 func view() -> Transform2D: return get_transform().affine_inverse() * get_viewport().get_canvas_transform()
@@ -157,6 +165,7 @@ func _process(dt: float) -> void:
 	if g.paused: return
 	if g.state == "play" and g.me: see_through(dt); learn()
 	for f in feeds: f.t -= dt
+	pain = 1.0 if g.me and g.me.flash > 0 and g.state == "play" else move_toward(pain, 0, dt * 4); scrap_t = move_toward(scrap_t, 0, dt)
 	feeds = feeds.filter(func(f): return f.t > 0)
 	if ban: ban.t -= dt; if ban.t <= 0: ban = {}
 	if g.me: lag = move_toward(lag, g.me.hp / g.me.max_hp, dt * 0.4) if lag > g.me.hp / g.me.max_hp else g.me.hp / g.me.max_hp
@@ -177,7 +186,7 @@ func dial(key: String, icon: String, iz: float, n: int, k: float, col: Color, cn
 	if lesson() == key: draw_arc(p, r + 9 + 3 * sin(Time.get_ticks_msec() / 130.0), 0, TAU, 40, VIO, 3.5, true)
 	Art.part(self, "dial_%d" % r, p + Vector2(0, 2), s, tint, true); ring(p + Vector2(0, -1), r - 3.4, n, k, Color(col, see))
 	Art.part(self, icon, p, iz / 64.0 * s, tint if k >= 1 or n == 1 and k > 0.99 else Color(1, 1, 1, 0.45 * see), true)
-	if cnt: Art.part(self, "count", p + Vector2(0, r), 1, Color.WHITE, true); label(self, p + Vector2(0, r + 4), cnt, 12, Color("182022"), 1)
+	if cnt: Art.part(self, "count", p + Vector2(0, r), 1, Color.WHITE, true); label(self, p + Vector2(0, r + 4), cnt, tz(12), Color("182022"), 1)
 	if not touch: label(self, p + Vector2(0, -r - 8), {"gun": "Mouse", "trap": "E", "dash": "Space", "ult": "Q", "spell": "F"}[key], 13, SOFT, 1, true)
 func bar(p: Vector2, w: float, h: float, v: float, col: Color, n := 0, l := 0.0) -> void:
 	var k := h * 0.6; var q := func(x: float, y: float, a: float, b: float): return PackedVector2Array([p + Vector2(x + k, y), p + Vector2(x + k + a, y), p + Vector2(x + a, y + b), p + Vector2(x, y + b)])
@@ -210,7 +219,15 @@ func portrait() -> void:
 	label(self, c + Vector2(0, 175 * k), "Turn your phone sideways", int(28 * k), BONE, 1)
 ## one line on a dark strip, readable over any crowd
 func strip(c: Vector2, s: String, z: int, col: Color) -> void:
-	var w := bold.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x + 24; draw_rect(Rect2(c.x - w / 2, c.y - z * 0.72, w, z * 1.44), Color(INK, 0.7)); label(self, c + Vector2(0, z * 0.36), s, z, col, 1)
+	var w := bold.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x + 24; draw_rect(Rect2(c.x - w / 2, c.y - z * 0.72, w, z * 1.44), Color(INK, 0.78)); label(self, c + Vector2(0, z * 0.36), s, z, col, 1)
+## a soft frame at the real edge of the screen, also beside a camera cut-out
+func glow(col: Color, k: float) -> void:
+	var f := full(); var a := f.position; var b := f.end; var i := Rect2(a + Vector2(58, 40), f.size - Vector2(116, 80)); var p := i.position; var q := i.end; var on := Color(col, k); var off := Color(col, 0)
+	for e in [[a, Vector2(b.x, a.y), Vector2(q.x, p.y), p], [Vector2(b.x, a.y), b, q, Vector2(q.x, p.y)], [b, Vector2(a.x, b.y), Vector2(p.x, q.y), q], [Vector2(a.x, b.y), a, p, Vector2(p.x, q.y)]]: draw_polygon(PackedVector2Array(e), PackedColorArray([on, on, off, off]))
+## a panel behind which something stands lets it show through; text and bars stay solid
+func panel(n: String, p: Vector2) -> void: Art.part(self, n, p, 1, Color(1, 1, 1, 1 - 0.55 * float(fades.get(n, 0.0))))
+func tops() -> Dictionary: return {"p_hero": Rect2(16, 7, 184, 52), "p_squad": Rect2(14, 62, 134, 36), "p_wave": Rect2(size.x / 2 - 106, 4, 212, 56), "p_scrap": Rect2(size.x - 152, 6, 150, 40)}
+func tz(z: int) -> int: return maxi(z, least)
 func dim(a := 0.72) -> void: draw_rect(full(), Color(INK, a))
 func go(t: String) -> void: Station.enter(g); Station.tab = t
 func sure() -> void:
@@ -222,35 +239,50 @@ func leave() -> void:
 	g.paused = false; g.finish(false); var t := "story" if Story.now else "watch"; Station.enter(g); Station.tab = t
 func battle() -> void:
 	var w := size.x; var m: Actor = g.me; if m == null: return
-	var hurt := 1.0 - m.hp / m.max_hp
-	if hurt > 0.65: draw_rect(full(), Color(0.8, 0.1, 0.05, (hurt - 0.65) * 0.35 * (0.7 + 0.3 * sin(g.run_time * 6))))
-	if m.flash > 0: for q in [Rect2(0, 0, size.x, 10), Rect2(0, size.y - 10, size.x, 10), Rect2(0, 10, 10, size.y - 20), Rect2(size.x - 10, 10, 10, size.y - 20)]: draw_rect(q, Color(RED, 0.5))
+	var part := m.hp / m.max_hp; alarm = not m.down and part < (0.35 if alarm else 0.3)
+	if alarm: glow(Color("d62212"), 0.48 + 0.12 * sin(g.run_time * TAU))
+	if pain > 0: glow(RED, 0.45 * pain)
 	# hero and partner
-	Art.part(self, "p_hero", Vector2(40, 7)); label(self, Vector2(66, 25), m.kind.capitalize(), 14); label(self, Vector2(188, 25), "%d / %d" % [ceil(m.hp), m.max_hp], 12, SOFT, 2)
+	panel("p_hero", Vector2(40, 7)); if alarm: Kit.frame(self, Rect2(41, 8, 157, 47), RED, 2, 8)
+	label(self, Vector2(66, 25), m.kind.capitalize(), 14); label(self, Vector2(188, 25), "%d / %d" % [ceil(m.hp), m.max_hp], tz(12) + (1 if alarm else 0), Kit.DOWN if alarm else SOFT, 2)
 	bar(Vector2(62, 30), 122, 8, m.hp / m.max_hp, RED, 8, lag); if m.shield > 0: bar(Vector2(62, 26.5), 122 * minf(1, m.shield / 60.0), 2.4, 1.0, RIFT)
 	bar(Vector2(62, 43), 86, 4.6, clampf(1 - m.reload / Arsenal.GUNS[m.gun].reload, 0, 1) if m.reload > 0 else float(m.ammo) / m.mag, AMB, m.mag); Art.part(self, "face_" + m.kind, Vector2(36, 31), 1, Color.WHITE, true)
 	var o: Actor = g.cats[1] if g.cats.size() > 1 else null
-	if o: Art.part(self, "p_squad", Vector2(28, 62)); label(self, Vector2(50, 75), o.kind.capitalize(), 13); label(self, Vector2(136, 75), "Down" if o.down else "Bot", 13, RED if o.down else SOFT, 2, false, semi); bar(Vector2(49, 79), 84, 4.4, o.hp / o.max_hp, AMB if o.hp < o.max_hp * 0.4 else RED); Art.part(self, "face_" + o.kind, Vector2(26, 75), 0.62, Color.WHITE, true)
+	if o: panel("p_squad", Vector2(28, 62)); label(self, Vector2(50, 75), o.kind.capitalize(), 13); label(self, Vector2(136, 75), "Down" if o.down else "Bot", 13, RED if o.down else SOFT, 2, false, semi); bar(Vector2(49, 79), 84, 4.4, o.hp / o.max_hp, AMB if o.hp < o.max_hp * 0.4 else RED); Art.part(self, "face_" + o.kind, Vector2(26, 75), 0.62, Color.WHITE, true)
 	# wave
 	var x := w / 2; var boss_name: bool = g.boss == null and Story.now and Story.now.kind == "boss"; draw_line(Vector2(x - 70, 0), Vector2(x - 70, 9), Color("8e9b99"), 3); draw_line(Vector2(x + 70, 0), Vector2(x + 70, 9), Color("8e9b99"), 3)
-	Art.part(self, "p_wave", Vector2(x - 106, 4)); var b = g.boss
-	if b: label(self, Vector2(x, 27), b.title, 19, BONE, 1, false, stencil); bar(Vector2(x - 90, 34), 172, 9, b.hp / b.max_hp, RED, 4)
+	panel("p_wave", Vector2(x - 106, 4)); var b = g.boss
+	if b is Colossus and b.left() > 0:
+		label(self, Vector2(x, 25), b.title, 17, BONE, 1, false, stencil)
+		for i in 4:
+			var q := Vector2(x - 88 + i * 44, 32); bar(q, 37, 7, maxf(0, b.plate_hp[i]) / b.plate_max, Color("c9d3d2")); if b.plate_hp[i] <= 0: for s in [-1, 1]: draw_line(q + Vector2(16, 3.5 - 3 * s), q + Vector2(25, 3.5 + 3 * s), RED, 2, true)
+		bar(Vector2(x - 89, 44.5), 172, 3, b.hp / b.max_hp, Color("8a3a30")); strip(Vector2(x, 68), "Break the plates: %d left" % b.left(), tz(14), VIO)
+	elif b: label(self, Vector2(x, 27), b.title, 19, BONE, 1, false, stencil); bar(Vector2(x - 90, 34), 172, 9, b.hp / b.max_hp, RED, 4)
 	elif boss_name: label(self, Vector2(x, 34), Story.now.name, 20, BONE, 1, false, stencil)
 	elif Story.goal_mode():
 		var tag: String = {"escort": "Cart", "hunt": "Target"}.get(Story.now.kind, ""); var tw := 46 if tag else 0
-		label(self, Vector2(x, 27), Story.now.name, 17, BONE, 1, false, stencil); bar(Vector2(x - 90 + tw, 36), 172 - tw, 6, Story.share(g), RED if tag else RIFT); strip(Vector2(x, 63), Story.note(g), 15, VIO)
+		label(self, Vector2(x, 27), Story.now.name, 17, BONE, 1, false, stencil); var kind: String = Story.now.kind
+		if kind in ["points", "carry"] and Story.spots:
+			var c: int = Story.spots.size(); var pw := (176.0 - c * 5) / c
+			for i in c: var s: Dictionary = Story.spots[i]; bar(Vector2(x - 90 + i * (pw + 5), 36), pw, 7, 1.0 if s.ok else float(s.v) if kind == "points" else 0.5 if s.got else 0.0, RIFT if s.ok else VIO)
+		else: var hot: bool = kind == "escort" and g.run_time < Story.cart_hit and fmod(g.run_time, 0.3) < 0.15; bar(Vector2(x - 90 + tw, 36), 172 - tw, 6, Story.share(g), Color("ffd9cf") if hot else RED if tag else RIFT)
+		strip(Vector2(x, 68), Story.note(g), tz(14), Kit.DOWN if kind == "escort" and g.run_time < Story.cart_hit else VIO)
+		if kind == "escort" and is_instance_valid(Story.cart):      # how far along the route
+			var k: float = 1 - clampf(Story.cart.position.distance_to(Story.home) / maxf(1, Story.cart_from.distance_to(Story.home)), 0, 1); var l := Vector2(x - 80, 95); draw_line(l, l + Vector2(160, 0), INK, 7, true); draw_line(l, l + Vector2(160, 0), Color("5d696c"), 3, true); draw_line(l, l + Vector2(160 * k, 0), VIO, 3, true)
+			draw_circle(l + Vector2(160, 0), 5, INK); draw_circle(l + Vector2(160, 0), 3.4, VIO); Art.blit(self, "cart_1", l + Vector2(160 * k, 7), 0.36)
 		if tag: label(self, Vector2(x - 90, 43), tag, 13, SOFT, 0, false, semi)
 	else:
 		label(self, Vector2(x, 28), "Wave %d" % (Story.part if Story.now else g.wave), 20, BONE, 1, false, stencil); var left: int = g.queue.size() + g.rats.size(); bar(Vector2(x - 88, 36), 132, 5.5, float(left) / maxi(1, g.total), AMB); label(self, Vector2(x + 90, 42), str(left), 13, BONE, 2); Art.part(self, "runner", Vector2(x + 60, 37), 0.34, Color.WHITE, true)
 		if Story.now: label(self, Vector2(x - 90, 25), "of %d" % Story.now.get("parts", 1), 12, SOFT, 0, false, semi)
 		else: for i in 4: draw_circle(Vector2(x - 86 + i * 10, 21), 3.4, AMB if i < (g.wave - 1) % 5 + 1 else INK)
 		label(self, Vector2(x + 90, 25), "Boss next" if g.wave % 5 == 4 and not Story.now else "", 13, SOFT, 2, false, semi)
+	if b is Colossus and b.left() == 0: strip(Vector2(x, 68), "Core open", tz(14), RIFT)
 	# pouch
-	Art.part(self, "p_scrap", Vector2(w - 152, 6)); Art.part(self, "mat_scrap", Vector2(w - 133, 23), 0.4, Color.WHITE, true); label(self, Vector2(w - 62, 29), str(g.pouch.scrap), 17, Color("ffd45a"), 2)
+	panel("p_scrap", Vector2(w - 152, 6)); Art.part(self, "mat_scrap", Vector2(w - 133, 23), 0.4, Color.WHITE, true); label(self, Vector2(w - 62, 29), str(g.pouch.scrap), 17 + int(scrap_t * 10), Color("ffd45a").lerp(Color.WHITE, scrap_t / 0.3), 2)
 	if g.state == "play": button("b_pause", "pause", Vector2(w - 55, 6), "II", func(): g.paused = true, BONE, 16)
 	for i in feeds.size():
 		var f := feeds[i]; var y := 48 + i * 24; var a := minf(1, f.t * 2); draw_colored_polygon(PackedVector2Array([Vector2(w - 132, y), Vector2(w, y), Vector2(w, y + 21), Vector2(w - 140, y + 21)]), Color(INK, 0.72 * a))
-		Art.part(self, f.i, Vector2(w - 121, y + 10), 0.32, Color(1, 1, 1, a), true); label(self, Vector2(w - 108, y + 15), f.a, 13, Color(BONE, a)); label(self, Vector2(w - 8, y + 15), f.b, 13, Color(Color("ffd45a"), a), 2)
+		Art.part(self, f.i, Vector2(w - 121, y + 10), 0.32, Color(1, 1, 1, a), true); label(self, Vector2(w - 108, y + 15), f.a, tz(13), Color(BONE, a)); label(self, Vector2(w - 8, y + 15), f.b, tz(13), Color(Color("ffd45a"), a), 2)
 	if g.state != "play": return
 	# dials
 	if touch:
@@ -266,7 +298,8 @@ func battle() -> void:
 		var a := clampf(g.intro_t * 2, 0, 1); var s: String = (Story.now.name if Story.now and Story.part < 2 else "Wave %d" % (Story.part if Story.now else g.wave)) if g.boss == null else g.boss.title; label(self, Vector2(x, 96 if Story.goal_mode() else 88), s, 32, Color(BONE, a), 1, true, stencil)
 		label(self, Vector2(x, 116 if Story.goal_mode() else 108), Story.now.goal if Story.now and not g.boss else {1: "Hold the street outside the fire station.", 2: "Troopers shoot. Watch for the red line.", 3: "Shields stop most bullets, but not mousetraps or rockets.", 4: "One more before the boss.", }.get(g.wave, g.boss.hint if g.boss else "They keep coming."), 16, Color(BONE, a), 1, true, semi)
 	elif ban: var a := clampf(ban.t, 0, 1); label(self, Vector2(x, 88), ban.a, 30, Color(Color("ff9a5a"), a), 1, true, stencil); label(self, Vector2(x, 108), ban.b, 15, Color(BONE, a), 1, true, semi)
-	if m.down: draw_rect(Rect2(x - 150, 82, 300, 58), Color(INK, 0.7)); label(self, Vector2(x, 110), "You are down", 32, RED, 1, true, stencil); label(self, Vector2(x, 132), "%s is coming to get you." % (o.kind.capitalize() if o else "Nobody"), 15, SOFT, 1, true, semi)
+	if m.down:
+		draw_rect(Rect2(x - 150, 92, 300, 72), Color(INK, 0.78)); label(self, Vector2(x, 122), "You are down", 30, BONE, 1, false, stencil); label(self, Vector2(x, 141), ("%s is helping you" if m.revive > 0 else "%s is coming to get you") % o.kind.capitalize() if o and not o.down else "Nobody can help", 14, SOFT, 1, false, semi); bar(Vector2(x - 80, 149), 156, 7, m.revive, Color("a8ec84"))
 	elif o and o.down: strip(Vector2(x, 105), "%s is down. Stand close to help." % o.kind.capitalize(), 17, AMB)
 	arrows()
 	teach()
@@ -284,6 +317,7 @@ func learn() -> void:
 	var ok: bool = {"move": g.did.get("move", 0.0) > 0.7, "gun": g.did.get("fire", 0.0) > 0.7, "dash": g.did.has("dash"), "trap": g.did.has("trap"), "ult": g.did.has("ult"), "spell": g.did.has("spell")}[k]
 	if ok: Save.d.taught.append(k); g.play("pick"); g.save()
 func teach() -> void:
+	hint_box = Rect2()
 	var k := lesson()
 	if k == "" or (k not in ["move", "gun"] and g.rats_in(g.me.position, 70) >= 2): return      # no reading while rats bite
 	var t: Array = {"move": ["Move with your left thumb", "Move with W, A, S and D"], "gun": ["Hold to fire. It aims by itself, drag to aim yourself.", "Hold the mouse button to fire"], "dash": ["Dash: nothing can hurt you while you dash", "Space: dash, nothing can hurt you meanwhile"], "trap": ["Tap to set a mousetrap, drag to throw it", "E sets a mousetrap, right button throws it"], "ult": ["Your ultimate is ready. Tap it.", "Your ultimate is ready. Press Q."], "spell": ["Tap to cast your spell", "F casts your spell"]}[k]
@@ -291,7 +325,7 @@ func teach() -> void:
 	if k != "move": var d: Array = dials()[k]; at = Vector2(d[0].x + d[1] + 14, d[0].y - 17) if k == "ult" else Vector2(d[0].x - d[1] - 16 - w, d[0].y - 17)
 	if k == "gun" or k == "dash": at.y = dials().gun[0].y - 17; at.x = minf(at.x, dials().trap[0].x - 44 - w)
 	elif k == "move" and touch: draw_arc(Vector2(84, size.y - 78), 60 + 3 * sin(Time.get_ticks_msec() / 130.0), 0, TAU, 40, VIO, 3.5, true)
-	Kit.box(self, Rect2(at, Vector2(w, 34)), Color(INK, 0.94), Color(INK, 0.88), VIO, 2.0); label(self, at + Vector2(14, 23), s, 17)
+	hint_box = Rect2(at, Vector2(w, 34)); Kit.box(self, hint_box, Color(INK, 0.94), Color(INK, 0.88), VIO, 2.0); label(self, at + Vector2(14, 23), s, 17)
 ## a dial turns see-through while something important stands behind it
 func see_through(dt: float) -> void:
 	var t := view(); var list: Array = []
@@ -301,25 +335,38 @@ func see_through(dt: float) -> void:
 	if aim != Vector2.INF: list.append([t * aim, 20.0])
 	var d := dials()
 	for k in d: var on := list.any(func(q): return q[0].distance_to(d[k][0]) < d[k][1] + q[1]); fades[k] = move_toward(fades.get(k, 0.0), 1.0 if on else 0.0, dt * 5)
+	var up := tops()
+	for k in up: var on := list.any(func(q): return up[k].grow(q[1]).has_point(q[0])); fades[k] = move_toward(fades.get(k, 0.0), 1.0 if on else 0.0, dt * 5)
+## arrows keep out of the button corner and off the lesson
+func aside(a: Vector2, r: float) -> Vector2:
+	if a.x > size.x - 190 - r and a.y > size.y - 190 - r: a = Vector2(a.x, size.y - 190 - r) if a.x > size.x - 60 else Vector2(size.x - 190 - r, a.y)
+	if hint_box.has_area() and hint_box.grow(r * 0.8).has_point(a): a.y = hint_box.position.y - r
+	return a
+func boss_arrow(p: Vector2) -> void:
+	var c := size / 2; var d := (p - c).normalized(); var k := minf((size.x / 2 - 34) / maxf(absf(d.x), 0.001), (size.y / 2 - 74) / maxf(absf(d.y), 0.001)); var a := aside(c + d * k, 30); var s := d.orthogonal()
+	if a.y < 108: a.y = 108
+	for q in [[29.0, 12.0, INK], [26.0, 9.0, RED]]: draw_colored_polygon(PackedVector2Array([a + d * q[0], a + d * 8 + s * q[1], a + d * 8 - s * q[1]]), q[2])
+	draw_circle(a, 17, INK); draw_circle(a, 15, RED); draw_circle(a, 13, Color("1c2629")); var m: Array = FACES.get(g.boss.kind, FACES.foreman); var tx: Array = Art.man[m[0]]
+	draw_texture_rect_region(Art.sheet(tx, Art.sprites), Rect2(a - Vector2(11, 11), Vector2(22, 22)), Rect2(tx[0] + tx[2] * m[1], tx[1] + tx[3] * m[2], tx[2] * m[3], tx[2] * m[3])); label(self, a + Vector2(0, 31), "%d m" % maxi(1, int(g.me.position.distance_to(g.boss.position) / 20)), 13, BONE, 1, true)
 func goal_arrow(aim: Vector2) -> void:
 	var t := view(); var p: Vector2 = t * aim; var bob := 4 * sin(Time.get_ticks_msec() / 160.0); var safe := Rect2(24, 74, size.x - 48, size.y - 98)
 	if safe.has_point(p) and not (p.x < 215 and p.y < 175):
 		var q := p + Vector2(0, -62 + bob); q.y = maxf(q.y, (98 if absf(p.x - size.x / 2) < 130 else 66) + bob); draw_colored_polygon(PackedVector2Array([q + Vector2(-17, -15), q + Vector2(17, -15), q + Vector2(0, 11)]), INK); draw_colored_polygon(PackedVector2Array([q + Vector2(-12, -12), q + Vector2(12, -12), q + Vector2(0, 6)]), VIO); return
-	var c := size / 2; var d := (p - c).normalized(); var k := minf((size.x / 2 - 200) / maxf(absf(d.x), 0.001), (size.y / 2 - 96) / maxf(absf(d.y), 0.001)); var a := c + d * (k + bob); var n := d.orthogonal()
+	var c := size / 2; var d := (p - c).normalized(); var k := minf((size.x / 2 - 200) / maxf(absf(d.x), 0.001), (size.y / 2 - 96) / maxf(absf(d.y), 0.001)); var a := aside(c + d * (k + bob), 34); var n := d.orthogonal()
 	draw_colored_polygon(PackedVector2Array([a + d * 25, a + n * 21 - d * 13, a - d * 5, a - n * 21 - d * 13]), INK); draw_colored_polygon(PackedVector2Array([a + d * 19, a + n * 15 - d * 9, a - d * 2, a - n * 15 - d * 9]), VIO)
 	label(self, a - d * 32 + Vector2(0, 6), "%d m" % maxi(1, int(g.me.position.distance_to(aim) / 20)), 16, VIO, 1, true)
 func arrows() -> void:
 	if size.x < 50: return
 	# show where the next rats or a fallen friend are when off screen
 	var t := view(); var n := 0; var list: Array = []; var drawn: Array = []
-	if g.boss: list.append([g.boss.position, RED])
+	if g.boss and not full().grow(-4).has_point(t * (g.boss.position + Vector2(0, -34))): boss_arrow(t * (g.boss.position + Vector2(0, -34)))
 	var aim := Story.aim_for(g) if Story.now else Vector2.INF
 	if aim != Vector2.INF and not g.me.down: goal_arrow(aim)
 	if g.cats.size() > 1 and g.cats[1].down: list.append([g.cats[1].position, AMB])
-	if g.rats.size() < 7: for r in g.rats: list.append([r.position, RED])
+	if g.rats.size() < 7: for r in g.rats: if not r is Boss: list.append([r.position, RED])
 	for q in list:
 		var p: Vector2 = t * (q[0] + Vector2(0, -12)); if full().grow(-4).has_point(p) or n > 6: continue
-		n += 1; var c := size / 2; var d := (p - c).normalized(); var k := minf((size.x / 2 - 22) / maxf(absf(d.x), 0.001), (size.y / 2 - 60) / maxf(absf(d.y), 0.001)); var a := c + d * k; var s := d.orthogonal() * 5
+		n += 1; var c := size / 2; var d := (p - c).normalized(); var k := minf((size.x / 2 - 22) / maxf(absf(d.x), 0.001), (size.y / 2 - 60) / maxf(absf(d.y), 0.001)); var a := aside(c + d * k, 12); var s := d.orthogonal() * 5
 		if drawn.any(func(v): return v.distance_to(a) < 18): continue
 		drawn.append(a)
 		draw_colored_polygon(PackedVector2Array([a + d * 17, a + s, a - s]), INK); draw_colored_polygon(PackedVector2Array([a + d * 13, a + s * 0.7 + d, a - s * 0.7 + d]), q[1])

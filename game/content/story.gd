@@ -43,6 +43,9 @@ static var part := 0
 static var load_by: Actor     # who carries a crate
 static var home := Vector2.ZERO
 static var cart: Actor
+static var cart_from := Vector2.ZERO
+static var cart_near := true
+static var cart_hit := 0.0      # until when it counts as attacked
 static var mark: Actor
 static var lanes := {}
 static var fresh := []        # what the last mission opened
@@ -75,7 +78,7 @@ static func setup(g) -> void:
 				s.node = Art.sprite("supply" if now.kind == "carry" else "t_cage"); s.node.position = q; g.world.add_child(s.node)
 			spots.append(s)
 	if now.kind == "escort":
-		var a := clear_spot(g, now.pts[0]); cart = Actor.new().setup("cart", 520.0 + 45 * now.level, 0, 20); cart.position = a; cart.t = 99999.0; g.world.add_child(cart); g.decoys.append(cart); home = clear_spot(g, now.pts[1])
+		var a := clear_spot(g, now.pts[0]); cart = Actor.new().setup("cart", 520.0 + 45 * now.level, 0, 20); cart.position = a; cart_from = a; cart_hit = 0; cart_near = true; cart.t = 99999.0; g.world.add_child(cart); g.decoys.append(cart); home = clear_spot(g, now.pts[1])
 		for i in g.cats.size(): g.cats[i].position = clear_spot(g, a + Vector2(-20 + 50 * i, 64))
 		g.cam.position = g.cats[0].position
 ## the rats of this part
@@ -125,7 +128,7 @@ static func step(g, dt: float) -> void:
 		"escort":
 			if not is_instance_valid(cart) or cart.hp <= 0: g.lose(); return
 			var near: bool = g.cats.any(func(c): return not c.down and g.dist(c.position, cart.position) < 120)
-			cart.vel = Vector2.ZERO
+			cart.vel = Vector2.ZERO; cart_near = near; if cart.flash > 0: cart_hit = g.run_time + 1.2
 			if near: cart.vel = g.steer(cart, home, path(g, "cart", home)) * 25; cart.position += cart.vel * dt; g.collide(cart, true)
 			if g.dist(cart.position, home) < 45: done = 1
 		"hunt":
@@ -172,7 +175,7 @@ static func note(g) -> String:
 			if g.cats.any(func(c): return not c.down and spots.any(func(s): return not s.ok and g.dist(c.position, s.p) < 62)): return "Stay in the circle"
 			return "%d of %d done. Follow the arrow." % [done, spots.size()] if not now.has("friend") else "Follow the arrow to " + Save.HEROES[now.friend].name
 		"carry": return "Bring it to the " + now.get("to", "station") if load_by else "%d of %d home. Get the next crate." % [done, spots.size()]
-		"escort": return "Stay beside the cart"
+		"escort": return "Cart under attack" if g.run_time < cart_hit else "The cart waits for you" if not cart_near else "%d m to go" % maxi(1, int(cart.position.distance_to(home) / 20)) if is_instance_valid(cart) else ""
 		"hunt": return "Bring him down" if mark else "He is close"
 	return ""
 static func draw_ground(g, c: CanvasItem) -> void:
