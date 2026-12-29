@@ -197,6 +197,7 @@ static func value(k: String, v, like, g):
 		"run": return run(v, g)
 		"marks": return marks(v)
 		"rank", "at": return whole(v, 1, Rank.LIST.size())
+		"show": return whole(v, 0, 2)
 		"book": return counts(v)
 		"found": return by(v, Save.SETS.keys(), func(x): return ids(x, slots) if x is Array else null)
 		"paid": return ids(v, Book.PAY.keys().reduce(func(a, s): return a + Book.pages(s).map(func(p): return p[0]), []))
@@ -214,7 +215,7 @@ static func worn(v):
 	var o := {}
 	for s in v:
 		var it = piece(v[s])
-		if it == null or it.slot != s: lost += 1
+		if it == null or not s is String or it.slot != s: lost += 1
 		else: o[s] = it
 	return o
 static func stock(v: Dictionary) -> Dictionary:
