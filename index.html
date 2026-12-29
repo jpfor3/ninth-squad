@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover"><title>Ninth Squad</title>
-<meta name="claude:search" content="Ninth Squad, a 2.5D top-down action game in landscape: armed cats against waves of rats. Play a story of 30 missions in five chapters or an endless mode, unlock seven cats, collect armour sets, guns, traps and element spells, and fight five bosses. Wave shooter, horde survival, roguelite, cats vs rats.">
+<meta name="claude:search" content="Ninth Squad, a 2.5D top-down action game in landscape: armed cats against waves of rats. Play a story of 36 missions in six chapters or an endless mode, unlock seven cats, collect armour sets, guns, traps and element spells, and fight eight bosses. Wave shooter, horde survival, roguelite, cats vs rats.">
 <style>@font-face{font-family:NS1;src:url(load-title.ttf?v=781496fdaf8e04cf);font-display:block}@font-face{font-family:NS2;src:url(load-text.ttf?v=30f8ed4d07821100);font-display:block}
 html,body,#canvas{margin:0;padding:0;border:0}body{background:#070c10;color:#efe6d2;overflow:hidden;touch-action:none}#canvas{display:block}#canvas:focus{outline:none}
 #load{position:fixed;inset:0;overflow:hidden;background:#070c10;font:600 clamp(13px,3.8vh,22px)/1.3 NS2,sans-serif;transition:opacity .5s .16s;user-select:none;-webkit-user-select:none;--u:min(1vh,.56vw)}
@@ -62,7 +62,7 @@ window.AudioContext=class extends A{constructor(o){super(o);all.push(this)}};
 window.nsSession=m=>{try{if(navigator.audioSession)navigator.audioSession.type=m?'playback':'ambient'}catch(e){}};nsSession(1);
 document.addEventListener('visibilitychange',set);addEventListener('pageshow',set);for(const e of ['touchend','pointerup','keydown'])addEventListener(e,set,true)})();</script><script>// Offline play. Every file has its content hash in its address, so files of two versions never mix and an unchanged one is never loaded again.
 // The page stores what it downloads anyway; when all files are there it stores itself, and only then the files of older versions go. See page/sw.js.
-const FILES={"index.wasm":["ff9a6dd128625680",32012415],"index.pck":["0fbf9c16bbfad68d",9415392],"index.more.pck":["87b5455481288ad5",9237972],"index.js":["c430d0e8fbfdbb75",282807],"index.audio.worklet.js":["5b476a9c9ce642c0",7298],"index.audio.position.worklet.js":["9563a71ccf01e408",2968],"load-title.ttf":["781496fdaf8e04cf",109944],"load-text.ttf":["30f8ed4d07821100",96028],"app.webmanifest":["7c5645072966e931",356],"index.icon.png":["689fce82b34c61fc",54401]},BUILD='73fc1d39615151fc';
+const FILES={"index.wasm":["ff9a6dd128625680",32012415],"index.pck":["28da14a7838eab38",9454664],"index.more.pck":["87b5455481288ad5",9237972],"index.js":["c430d0e8fbfdbb75",282807],"index.audio.worklet.js":["5b476a9c9ce642c0",7298],"index.audio.position.worklet.js":["9563a71ccf01e408",2968],"load-title.ttf":["781496fdaf8e04cf",109944],"load-text.ttf":["30f8ed4d07821100",96028],"app.webmanifest":["7c5645072966e931",356],"index.icon.png":["689fce82b34c61fc",54401]},BUILD='47e9ccba2107df3c';
 window.NSO=(()=>{
 const BIG=['index.wasm','index.pck','index.more.pck'],HOME=new URL('./',location.href).href,PAGE=HOME+'index.html',net=window.fetch.bind(window),jobs=[];
 const at=n=>HOME+n+'?v='+FILES[n][0];
@@ -178,7 +178,7 @@ function fullTip(){if(!/iPhone/.test(navigator.userAgent)||navigator.standalone|
 const b=document.createElement('button');b.textContent='For full screen: tap Share, then Add to Home Screen';
 b.style.cssText='position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:90vw;padding:12px 18px;border:2px solid #f0b13c;border-radius:6px;background:#0b1519;color:#efe6d2;font:600 16px/1.2 NS2,sans-serif;z-index:9';
 b.onclick=()=>b.remove();document.body.append(b);setTimeout(()=>b.remove(),10000)}
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9415392,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9454664,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 (function(){
 const lost=e=>fail(e.reason);
