@@ -11,18 +11,18 @@ static var laid := ""
 static var heard := ""; static var seen: Array = ["", "", "", 0, 0]      # view, message, camera, age of the code in seconds, is it old
 static var want := 0              # what was tapped while the script was still loading
 static var fake: Array = []       # tests: takes the place of what the script says
-static func enter(_g) -> void: on = true; side = 0; lines = 0; want = 0; heard = ""; seen = ["", "", "", 0, 0]; Link.close(); if OS.has_feature("web"): Link.web()
+static var game                   # main.gd
+static func enter(g) -> void: game = g; on = true; side = 0; lines = 0; want = 0; heard = ""; seen = ["", "", "", 0, 0]; Link.close(); if OS.has_feature("web"): Link.web()
 ## the host wants a further friend
-static func more(_g) -> void:
-	on = true; side = 1; lines = Link.open.size(); want = 0; var j := Link.web(); if j: j.patience(60); j.more()
+static func more(g) -> void:
+	game = g; on = true; side = 1; lines = Link.open.size(); want = 0; var j := Link.web(); if j: j.patience(60); j.more()
 static func leave() -> void:
-	if Link.open: hand_over(null); return
+	if Link.open: hand_over(game); return
 	if side and not MeetWave.on: side = 0; place(null, Rect2()); Link.close(); return
 	on = false; MeetWave.on = false; place(null, Rect2()); Link.close()
 ## the one place that knows what comes after
 static func hand_over(g) -> void:
 	place(null, Rect2()); var j := Link.web(); if j: j.patience(8); j.hide()
-	if g == null: g = Engine.get_main_loop().root.get_child(-1)
 	if ResourceLoader.exists("res://content/team.gd"): on = false; load("res://content/team.gd").enter(g)
 	else: MeetWave.enter(g)      # until the fight for four is there
 static func pick(n: int) -> void:

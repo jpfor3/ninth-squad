@@ -22,7 +22,7 @@ static func close() -> void:
 	_srv = null; _tcp.clear(); _buf.clear(); open.clear(); inbox.clear(); role = ""; slot = 0
 ## to = slot, or -1 for everybody on the line
 static func send(data: PackedByteArray, to := -1) -> void:
-	if _js: _js.send(to, data.hex_encode()); return      # the engine cannot hand bytes to the page; this is the quickest way round
+	if _js: _js.send(to, data.hex_encode()); return      # as hex digits, the engine cannot hand bytes to the page. The other way round it can
 	for s in _tcp: if (to < 0 or to == s) and open.has(s): _tcp[s].put_u32(data.size()); _tcp[s].put_data(data)
 ## call once per frame, then empty the inbox
 static func poll() -> void:

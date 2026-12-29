@@ -96,7 +96,7 @@ function beat(){if(tick)return;last=now();tick=setInterval(()=>{const t=now(),pa
  const p=new Uint8Array(9);p[0]=PING;new DataView(p.buffer).setFloat64(1,t);
  for(const l of all){if(pause>1500){l.heard=Math.min(t,l.heard+pause);if(l.away)l.away+=pause}post(l,p);if(l.away?t>l.away:t-l.heard>QUIET)gone(l)}},1000)}
 const leave=()=>{for(const l of Object.values(up))post(l,Uint8Array.of(AWAY,patience))};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)leave();else for(const l of Object.values(up))post(l,Uint8Array.of(BACK))});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)leave();else{for(const l of Object.values(up))post(l,Uint8Array.of(BACK));if(awake)light(true)}});
 addEventListener('pagehide',()=>{for(const l of Object.values(up))post(l,Uint8Array.of(BYE))});
 function send(to,s){let b;if(typeof s==='string'){b=new Uint8Array(s.length/2+1);for(let i=1,k=0;i<b.length;i++,k+=2){const x=s.charCodeAt(k),y=s.charCodeAt(k+1);b[i]=(x<58?x-48:x-87)<<4|(y<58?y-48:y-87)}}else{b=new Uint8Array(s.length+1);b.set(s,1)}
  for(const k in up)if(to<0||to==k){let i=1;for(;b.length-i>PART;i+=PART){const p=b.slice(i-1,i+PART);p[0]=PART_;post(up[k],p)}const p=i===1?b:b.slice(i-1);p[0]=DATA;post(up[k],p)}}
@@ -148,6 +148,8 @@ async function scanNow(){const t=turn;stopCam();const n=scan;st.view='camera';st
   if(reader)try{found=(await reader.detect(video)).map(q=>q.rawValue)}catch(e){reader=null;await eye().catch(()=>{});continue}
   else{const q=glance(video,c,x,i++);if(q)found=[q]}
   if(n!==scan)return;for(const q of found)if(got(q))return}}
+// a phone that waits for the other one must not switch its screen off
+let lock=null,awake=false;async function light(on){awake=on;try{if(!on){const l=lock;lock=null;if(l)await l.release()}else if(!lock&&navigator.wakeLock&&!document.hidden){lock=await navigator.wakeLock.request('screen');lock.onrelease=()=>{lock=null};if(!awake)light(false)}}catch(e){}}
 // ---------------------------------------------------------------- what lies over the drawn page: the code or the camera picture
 let box=null,paper=null,drawn='',area=null;
 const tag=(n,css,to)=>{const e=document.createElement(n);e.style.cssText=css;to.append(e);return e};
@@ -165,16 +167,16 @@ function text(which){const P=nsBack.parts,b=P.button,shut=b('Close',P.close);
   P.panel('Your code as text',[...list,shut],true);P.field().value=code;P.field().setAttribute('aria-label','Your code');P.note(side===1?'Send it to one friend. They send you a code back.':'Send it back to the host, and stay on this page.');return}
  const check=()=>{const f=P.field();if(!f)return;if(got(f.value))P.close();else P.note(SAY[st.why]||'This code does not work.',true)},paste=()=>{const no=()=>{P.field().focus();P.note('Hold the field and choose Paste.')};try{navigator.clipboard.readText().then(t=>{if(P.field()){P.field().value=t;check()}},no)}catch(e){no()}},list=[];
  if(navigator.clipboard&&navigator.clipboard.readText)list.push(b('Paste',paste,true));list.push(b('Use the code',check,!list.length),shut);P.panel(side===1?'The code of your friend':'The code of the host',list);P.field().placeholder='The code goes here. It starts with '+(side===1?'NSG.':'NSH.');P.field().setAttribute('aria-label','Code');P.field().addEventListener('paste',()=>setTimeout(check,50))}
-return{look2:glance,pack,unpack,sdp,address,best,qr,crc, // these are pure, see bake/test_code.mjs
+return{glance,pack,unpack,sdp,address,best,qr,crc, // these are pure, see bake/test_code.mjs
  able:()=>typeof RTCPeerConnection==='function',
  // the camera is asked for first: only then Safari and Chrome name the real addresses of this device
- async host(){const t=++turn;side=1;st.why='';if(!st.cam){st.view='camera';try{const s=await open();for(const x of s.getTracks())x.stop();st.cam='ok'}catch(e){st.cam=e}if(t!==turn)return}await offer()},
- join(){turn++;side=2;for(const l of wait.slice())gone(l);shown=null;scanNow()},
+ async host(){light(true);const t=++turn;side=1;st.why='';if(!st.cam){st.view='camera';try{const s=await open();for(const x of s.getTracks())x.stop();st.cam='ok'}catch(e){st.cam=e}if(t!==turn)return}await offer()},
+ join(){light(true);turn++;side=2;for(const l of wait.slice())gone(l);shown=null;scanNow()},
  more(){turn++;if(shown&&now()-shown.made<60000){st.view='code';draw()}else offer()},fresh(){turn++;st.why='';offer()},scan(){scanNow()},
  back(){turn++;stopCam();st.why='';st.view=shown?'code':side===2?'nocam':'';draw()},
  // leaves the page of meeting up, the lines stay
  hide(){turn++;stopCam();for(const l of wait.slice())gone(l);shown=null;st.view=st.why='';area=null;draw();nsBack.parts.close()},
- close(){nsLink.hide();for(const l of Object.values(up))gone(l);up={};who={};out=[];role='';side=slot=0;st.cam=st.cam==='ok'?'ok':''},
+ close(){light(false);nsLink.hide();for(const l of Object.values(up))gone(l);up={};who={};out=[];role='';side=slot=0;st.cam=st.cam==='ok'?'ok':''},
  look:()=>JSON.stringify([st.view,SAY[st.why]||'',st.cam,shown?Math.floor((now()-shown.made)/1000):0,shown&&now()-shown.made>OLD*1000?1:0]),
  place(x,y,w,h){area=w>0?[x,y,w,h]:null;draw()},text,got,send,take,patience(n){patience=n},slot:()=>slot,role:()=>role,
  who:()=>Object.keys(who).map(s=>s+':'+(KINDS[who[s]]||KINDS[0])).join(','),rtt:s=>up[s]?Math.round(up[s].rtt*10)/10:-1,code:()=>shown?shown.code:'',
