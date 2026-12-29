@@ -180,7 +180,7 @@ def glove(k, arm=True):
     else: arm and s("M-9 -7V7", WIRE, 1.8); e(-1, 0, 1.7, f="#ff4a4a")
 
 # ---------------------------------------------------------------- collars: a band low on the scarf, its tag hangs at the front
-BAND = {"ninth": "#4f6470", "magnet": "#3e4b52", "twin": "#5d6b4a", "blood": "#b5202a", "bell": HIDE, "gold": BRASS, "clock": HIDE, "echo": "#4d5f78", "oath": "#66757b"}; COLLARS = list(BAND)
+BAND = {"ninth": "#4f6470", "magnet": "#3e4b52", "twin": "#5d6b4a", "blood": "#b5202a", "bell": HIDE, "gold": BRASS, "clock": HIDE, "echo": "#4d5f78", "oath": "#66757b", "lamp": HIDE}; COLLARS = list(BAND)
 def collar(k):
     c = BAND[k]; w = 5.6 if k == "oath" else 4
     s("M57 70Q82 85 105 68", K, w + 4.4); s("M57 70Q82 85 105 68", c, w); s("M62 71.500Q82 82 101 70", lite(c, .35), 1.1)
@@ -196,6 +196,7 @@ def collar(k):
         elif k == "clock": be(0, 5, 7.6, 7.6, BRASS, 2.5, lw=2.2, lt="#ffd876"); e(0, 5, 5, f="#efe6cc"); s("M0 5L-1.500 1.500M0 5L3 3.500", K, 1.4)
         elif k == "echo":
             for x, q in ((5, "#3b5562"), (0, "#5fa5b8"), (-5, "#8fdcee")): b(f"M{x-3.5} -1H{x+3.5}V10H{x-3.5}Z", q, 1.5, 1.8)
+        elif k == "lamp": b("M-5.500 0H5.500L7 11H-7Z", "#ffc24a", 2.5, 2.2, lt="#fff2b8"); s("M0 3Q3.500 6.500 0 9.500Q-3.500 6.500 0 3", "#e8641e", 2); b("M-7 0Q0 -8 7 0Z", "#3f4a4f", 1.5, 2); b("M-8 10H8V13.500H-8Z", "#3f4a4f", 1.5, 2)
         else: b("M0 -5L6 2L0 9L-6 2Z", "#2d383d", 2, 2.2, lt="#849195")
 
 # ---------------------------------------------------------------- where the seven cats are dressed
