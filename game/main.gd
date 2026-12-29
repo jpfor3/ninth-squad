@@ -157,7 +157,7 @@ func _ready() -> void:
 			Save.mute = true; sim_from = clampi(int(h[1]), 1, 60); var lead: Array = Save.HEROES.keys().filter(func(k): return k in h)
 			if lead and lead[0] not in ["rook", "boulder"]: Story.pretend(3, 5); Save.d.pair = [lead[0], "rook"]
 			if "wise" in h: Save.d.rank = 4; Save.d.at = 4      # bosses with their second-visit moves
-			start_run(lead[0] if lead else "rook"); sim_from = 0; if "ready" in h: me.ult = 1.0
+			start_run(lead[0] if lead else "rook"); sim_from = 0; if "ready" in h: for c in cats: c.ult = 1.0
 			if "full" in h:      # a long run: many Instincts and a full backpack
 				Save.mute = true; Story.pretend(3, 5); for k in perks.keys().slice(0, 23): owned[k] = 1
 				Save.d.bag = 14; cleared = wave - 1; pouch = {"scrap": 5990, "leather": 384, "powder": 231, "plate": 158}; kills = 1412; trap_kills = 96; run_time = 698; for i in 11: find(Save.loot(9, i % 4), Vector2.ZERO)
@@ -769,7 +769,7 @@ func tick_rat(r: Actor, dt: float) -> void:
 						r.t = 0.13; r.revive -= 1; play("shoot", -7); var m := r.position + Vector2(16 * r.face, -16); bullets.append({"p": m, "v": r.aim.rotated(randf_range(-0.05, 0.05)) * 250, "l": 330.0, "d": 7.0, "by": r, "k": "rat", "o": r.position})
 						if r.revive <= 0: r.state = ""; r.t = randf_range(1.8, 2.8)
 				else:
-					if d > 200: want = steer(r, tg.position)
+					if d > 200 or not RatPack.inside(self, r): want = steer(r, tg.position)      # never shoots from outside the map, nobody could hit back
 					elif d < 95: want = -dir
 					elif r.t <= 0 and not clear_shot(r.position, tg.position): want = steer(r, tg.position); r.t = 0.0
 					elif r.t <= 0 and r.position.x > 10 and r.position.x < MAP.x - 10: r.state = "aim"; r.t = 0.65; r.aim = (tg.position + Vector2(0, -14) - r.position - Vector2(16 * r.face, -16)).normalized()

@@ -39,7 +39,7 @@ static func arg(a: String) -> void:
 	if a.begins_with("--order="): always = a.substr(8)
 	if a.begins_with("--habit="): habit = ["careful", "balanced", "bold"].find(a.substr(8))
 	if a == "--ult=call": asks = 1
-	if a == "--plain": plain = true
+	if a.begins_with("--plain"): plain = true
 static func reset() -> void:
 	now = always if always in LIST else "follow"; spot = Vector2.INF; line = {}; wait = 0; goals.clear(); home = {}
 ## in the endless mode an order lasts for one wave

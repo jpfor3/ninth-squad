@@ -19,7 +19,8 @@
 - `./bake/watch.sh 8 "1 2 3"` lets bots play the endless mode up to wave 8 with three seeds; `ARGS="--mode=week --shift=7"` plays next week's rule, `--mode=day` the Night Order.
 - `./bake/bench.sh common` compares the nine normal guns, `./bake/bench.sh own` each special gun with its normal one: few rats, a crowd, one brute, and a last stand until the squad falls. `ONLY=`, `KINDS=`, `SEED=` and `ADD=1` run or add parts; last stands are noisy, use 60 runs or more.
 - `./bake/tests.sh` runs all test scripts side by side, `./bake/tests.sh book crew` only two. `bake/test_book.gd` checks ranks, the field book and the second-visit moves of the bosses, `bake/test_line.gd` checks chapter five and the Conductor, `bake/test_crew.gd` checks Sonjimon, `bake/test_skill.gd` all 42 personal upgrades. Bots take `--skills=0` or `1` (everyone on level 9 with the left or right upgrades, `2` without).
-- Endless test links also take a cat (`#wave-7-sonjimon`), `-ready` for a full ultimate and `-wise` for bosses with their second-visit moves; `#station-3-4-full` shows a filled field book. Bots take `--rank=4`.
+- Endless test links also take a cat (`#wave-7-sonjimon`), `-ready` for full ultimates and `-wise` for bosses with their second-visit moves; `#station-3-4-full` shows a filled field book. Bots take `--rank=4`.
+- `./bake/duo.sh "3-5 w-12-ash" 10 order=attack weak=0.8` measures the bot partner over many runs: wins, falls, time in acid; the options stand at its top. `bake/test_orders.gd` checks the orders and habits. Bots take `--order=hold`, `--habit=bold`, `--ult=call` and `--plain` (partners do not step out of acid and fuses).
 - `bake/pack_crew.py` makes the face and portrait of cats added later (`art/pack_crew.png`); the drawings are in `concept/art/chars.py`.
 - `bake/test_save.gd` checks saving, wearing armour and that every gun, trap and cat can be unlocked. Copy it next to `project.godot` and run it with `./gd.sh --headless --script`.
 
@@ -41,6 +42,7 @@
 | `content/skill.gd` | personal upgrades: two to choose from at levels 3, 6 and 9 for every cat |
 | `content/drill.gd` | the practice round before the first mission |
 | `content/more.gd` | web only: picks up the second file with most of the music, see `shell.html` and the preset "More" |
+| `content/orders.gd` | orders for the partner in a fight, and the habits of each cat in the station |
 | `content/feel.gd` | hit effects, slow motion, vibration and the danger sign; never changes a rule |
 | `content/rank.gd` | the ten ranks of the endless mode |
 | `content/book.gd` | the field book: pages, counts and rewards |

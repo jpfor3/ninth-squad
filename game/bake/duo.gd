@@ -1,8 +1,8 @@
 extends SceneTree
 # How well does the bot partner do? See duo.sh. The game plays by itself as with --sim, this only looks on, gives orders and prints one line at the end:
-# ROW what order habit won seconds health-left downs-partner downs-leader waves | seconds the partner spent: acid fuse stuck, bullets on shields from the front, bullets, health the guarded thing lost
+# ROW what order habit won seconds health-left downs-partner downs-leader waves | seconds the partner spent: acid fuse stuck, bullets on shields from the front, bullets, health the guarded thing lost, shots of rats from outside the map
 var n := 0; var m; var a := {}; var O = null; var down := [false, false]; var won := 0; var waves := 0; var hp := 0.0; var t := 0.0; var name_ := ""
-var s := {"acid": 0.0, "fuse": 0.0, "stuck": 0.0, "want": 0.0, "trail": [], "shots": 0, "front": 0, "dp": 0, "dl": 0, "cart": 0.0}
+var s := {"acid": 0.0, "fuse": 0.0, "stuck": 0.0, "want": 0.0, "trail": [], "shots": 0, "front": 0, "dp": 0, "dl": 0, "cart": 0.0, "outside": 0}
 func arg(k: String, d := "") -> String: return a.get(k, d)
 func watch(c: Actor, dt: float) -> void:      # what the partner does wrong, seen from outside
 	if c.down or m.state != "play": return
@@ -18,6 +18,8 @@ func watch(c: Actor, dt: float) -> void:      # what the partner does wrong, see
 		var r: Actor = null; var bd := 1e9
 		for q in m.rats: if absf(c.aim.angle_to(q.position - c.position)) < 0.12 and m.dist(q.position, c.position) < bd: bd = m.dist(q.position, c.position); r = q
 		if r and r.kind == "shield" and r.stun <= 0 and c.aim.dot(-r.aim) > 0.3: s.front += 1
+func snipes() -> void:      # shots from outside the map, where nobody can hit back
+	for b in m.bullets: if b.k == "rat" and not b.has("seen"): b["seen"] = 1; s.outside += 0 if Rect2(4, 4, 1592, 1000).has_point(b.o) else 1
 func give(o: String) -> void: if O and o: O.set_order(m, o)
 ## when the player would say it: "spot" = hold in the circle the leader stands in, "wall" = hold where the wave begins
 func order_now() -> void:
@@ -42,6 +44,7 @@ func _process(dt: float) -> bool:
 	if m.state != "play": look(); return false
 	var c: Actor = m.cats[1] if m.cats.size() > 1 else null
 	if c: order_now(); watch(c, dt)
+	snipes()
 	look(); return false
 func look() -> void:
 	t = m.run_time; hp = 0.0; for c in m.cats: hp += maxf(0, c.hp) / c.max_hp / m.cats.size()
@@ -51,4 +54,4 @@ func look() -> void:
 	if is_instance_valid(Story.cart) and Story.now and Story.done >= 0: s.cart = 1.0 - maxf(0, Story.cart.hp) / Story.cart.max_hp
 	waves = m.cleared; won = 1 if m.state in ["won", "after"] and Story.now or Story.now.is_empty() and m.cleared >= int(arg("until", "5")) else 0
 func _finalize() -> void:
-	print("ROW %s %s %s %d %.0f %.2f %d %d %d %.2f %.2f %.2f %d %d %.2f" % [name_, arg("order", "-"), arg("habit", "-"), won, t, hp if won else 0.0, s.dp, s.dl, waves if Story.now.is_empty() else won, s.acid, s.fuse, s.stuck, s.front, s.shots, s.cart])
+	print("ROW %s %s %s %d %.0f %.2f %d %d %d %.2f %.2f %.2f %d %d %.2f %d" % [name_, arg("order", "-"), arg("habit", "-"), won, t, hp if won else 0.0, s.dp, s.dl, waves if Story.now.is_empty() else won, s.acid, s.fuse, s.stuck, s.front, s.shots, s.cart, s.outside])
