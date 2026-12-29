@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover"><title>Ninth Squad</title>
-<meta name="claude:search" content="Ninth Squad, a 2.5D top-down action game in landscape: armed cats against waves of rats. Play a story of 24 missions in four chapters or an endless mode, unlock six cats, collect armour sets, guns, traps and element spells, and fight four bosses. Wave shooter, horde survival, roguelite, cats vs rats.">
-<style>@font-face{font-family:NS1;src:url(load-title.ttf);font-display:block}@font-face{font-family:NS2;src:url(load-text.ttf);font-display:block}
+<meta name="claude:search" content="Ninth Squad, a 2.5D top-down action game in landscape: armed cats against waves of rats. Play a story of 30 missions in five chapters or an endless mode, unlock seven cats, collect armour sets, guns, traps and element spells, and fight five bosses. Wave shooter, horde survival, roguelite, cats vs rats.">
+<style>@font-face{font-family:NS1;src:url(load-title.ttf?v=781496fdaf8e04cf);font-display:block}@font-face{font-family:NS2;src:url(load-text.ttf?v=30f8ed4d07821100);font-display:block}
 html,body,#canvas{margin:0;padding:0;border:0}body{background:#070c10;color:#efe6d2;overflow:hidden;touch-action:none}#canvas{display:block}#canvas:focus{outline:none}
 #load{position:fixed;inset:0;overflow:hidden;background:#070c10;font:600 clamp(13px,3.8vh,22px)/1.3 NS2,sans-serif;transition:opacity .5s .16s;user-select:none;-webkit-user-select:none;--u:min(1vh,.56vw)}
 #scene{position:absolute;inset:0;width:100%;height:100%}
@@ -23,9 +23,9 @@ html,body,#canvas{margin:0;padding:0;border:0}body{background:#070c10;color:#efe
 .still #bar,.still #rain{display:none}.still *{animation:none!important;transition:none!important}.still .rat{opacity:1;transform:none}
 @media (orientation:portrait){#load{--u:.95vw}#load h1{right:0;left:0;top:9vh;text-align:center}#scene{height:78vh;top:0;width:169vh;left:calc(50vw - 47vh)}#bar{flex-wrap:wrap;justify-content:center;padding-bottom:9vh;background:linear-gradient(#070c1000,#070c10 30%)}#say{flex:1 0 100%;text-align:center}}
 @media (prefers-reduced-motion:reduce){#load *{animation:none!important}#rain{display:none}}</style>
-<link rel="preload" href="load-title.ttf" as="font" type="font/ttf" crossorigin><link rel="preload" href="load-text.ttf" as="font" type="font/ttf" crossorigin><link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="preload" href="load-title.ttf?v=781496fdaf8e04cf" as="font" type="font/ttf" crossorigin><link rel="preload" href="load-text.ttf?v=30f8ed4d07821100" as="font" type="font/ttf" crossorigin><link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png?v=b81e2a133f9ba29f" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
-<meta name='apple-mobile-web-app-capable' content='yes'><meta name='mobile-web-app-capable' content='yes'><meta name='apple-mobile-web-app-status-bar-style' content='black-translucent'><meta name='apple-mobile-web-app-title' content='Ninth Squad'><link rel='manifest' href='app.webmanifest'><style>html,body{overscroll-behavior:none;touch-action:none;background:#0b1113}canvas{touch-action:none;outline:0}</style></head>
+<meta name='apple-mobile-web-app-capable' content='yes'><meta name='mobile-web-app-capable' content='yes'><meta name='apple-mobile-web-app-status-bar-style' content='black-translucent'><meta name='apple-mobile-web-app-title' content='Ninth Squad'><link rel='manifest' href='app.webmanifest?v=7c5645072966e931'><style>html,body{overscroll-behavior:none;touch-action:none;background:#0b1113}canvas{touch-action:none;outline:0}</style></head>
 <body><canvas id="canvas" tabindex="0"></canvas><noscript>The game needs JavaScript.</noscript>
 <div id="load" class="" role="progressbar" aria-label="Loading Ninth Squad" aria-valuemin="0" aria-valuemax="100"><svg id="scene" viewBox="0 0 844 390" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>
 <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#070c10"/><stop offset=".62" stop-color="#14303a"/><stop offset="1" stop-color="#1d4a50"/></linearGradient>
@@ -49,7 +49,7 @@ const load=document.getElementById('load'),$=i=>document.getElementById(i),sh=[.
 const drops=(n,w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.strokeStyle='#a9dbe0';for(let i=0;i<n;i++){const a=Math.random()*w,l=16+Math.random()*30,b=Math.random()*(h-l);x.globalAlpha=.25+Math.random()*.6;x.beginPath();x.moveTo(a,b);x.lineTo(a,b+l);x.stroke()}return 'url('+c.toDataURL()+')'};
 const r=document.querySelectorAll('#rain i');r[0].style.backgroundImage=drops(26,300,420);r[1].style.backgroundImage=drops(20,210,294);
 const tips=['Nothing can hurt you while you dash.','Drag from the trap button to throw a trap.','Two or four pieces of one armour set work together.','Rook gets more scrap from rats killed at close range.','Hold the gun button to fire. Drag it to aim yourself.','In the Long Watch a boss comes every five waves.','Elite rats, bosses and missions drop armour.'];
-let t=Math.floor(Math.random()*tips.length),shown=0;const tip=()=>{$('tip').textContent=innerHeight>innerWidth?'Turn your phone sideways to play.':tips[t%tips.length]};tip();addEventListener('resize',tip);
+let t=Math.floor(Math.random()*tips.length),shown=0;const tip=()=>{if($('tip'))$('tip').textContent=innerHeight>innerWidth?'Turn your phone sideways to play.':tips[t%tips.length]};tip();addEventListener('resize',tip);
 const turn=setInterval(()=>{$('tip').style.opacity=0;setTimeout(()=>{t++;tip();$('tip').style.opacity=1},350)},5200);
 function show(p,cur,all){p=shown=Math.max(shown,Math.min(1,p));sh.forEach((s,i)=>{const f=Math.max(0,Math.min(1,p*8-i));s.firstChild.style.clipPath='inset('+(100-f*100)+'% 0 0 0)';s.classList.toggle('full',f>=1)});
  rats.forEach(q=>q.classList.toggle('on',p>=+q.dataset.at));$('pct').textContent=Math.floor(p*100)+'%';$('load').setAttribute('aria-valuenow',Math.floor(p*100));
@@ -58,7 +58,117 @@ window.NS={show,done(){clearInterval(turn);show(1);load.classList.add('go');setT
 show(0)})();</script><script>// silence while the game is in the background, and sound again after a phone was locked
 (function(){const A=window.AudioContext;if(!A)return;const all=[],set=()=>all.forEach(c=>{if(document.hidden)c.suspend();else if(c.state!=='running')c.resume().catch(()=>{})});
 window.AudioContext=class extends A{constructor(o){super(o);all.push(this)}};
-document.addEventListener('visibilitychange',set);addEventListener('pageshow',set);for(const e of ['touchend','pointerup','keydown'])addEventListener(e,set,true)})();</script><script src="index.js"></script><script>// width of the camera cut-out as a share of the page, read by hud.gd
+document.addEventListener('visibilitychange',set);addEventListener('pageshow',set);for(const e of ['touchend','pointerup','keydown'])addEventListener(e,set,true)})();</script><script>// Offline play. Every file has its content hash in its address, so files of two versions never mix and an unchanged one is never loaded again.
+// The page stores what it downloads anyway; when all files are there it stores itself, and only then the files of older versions go. See page/sw.js.
+const FILES={"index.wasm":["ff9a6dd128625680",32012415],"index.pck":["110b6f8b3b5a919e",9188968],"index.more.pck":["356710e9e323ed33",9226372],"index.js":["c430d0e8fbfdbb75",282807],"index.audio.worklet.js":["5b476a9c9ce642c0",7298],"index.audio.position.worklet.js":["9563a71ccf01e408",2968],"load-title.ttf":["781496fdaf8e04cf",109944],"load-text.ttf":["30f8ed4d07821100",96028],"app.webmanifest":["7c5645072966e931",356],"index.icon.png":["b81e2a133f9ba29f",54289]},BUILD='1252f026ac06f07c';
+window.NSO=(()=>{
+const BIG=['index.wasm','index.pck','index.more.pck'],HOME=new URL('./',location.href).href,PAGE=HOME+'index.html',net=window.fetch.bind(window),jobs=[];
+const at=n=>HOME+n+'?v='+FILES[n][0];
+let room=Promise.resolve(null),able=false,used=false,asked=false,bad=false,fresh=false,looked=0;
+const name='ninth-squad '+new URL(HOME).pathname;
+try{if(window.isSecureContext&&window.caches&&crypto.subtle&&/^http/.test(location.protocol)){able=true;room=caches.open(name).catch(()=>null)}}catch(e){}
+const hash=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].slice(0,8).map(x=>x.toString(16).padStart(2,'0')).join('');
+const right=async(n,b)=>b.byteLength===FILES[n][1]&&await hash(b)===FILES[n][0];
+const type=n=>n.endsWith('.wasm')?'application/wasm':n.endsWith('.js')?'text/javascript':n.endsWith('.ttf')?'font/ttf':n.endsWith('.png')?'image/png':n.endsWith('manifest')?'application/manifest+json':'application/octet-stream';
+const put=async(n,b)=>{const c=await room;if(!c)throw 0;await c.put(at(n),new Response(b,{headers:{'content-type':type(n)}}))};
+const once=()=>{try{if(sessionStorage.nsAgain===BUILD)return false;sessionStorage.nsAgain=BUILD;return true}catch(e){return false}};
+// one of the big files, from the store or from the network. It passes on what arrives, but holds the last piece until the whole is checked
+async function open(n){
+ const c=await room;if(!c)return net(at(n));
+ let hit=null;try{hit=await c.match(at(n))}catch(e){}
+ if(hit){used=true;return hit}
+ asked=true;const r=await net(at(n));if(!r.ok||!r.body)return r;
+ const all=new Uint8Array(FILES[n][1]),from=r.body.getReader();let size=0,held=null,over=false;
+ return new Response(new ReadableStream({async pull(out){for(;;){
+  const {done,value}=await from.read();
+  if(!done){if(size+value.length>all.length)over=true;else all.set(value,size);size+=value.length;const h=held;held=value;if(h){out.enqueue(h);return}continue}
+  if(!over&&size===all.length&&await right(n,all.buffer))jobs.push(put(n,all.buffer).catch(()=>{bad=true}));
+  else{ // the server has another version than this page: start again with the new page, but only once
+   bad=true;if(n===BIG[2]){look(true);throw new Error('other version')}
+   if(once()){location.reload();return new Promise(()=>{})}}
+  if(held)out.enqueue(held);out.close();return}
+ },cancel(w){return from.cancel(w)}}),{headers:{'content-type':type(n)}});
+}
+window.fetch=(u,o)=>typeof u==='string'&&BIG.includes(u)?open(u):net(u,o);
+try{const A=AudioWorklet.prototype,add=A.addModule;A.addModule=function(u,o){return add.call(this,FILES[u]?at(u):u,o)}}catch(e){}
+async function small(n,c){
+ if(await c.match(at(n)))return;
+ for(const how of ['force-cache','reload']){const r=await net(at(n),{cache:how});if(!r.ok)continue;const b=await r.arrayBuffer();if(await right(n,b))return put(n,b)}
+ throw new Error(n);
+}
+// everything of this version is here: from now on the game starts without a network
+async function finish(){
+ await Promise.all(jobs);const c=await room;if(!c||bad)return false;
+ const mine=new Set([PAGE]);for(const n in FILES)mine.add(at(n));
+ const old=await c.match(PAGE);
+ if(!old||!(await old.text()).includes("BUILD='"+BUILD+"'")){
+  for(const n in FILES)if(BIG.includes(n)){if(!await c.match(at(n)))return false}else await small(n,c);
+  const r=await net(HOME,{cache:'no-cache'}),t=r.ok?await r.text():'';
+  if(!t.includes("BUILD='"+BUILD+"'")){look(true);return false}
+  await c.put(PAGE,new Response(t,{headers:{'content-type':'text/html; charset=utf-8'}}));
+ }
+ for(const q of await c.keys())if(!mine.has(q.url))await c.delete(q);
+ return true;
+}
+// is there a newer version? The title screen says so, see content/backup.gd
+async function look(now){
+ if(fresh||!now&&Date.now()-looked<600000)return;looked=Date.now();
+ try{const r=await net('build.txt?t='+looked,{cache:'no-store'}),t=r.ok?(await r.text()).trim():'';if(/^[0-9a-f]{16}$/.test(t)&&t!==BUILD)fresh=true}catch(e){}
+}
+return{open,finish:()=>finish().then(ok=>{NSO.whole=ok},()=>{}),whole:false,isNew:()=>fresh,
+ started(){
+  try{sessionStorage.removeItem('nsAgain')}catch(e){}
+  if(able)try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+  setTimeout(look,15000);addEventListener('online',()=>look());document.addEventListener('visibilitychange',()=>{if(!document.hidden)look()});
+  // ask the browser not to clear the saved game. Firefox would show a question, so there it is only used if already allowed
+  (async()=>{try{const s=navigator.storage;if(!s||!s.persist||await s.persisted())return;if(/Firefox/.test(navigator.userAgent)&&(await navigator.permissions.query({name:'persistent-storage'})).state!=='granted')return;await s.persist()}catch(e){}})();
+ },
+ // the game did not start although all files came from the store: if there is a network, the next try loads them again
+ failed(){if(used&&!asked)net('build.txt?t='+Date.now(),{cache:'no-store'}).then(r=>{if(r.ok)return caches.delete(name)}).catch(()=>{})}};
+})();
+</script><script src="index.js?v=c430d0e8fbfdbb75"></script><script>// The parts of the backup page (content/backup.gd) that only work as real HTML: buttons whose tap may reach the clipboard, and text fields.
+// Godot sees a tap one frame late, and Safari then refuses. So clear buttons lie exactly over the drawn ones. If one is missed, the drawn button opens show().
+window.nsBack=(()=>{
+const news=[],lids={};let code='',box=null,field=null,line=null;
+const say=(k,t)=>news.push([k,t||'']);
+const font='600 17px/1.25 NS2,sans-serif';
+function tag(n,css,text,to){const e=document.createElement(n);e.style.cssText=css;if(text)e.textContent=text;if(to)to.append(e);return e}
+function old(t){ // the way of older browsers and of pages without https
+ const a=tag('textarea','position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;font-size:16px','',document.body);a.value=t;a.readOnly=true;a.focus({preventScroll:true});a.select();a.setSelectionRange(0,t.length);
+ let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok}
+// inside a tap only
+function copy(){const done=()=>{if(box)note('Copied. Paste it into a note or a message to yourself.');say('copied')},no=()=>{if(old(code))done();else if(box){field.focus();field.select();note('Hold the text and choose Copy.')}else show()};
+ if(!code)return;if(navigator.clipboard&&navigator.clipboard.writeText)try{navigator.clipboard.writeText(code).then(done,no)}catch(e){no()}else no()}
+function share(){if(!code||!navigator.share)return;navigator.share({title:'Ninth Squad progress',text:code}).then(()=>say('shared'),e=>{if(!e||e.name!=='AbortError')show()})}
+function note(t,warn){if(line){line.textContent=t;line.style.color=warn?'#ff9c86':'#7ff5e6'}}
+function button(t,f,red){const b=tag('button','flex:1 1 auto;min-width:92px;min-height:46px;padding:0 16px;border:1.5px solid '+(red?'#f08a68':'#7d8d91')+';border-radius:5px;background:'+(red?'#a83c26':'#35464b')+';color:#efe6d2;font:'+font+';touch-action:manipulation',t);b.type='button';b.onclick=f;return b}
+function panel(head,buttons,ro){
+ close();box=tag('div','position:fixed;inset:0;z-index:8;background:#0b1113e6;touch-action:none;padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left));box-sizing:border-box;font:'+font+';color:#efe6d2','',document.body);
+ box.setAttribute('role','dialog');box.setAttribute('aria-label',head);
+ const p=tag('div','max-width:640px;margin:0 auto;padding:12px 14px;box-sizing:border-box;border:1.5px solid #93a3a6;border-radius:8px;background:#1c282c','',box); // at the top, the keyboard of a phone needs the rest
+ tag('div','font:400 21px/1.1 NS1,sans-serif;margin-bottom:6px',head,p);
+ field=tag('textarea','display:block;width:100%;height:74px;box-sizing:border-box;padding:8px;border:1.5px solid #3f4e53;border-radius:5px;background:#0a1012;color:#efe6d2;font:16px/1.25 ui-monospace,monospace;resize:none;touch-action:pan-y;user-select:text;-webkit-user-select:text;word-break:break-all','',p);
+ field.setAttribute('aria-label','Progress code');field.spellcheck=false;field.autocapitalize='off';field.setAttribute('autocorrect','off');field.autocomplete='off';field.readOnly=!!ro;
+ line=tag('div','min-height:21px;margin:6px 0;color:#7ff5e6','',p);line.setAttribute('role','status');
+ const row=tag('div','display:flex;flex-wrap:wrap;gap:8px','',p);row.append(...buttons);
+ box.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')shut()})}
+function shut(){close();say('closed')}
+function close(){if(!box)return;box.remove();box=field=line=null;scrollTo(0,0);const c=document.getElementById('canvas');if(c)c.focus({preventScroll:true})}
+function show(){const b=[button('Copy',copy,true)];if(navigator.share)b.push(button('Share',share));b.push(button('Close',shut));
+ panel('Your progress as text',b,true);field.value=code;field.onfocus=()=>field.select();note('Keep all of it, from NS1 to the last bracket.')}
+const check=()=>{if(field)say('text',field.value)};
+function paste(){const no=()=>{if(field){field.focus();note('Hold the field and choose Paste.')}};
+ try{navigator.clipboard.readText().then(t=>{if(field){field.value=t;check()}},no)}catch(e){no()}}
+function ask(){const b=[];if(navigator.clipboard&&navigator.clipboard.readText)b.push(button('Paste',paste,true));b.push(button('Check the code',check,!b.length),button('Cancel',shut));
+ panel('Put progress back',b);field.placeholder='The code goes here. It starts with NS1.';field.addEventListener('paste',()=>setTimeout(check,50));if(!matchMedia('(pointer:coarse)').matches)field.focus()}
+// lids: [[name, x, y, w, h], ...] as shares of the page; what is not in the list goes
+function lay(list,text){code=text;const keep={};for(const [n,x,y,w,h] of list){keep[n]=1;let b=lids[n];
+  if(!b){b=lids[n]=tag('button','position:fixed;z-index:5;margin:0;padding:0;border:0;border-radius:5px;background:transparent;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:#ffffff30','',document.body);b.type='button';b.setAttribute('aria-label',n==='share'?'Share my progress':'Copy my progress');b.onclick=()=>{if(innerWidth>innerHeight)n==='share'?share():copy()}}
+  Object.assign(b.style,{left:x*100+'%',top:y*100+'%',width:w*100+'%',height:h*100+'%'})}
+ for(const n in lids)if(!keep[n]){lids[n].remove();delete lids[n]}}
+return{lay,show,ask,close,say:note,canShare:()=>!!navigator.share,next:()=>news.length?JSON.stringify(news.shift()):''}
+})();
+</script><script>// width of the camera cut-out as a share of the page, read by hud.gd
 const edge=document.createElement('div');edge.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)';document.body.append(edge);
 window.nsInset=()=>{const s=getComputedStyle(edge);return Math.max(parseFloat(s.paddingLeft)||0,parseFloat(s.paddingRight)||0)/innerWidth+','+(window.orientation===90?-1:window.orientation===-90?1:0)};
 // Safari on the iPhone keeps its bars, only a Home Screen app gets the whole screen
@@ -66,19 +176,19 @@ function fullTip(){if(!/iPhone/.test(navigator.userAgent)||navigator.standalone|
 const b=document.createElement('button');b.textContent='For full screen: tap Share, then Add to Home Screen';
 b.style.cssText='position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:90vw;padding:12px 18px;border:2px solid #f0b13c;border-radius:6px;background:#0b1519;color:#efe6d2;font:600 16px/1.2 NS2,sans-serif;z-index:9';
 b.onclick=()=>b.remove();document.body.append(b);setTimeout(()=>b.remove(),10000)}
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7991628,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9188968,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 (function(){
 const lost=e=>fail(e.reason);
-const fail=e=>{removeEventListener('unhandledrejection',lost);console.error(e);NS.bad(e instanceof Error?e.message:String(e||'Unknown error'))};
+const fail=e=>{removeEventListener('unhandledrejection',lost);console.error(e);NSO.failed();NS.bad(e instanceof Error?e.message:String(e||'Unknown error'))};
 addEventListener('unhandledrejection',lost); // the engine drops failed downloads
 if(typeof Engine==='undefined')return fail('A file is missing.');
 const engine=new Engine(GODOT_CONFIG),missing=Engine.getMissingFeatures({threads:GODOT_THREADS_ENABLED});
 if(missing.length)return fail('This browser lacks: '+missing.join(', '));
 // most of the music follows while the game runs, picked up by content/more.gd
 window.nsMore=0;
-const more=async()=>{try{const r=await fetch('index.more.pck');if(!r.ok||!r.body)throw 0;const all=7297788,p=[];let n=0;for(const q=r.body.getReader();;){const {done,value}=await q.read();if(done)break;p.push(value);n+=value.length}
-if(n!==all)throw 0;const b=new Uint8Array(n);n=0;for(const q of p){b.set(q,n);n+=q.length}engine.copyToFS('/more.pck',b.buffer);nsMore=1}catch(e){setTimeout(more,4000)}};
-engine.startGame({onProgress:(c,t)=>{if(c>0&&t>0)NS.show(c/t,c,t)}}).then(()=>{removeEventListener('unhandledrejection',lost);NS.done();more();setTimeout(fullTip,900)},fail);
+let wait=4000;const more=async()=>{try{const r=await NSO.open('index.more.pck');if(!r.ok)throw 0;const b=await r.arrayBuffer();if(b.byteLength!==9226372)throw 0;
+engine.copyToFS('/more.pck',b);nsMore=1;setTimeout(NSO.finish,1000)}catch(e){if(NSO.isNew())return;setTimeout(more,wait);wait=Math.min(60000,wait*1.5)}};
+engine.startGame({onProgress:(c,t)=>{if(c>0&&t>0)NS.show(c/t,c,t)}}).then(()=>{removeEventListener('unhandledrejection',lost);NS.done();NSO.started();more();setTimeout(fullTip,900)},fail);
 })();</script></body></html>
 
