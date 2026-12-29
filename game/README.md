@@ -16,7 +16,8 @@
 - `bake/test_stall.gd` checks the stall's prices and stock, the full backpack and experience in the endless mode, run it like `test_save.gd`.
 - `bake/test_watch.gd` checks the endless mode: streets, rules, saved runs, Night Order and weekly rules, run it like `test_save.gd`.
 - `bake/test_twist.gd` checks elite traits, street events and the Trapper and Handler sets, run it like `test_save.gd`. Test links: `#wave-8-shells` (or `tip`, `pay`, `hoard`, `supply`, `elites`); bots take `--event=shells`, and `--event=none` switches both off to compare.
-- `./bake/watch.sh 8 "1 2 3"` lets bots play the endless mode up to wave 8 with three seeds; `ARGS="--mode=week --shift=7"` plays next week's rule, `--mode=day` the Night Order.
+- `bake/test_streets.gd` checks what the five streets do: barrels, train, puddles, gates, spikes, live rails (`./bake/tests.sh streets`). `bake/pack_street.py` makes their pictures. With `-live` a test link pulls the levers by itself: `#mission-2-2-live`, `#wave-9-live`.
+- `./bake/watch.sh 8 "1 2 3"` lets bots play the endless mode up to wave 8 with three seeds; `ARGS="--mode=week --shift=7"` plays next week's rule, `--mode=day` the Night Order. `N=3` limits how many run at once.
 - `./bake/bench.sh common` compares the nine normal guns, `./bake/bench.sh own` each special gun with its normal one: few rats, a crowd, one brute, and a last stand until the squad falls. `ONLY=`, `KINDS=`, `SEED=` and `ADD=1` run or add parts; last stands are noisy, use 60 runs or more.
 - `./bake/tests.sh` runs all test scripts side by side, `./bake/tests.sh book crew` only two. `bake/test_book.gd` checks ranks, the field book and the second-visit moves of the bosses, `bake/test_line.gd` checks chapter five and the Conductor, `bake/test_crew.gd` checks Sonjimon, `bake/test_skill.gd` all 42 personal upgrades. Bots take `--skills=0` or `1` (everyone on level 9 with the left or right upgrades, `2` without).
 - Endless test links also take a cat (`#wave-7-sonjimon`), `-ready` for a full ultimate and `-wise` for bosses with their second-visit moves; `#station-3-4-full` shows a filled field book. Bots take `--rank=4`.
@@ -36,6 +37,7 @@
 | `content/kit.gd` | drawing kit for all menus: background, plates, sunk sections, buttons, armour cells |
 | `content/menus.gd` | title, pause, workshop break and the end of an endless run |
 | `content/gear.gd` | collars, harpoon, scrap turret, the element swap of the Riftwalker set |
+| `content/scene.gd` | what each street does in a fight: fuel barrels, freight train, puddles, gates and spikes, live rails, and their levers |
 | `content/twist.gd` | traits of elite rats and the event of each street |
 | `content/watch.gd` | the endless mode: waves, streets, saved run, Night Order, weekly rules and prizes |
 | `content/skill.gd` | personal upgrades: two to choose from at levels 3, 6 and 9 for every cat |
