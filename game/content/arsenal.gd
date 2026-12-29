@@ -6,7 +6,8 @@ const GUNS := {"shotgun": {"name": "Shotgun", "dps": 113.0, "mag": 8, "reload": 
 	"nailer": {"name": "Nailer", "dps": 89.0, "mag": 14, "reload": 1.2, "reach": 235.0, "keep": 95.0, "icon": "gun_nailer", "text": "Nails pin rats to the street.", "art": "hand_nailer"},
 	"sprayer": {"name": "Sprayer", "dps": 91.0, "mag": 45, "reload": 1.4, "reach": 115.0, "keep": 62.0, "icon": "gun_sprayer", "text": "Short acid cone that keeps burning.", "art": "hand_sprayer"},
 	"railgun": {"name": "Railgun", "dps": 84.0, "mag": 5, "reload": 1.5, "reach": 380.0, "keep": 135.0, "icon": "gun_railgun", "text": "One beam through everything in its line.", "art": "hand_railgun"},
-	"harpoon": {"name": "Harpoon", "dps": 82.0, "mag": 3, "reload": 1.4, "reach": 250.0, "keep": 100.0, "icon": "gun_harpoon", "text": "Pulls small rats to you, big ones pull you.", "art": "hand_harpoon"}}
+	"harpoon": {"name": "Harpoon", "dps": 82.0, "mag": 3, "reload": 1.4, "reach": 250.0, "keep": 100.0, "icon": "gun_harpoon", "text": "Pulls small rats to you, big ones pull you.", "art": "hand_harpoon"},
+	"siren": {"name": "Siren", "dps": 70.0, "mag": 9, "reload": 1.3, "reach": 150.0, "keep": 80.0, "icon": "gun_siren", "text": "Hits all in front, stops bullets and shields.", "art": "hand_siren"}}
 const TRAPS := {"snap": {"name": "Mousetrap mine", "charges": 6, "icon": "trap_snap", "text": "Holds a rat, then explodes."},
 	"glue": {"name": "Glue board", "charges": 4, "icon": "trap_glue", "text": "Stops small rats and slows big ones."},
 	"nails": {"name": "Nail strip", "charges": 4, "icon": "trap_nails", "text": "Rats that cross it bleed."},
@@ -18,19 +19,20 @@ const TRAPS := {"snap": {"name": "Mousetrap mine", "charges": 6, "icon": "trap_s
 const LIFE := {"glue": 12.0, "nails": 14.0, "cheese": 5.0, "shock": 16.0, "saw": 6.0, "cage": 40.0, "turret": 10.0}
 const TINT := {"fire": Color("ff9a3c"), "frost": Color("a8e8ff"), "storm": Color("ffe45a"), "venom": Color("8edc4a"), "gravity": Color("b48cff"), "light": Color("fff3c4")}
 const RIFT := Color("7ff5e6")
-const GUN_ORDER := ["pistols", "smg", "nailer", "sprayer", "railgun", "harpoon"]
+const GUN_ORDER := ["pistols", "smg", "nailer", "sprayer", "railgun", "harpoon", "siren"]
 const TRAP_ORDER := ["glue", "nails", "cheese", "saw", "shock", "cage", "turret"]
 const LINK := 135.0        # how far apart two shock posts still connect
 static var own: Array[Dictionary] = []     # traps on the ground
 static var dots := {}                      # bleeding and acid, by instance id
 static var beams: Array[Dictionary] = []
+static var howls: Array[Dictionary] = []   # sound waves of the siren
 static var spray: Array[Dictionary] = []
 static var links: Array[Dictionary] = []   # live shock lines
 static var wave := 0
 static var pulse := 0.0
 static func reset(g) -> void:
 	for t in own.duplicate(): remove(g, t)
-	own.clear(); dots.clear(); beams.clear(); spray.clear(); links.clear(); wave = g.wave; Gear.reset()
+	own.clear(); dots.clear(); beams.clear(); howls.clear(); spray.clear(); links.clear(); wave = g.wave; Gear.reset()
 static func remove(g, t: Dictionary) -> void:
 	own.erase(t)
 	if t.node != null and is_instance_valid(t.node):
@@ -56,6 +58,7 @@ static func fire(g, c: Actor, m: Vector2, k: float, haste: float) -> bool:
 		"railgun": rail(g, c, m, k); c.cool = 0.8 / haste; g.play("launch", -1); c.push -= c.aim * 45
 		"sprayer": acid(g, c, m, k); c.cool = 0.07 / haste; g.play("swing", -12, 0.16); c.kick = 1
 		"harpoon": Gear.shoot(g, c, m, k); c.cool = 0.9 / haste; g.play("launch", -5, 0.05); c.push -= c.aim * 20
+		"siren": howl(g, c, m, k); c.cool = 0.55 / haste; g.play("horn", -13, 0.2); c.push -= c.aim * 22
 		_: return false
 	return true
 ## 1, or the factor of a critical hit; guns without bullets roll it here
@@ -71,6 +74,17 @@ static func rail(g, c: Actor, m: Vector2, k: float) -> void:
 		if g.core: Elements.apply(g, r, g.core, c, 1.0)
 		var cr := crit(c); g.hurt_rat(r, 92.0 * k * cr, c, c.aim, 130); if r.dead: night(c, cr)
 	charge(g, m + Vector2(0, 14), q + Vector2(0, 14))
+## a wave of sound: everything in the cone, no matter what it hides behind
+static func howl(g, c: Actor, m: Vector2, k: float) -> void:
+	howls.append({"p": m, "a": c.aim.angle(), "t": 0.0})
+	for r in g.rats.duplicate():
+		var d: Vector2 = r.position + Vector2(0, -12) - m; var w: float = 26.0 if r is Boss else r.radius
+		if d.length() - w > 150 or (d.length() > w + 10 and absf(c.aim.angle_to(d)) > 0.55 + w / d.length()): continue
+		if g.in_wall(m + d * 0.5 + Vector2(0, 14)): continue
+		if g.core: Elements.apply(g, r, g.core, c, 0.4 * (1 + c.st.get("build", 0.0)))
+		var cr := crit(c); g.hurt_rat(r, 38.0 * k * cr * (1.0 if d.length() < 90 else 0.75), c, d.normalized(), 230); if r.dead: night(c, cr)
+	g.bullets = g.bullets.filter(func(b): return b.k != "rat" or b.p.distance_to(m) > 150 or absf(c.aim.angle_to(b.p - m)) > 0.6)
+	charge(g, m + Vector2(0, 14), m + c.aim * 130 + Vector2(0, 14))
 static func acid(g, c: Actor, m: Vector2, k: float) -> void:
 	for i in 2: if spray.size() < 70: spray.append({"p": m, "v": c.aim.rotated(randf_range(-0.36, 0.36)) * randf_range(250, 340), "t": randf_range(0.26, 0.38)})
 	for r in g.rats.duplicate():
@@ -120,6 +134,8 @@ static func place(g, c: Actor, to: Vector2, thrown: bool) -> void:
 static func step(g, dt: float) -> void:
 	if wave != g.wave: reset(g)
 	for b in beams: b.t -= dt
+	for w in howls: w.t += dt
+	howls = howls.filter(func(w): return w.t < 0.4)
 	for s in spray: s.t -= dt; s.p += s.v * dt
 	if beams: beams = beams.filter(func(b): return b.t > 0)
 	if spray: spray = spray.filter(func(s): return s.t > 0)
@@ -242,6 +258,10 @@ static func draw_top(g, c: CanvasItem) -> void:
 		for i in range(1, 7):
 			var q: Vector2 = (l.a + up).lerp(l.b + up, i / 6.0) + (n * randf_range(-6, 6) if i < 6 else Vector2.ZERO)
 			c.draw_line(last, q, Color(col, 0.35), 5); c.draw_line(last, q, Color.WHITE.lerp(col, 0.4), 1.6); last = q
+	for w in howls:
+		for i in 3:
+			var u: float = w.t / 0.28 - i * 0.2
+			if u > 0 and u < 1: c.draw_arc(w.p, 24 + 126 * u, w.a - 0.55, w.a + 0.55, 14, Color(1, 0.9, 0.62, 0.85 * (1 - u)), 5.0 - 3.0 * u, true)
 	for b in beams:
 		var a: float = b.t / 0.22; c.draw_line(b.a, b.b, Color(RIFT, 0.35 * a), 12 * a + 2); c.draw_line(b.a, b.b, Color(1, 1, 1, a), 3)
 	for s in spray: var a: float = clampf(s.t / 0.3, 0, 1); c.draw_circle(s.p, 3.0 + 7.0 * (1 - a), Color(0.62, 0.86, 0.26, 0.6 * a + 0.1))

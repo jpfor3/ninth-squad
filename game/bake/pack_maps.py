@@ -148,9 +148,42 @@ for y1 in(836,):
     for x in(0,960): o+=R(x-8,y1-10,656,W,0,'#0a0709',e='opacity=".5"')+R(x,y1,640,170,0,'#5b4a50')+brick(x+10,y1+16,620,160,'#33272d',('#3b2f35','#41343a','#372b31'),50,24)+''.join(R(q,y1-10,26,24,0,'#7a666b',K,1.8) for q in range(x+6,x+620,44))
 for x in(90,430,1130,1430): o+=E(x+20,920,64,48,'#4a3b41',K,3)+E(x+20,916,50,36,'#1a1217')+E(x+20,916,60,48,'url(#gc)',e='opacity=".7"')+S(f'M{x-22} 916h84M{x+20} 884v64M{x-2} 888v56M{x+42} 888v56','#6d5a5f',4)
 n,d=noise(.06,.02,.06,.5); open(HERE+'/map_citadel.html','w').write(page(W,H,o+n,d))
+# -- deep line: an old metro station under everything
+rn=random.Random(59); TL=('#5a5872','#535169','#625f7b','#4d4b62'); CR=('#b9ad93','#c4b89d','#ada188','#beb297')
+o=R(0,0,W,H,0,'#3f3d52')+brick(0,0,W,H,'#3b394d',TL,64,46)
+o+=R(700,0,200,H,0,'#2c2a3a',e='opacity=".3"')
+for y in(236,): o+=R(0,y,W,30,0,'#2c2a3a',e='opacity=".4"')
+def bed(y):   # one track, level with the platform
+    s=R(0,y-38,W,76,0,'#26242f')+R(0,y-42,W,6,0,'#d9b45a')+R(0,y+37,W,6,0,'#d9b45a')+''.join(R(x,y-26,13,52,1,rn.choice(('#4b3f3a','#41362f','#54463d')),K,.8) for x in range(2,W,30))
+    s+=''.join(P(f'M{rn.randint(0,W)} {rn.randint(y-34,y+34)}l4 -3l4 3l-4 3Z',rn.choice(('#5b5566','#3a3645','#6b6474'))) for _ in range(420))
+    return s+''.join(R(0,y+q+3,W,4,0,'#121018',e='opacity=".6"')+R(0,y+q-2,W,5,0,'#7d7890')+R(0,y+q-2,W,1.8,0,'#d8d3ea') for q in(-15,15))+R(0,y-2,W,3,0,'#ffe45a',e='opacity=".35"')
+o+=bed(470)+bed(590)
+for y in(470,590):
+    for x in range(706,890,26): o+=R(x,y-40,22,80,1,'#8d7350',K,1.2)+S(f'M{x+5} {y-36}v72M{x+15} {y-34}v68','#6b5539',1)
+    for q in(-15,15): o+=R(700,y+q-2,200,4,0,'#a59fbc')
+for x in range(0,W,40):
+    for y in(418,642): o+=R(x+3,y-3,18,6,1,'#c9bfa6',e='opacity=".45"')
+o+=E(800,320,120,58,'none','#d9b45a',4,'opacity=".5"')+txt(800,341,58,'9','#d9b45a').replace('<text','<text opacity=".6"')
+o+=E(800,740,120,58,'none','#d9b45a',4,'opacity=".5"')+txt(800,761,58,'9','#d9b45a').replace('<text','<text opacity=".6"')
+o+=stains(44,'#1f1d2a',.4)+stains(10,'#5a4a2a',.3)+cracks(46,'#2a2836')+bits(200,('#8a84a0','#2f2d3d','#c9bfa6'))
+for _ in range(60): x,y=rn.randint(10,1580),rn.choice((rn.randint(250,410),rn.randint(660,820))); o+=G(x,y,1,f'<g transform="rotate({rn.randint(0,180)})">'+R(0,0,13,8,0,rn.choice(('#e4dccb','#d2c7a8','#c98f5a')),e='opacity=".75"')+'</g>')
+def tiles(x,w,y1,h,signs=()):
+    s=R(x,y1,w,20,0,'#15131d',e='opacity=".5"')+R(x,-10,w,y1-h+10,0,'#34324a')+S(''.join(f'M{q} 0V{y1-h}' for q in range(x+24,x+w,48)),'#292739',3)+brick(x,y1-h,w,h,'#7f755f',CR,26,13)+R(x,y1-h,w,14,0,'#4b3b5e',K,1.5)+R(x,y1-34,w,12,0,'#4b3b5e')+R(x,y1-10,w,10,0,'#6b6480',K,1.5)
+    for q in signs: s+=R(q-62,y1-h+30,124,30,3,'#2a2440',K,2.5)+R(q-58,y1-h+34,116,22,2,'none','#d9b45a',1.6)+txt(q,y1-h+52,17,'LINE NINE','#ffe9a6')
+    return s
+def tunnel(x,y1,w=120,l='gi'): return P(f'M{x} {y1}V{y1-70}Q{x+w/2} {y1-128} {x+w} {y1-70}V{y1}Z','#0d0b14','#8a80a5',7)+E(x+w/2,y1-34,42,34,f'url(#{l})',e='opacity=".8"')
+def poster(x,y,c,t): return R(x,y,40,52,1,'#e4dccb',K,1.8)+R(x+4,y+4,32,30,0,c)+txt(x+20,y+46,8,t,'#2a2440')
+def clock(x,y): return E(x,y,19,19,'#e4dccb',K,3.5)+S(f'M{x} {y}V{y-12}M{x} {y}L{x+8} {y+5}',K,2.6)+E(x,y,2.4,2.4,'#c8432a')
+o+=tiles(0,570,226,124,(300,))+tiles(1030,570,226,124,(1310,))+tiles(570,120,236,150)+tiles(910,120,236,150)
+o+=tunnel(60,226)+tunnel(1420,226)+clock(630,130)+clock(970,130)+poster(420,140,'#b5392a','VISIT')+poster(478,140,'#4c8f8d','PIER')+poster(1070,140,'#c0943f','MILK')+poster(1128,140,'#6a5583','QUIET')
+for x in(212,392,1212,1396): o+=R(x-3,150,6,16,1,'#2a2440',K,1)+E(x,146,8,8,'#ffe9a6',K,1.6)+E(x,150,46,46,'url(#go)',e='opacity=".7"')+lamp(x,262,r=120,op=.4)
+o+=roof(0,640,836,'#8a80a5','#3c3950',''.join(R(x,870,130,86,3,'#2a2838',K,2)+S(''.join(f'M{x+14+i*17} 874v78' for i in range(7)),'#6b6480',4) for x in(60,260,450)))
+o+=roof(960,640,836,'#8a80a5','#3c3950',''.join(R(x,870,130,86,3,'#2a2838',K,2)+S(''.join(f'M{x+14+i*17} 874v78' for i in range(7)),'#6b6480',4) for x in(1000,1200,1400)))
+o+=lamp(800,120,op=.35)+lamp(800,530,'gi',240,.2)+lamp(300,700,op=.22)+lamp(1300,700,op=.22)
+n,d=noise(.05,.04,.1,.5); open(HERE+'/map_deepline.html','w').write(page(W,H,o+n,d))
 print('height',HT)
 if 'render' in sys.argv:
     S_=os.path.join(HERE,'../../concept/shoot.mjs'); A=HERE+'/../art/'
     ps=[subprocess.Popen(['node',S_,f'file://{HERE}/pack_maps.html',A,'680',str(HT),'3','clear:','wait:700','shot:pack_maps'])]
-    ps+=[subprocess.Popen(['node',S_,f'file://{HERE}/{m}.html',A,'1600','1000','2','wait:2500',f'shot:{m}']) for m in('map_railyard','map_harbour','map_citadel')]
+    ps+=[subprocess.Popen(['node',S_,f'file://{HERE}/{m}.html',A,'1600','1000','2','wait:2500',f'shot:{m}']) for m in('map_railyard','map_harbour','map_citadel','map_deepline')]
     for p in ps: p.wait()

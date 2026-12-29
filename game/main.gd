@@ -142,8 +142,8 @@ func _ready() -> void:
 		if "notch" in h: hud.notch = 59.0
 		for k in Twist.EVENTS.keys() + ["elites"]: if k in h: Twist.force = k      # #wave-8-shells
 		if h.size() > 2 and h[0] in ["mission", "station", "result"] and h[1].is_valid_int() and h[2].is_valid_int():      # #mission-2-3, #station-3-1 with everything before it finished, never saved
-			Save.mute = true; Story.pretend(clampi(int(h[1]), 1, 4) - 1, clampi(int(h[2]), 1, 6) - 1); sim_with = PackedStringArray(h.slice(3)); give()
-			if h[0] != "station": Station.ch = clampi(int(h[1]), 1, 4) - 1; Station.mi = clampi(int(h[2]), 1, 6) - 1; Story.begin(self, clampi(int(h[1]), 1, 4) - 1, clampi(int(h[2]), 1, 6) - 1)
+			Save.mute = true; Story.pretend(clampi(int(h[1]), 1, Story.CH.size()) - 1, clampi(int(h[2]), 1, 6) - 1); sim_with = PackedStringArray(h.slice(3)); give()
+			if h[0] != "station": Station.ch = clampi(int(h[1]), 1, Story.CH.size()) - 1; Station.mi = clampi(int(h[2]), 1, 6) - 1; Story.begin(self, clampi(int(h[1]), 1, Story.CH.size()) - 1, clampi(int(h[2]), 1, 6) - 1)
 			if h[0] == "station": state = "home"
 			if h[0] == "station" and "full" in h:      # a field book with many pages
 				Save.d.rank = 6; Save.d.at = 6; var i := 0
@@ -438,7 +438,7 @@ func size_up(w: Dictionary) -> void: w.s = str(int(w.n)) if w.n >= 20 else ""; w
 func puff(p: Vector2, n: int, tex := "smoke", v := 60.0, k := 1.0) -> void:
 	for i in n:
 		if parts.size() < 140: parts.append({"p": p, "v": Vector2.from_angle(randf() * TAU) * randf_range(0.2, 1) * v, "t": 0.0, "l": randf_range(0.25, 0.55), "n": tex, "k": randf_range(0.5, 1.1) * k})
-func power(c: Actor) -> float: return (1 + 0.2 * up.gun) * (1 + mist) * (1 + c.st.get("dmg", 0.0)) * (1 + Gear.ribbon(c)) * Watch.power(self) * (1.15 if Gear.pal(self, c) else 1.0) * Skill.power(self, c)
+func power(c: Actor) -> float: return (1 + 0.2 * up.gun) * (1 + mist) * (1 + c.st.get("dmg", 0.0)) * (1 + Gear.ribbon(c)) * Watch.power(self) * (1.15 if Gear.pal(self, c) else 1.0) * Skill.power(self, c) * Gear.oath(self, c)
 # ---------------------------------------------------------------- damage
 func hurt_rat(r: Actor, dmg: float, src: Actor, dir := Vector2.ZERO, knock := 0.0, trap := false) -> void:
 	if r.dead: return
@@ -627,7 +627,7 @@ func dash(c: Actor, d: Vector2) -> void:
 	if c == me: did.dash = true
 	if Skill.on(c, "slide"): c.ammo = c.mag; c.reload = 0
 	if d == Vector2.ZERO: d = -c.aim if c.bot else c.aim
-	c.dash_dir = d.normalized(); c.dash_t = 0.17; c.dash_cd = 1.7 * (1.5 if Watch.on(self, "thin") else 1.0) * (0.7 if "runner" in c.st.get("two", []) else 1.0); c.safe = maxf(c.safe, 0.2 + (0.5 if "Landing Feet" in owned else 0.0)); c.dash_hit = {}; play("dash"); puff(c.position, 4, "smoke", 40); Gear.swap(self, c)
+	c.dash_dir = d.normalized(); c.dash_t = 0.17; c.dash_cd = 1.7 * (1.5 if Watch.on(self, "thin") else 1.0) * (0.7 if "runner" in c.st.get("two", []) else 1.0) * (0.8 if Gear.has(c, "clock") else 1.0); c.safe = maxf(c.safe, 0.2 + (0.5 if "Landing Feet" in owned else 0.0)); c.dash_hit = {}; play("dash"); puff(c.position, 4, "smoke", 40); Gear.swap(self, c)
 	if "runner" in c.st.get("four", []):
 		var b := Actor.new().setup(c.kind, 70, 0, 9); b.position = c.position; b.t = 2.5; b.modulate = Color(0.6, 1, 0.95, 0.55); world.add_child(b); decoys.append(b)
 	if "Exit Plan" in owned: set_trap(c, c.position, false, true)
@@ -666,7 +666,7 @@ func cast(c: Actor) -> void:
 	if spell == "" or spell_cd > 0 or c.down: return
 	if c == me: did.spell = true
 	spell_cd = 8.0 * (0.8 if "storm" in c.st.get("two", []) else 1.0); if "storm" in c.st.get("four", []): c.ammo = c.mag; c.reload = 0; c.dash_cd = 0
-	play("horn", -6); Elements.cast(self, c, spell)
+	play("horn", -6); Elements.cast(self, c, spell); if Gear.has(c, "echo"): Gear.echoes.append({"by": c, "el": spell, "t": 1.0})
 func tick_cat(c: Actor, dt: float) -> void:
 	c.cool -= dt; c.dash_cd -= dt; c.safe -= dt; c.t += dt; c.over -= dt
 	Skill.tick(self, c, dt)
@@ -676,7 +676,7 @@ func tick_cat(c: Actor, dt: float) -> void:
 		c.reload -= dt
 		if c.reload <= 0: c.ammo = c.mag
 	if c.traps < max_traps(c):
-		c.trap_t += dt * (2.0 if c.kind == "flint" else 1.0) * (1.35 if "trapper" in c.st.get("two", []) else 1.0)
+		c.trap_t += dt * (2.0 if c.kind == "flint" else 1.0) * (1.35 if "trapper" in c.st.get("two", []) else 1.0) * (1.25 if Gear.has(c, "clock") else 1.0)
 		if c.trap_t > 8: c.trap_t = 0; c.traps += 1
 	if c.down:
 		c.vel = Vector2.ZERO; var near := cats.any(func(a): return not a.down and dist(a.position, c.position) < 36)

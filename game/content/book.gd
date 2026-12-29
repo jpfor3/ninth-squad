@@ -23,7 +23,8 @@ const BOSSES := [
 	["foreman", "The Foreman", "foreman_1", 3, "When his ball is stuck, shoot the chain.", "The Foreman built half of this district. He knows which walls may fall.", "The stuck ball sends out a ring. Dash through it."],
 	["colossus", "Iron Colossus", "colossus_1", 3, "Break the four plates, then hit the core.", "Flint's welds, every ninth one bad. It walked for years and never lost a passenger.", "The beam comes back."],
 	["brood", "Brood Mother", "brood_1", 3, "Burst her eggs right beside her.", "She sings to the eggs in the pauses. That is why there are pauses.", "She leaps twice in a row."],
-	["king", "The Rat King", "king_1", 3, "Dash through the rings and leave the light.", "Twelve years with one hand on the door. He asked us what the weather is like.", "The rings come in pairs."]]
+	["king", "The Rat King", "king_1", 3, "Dash through the rings and leave the light.", "Twelve years with one hand on the door. He asked us what the weather is like.", "The rings come in pairs."],
+	["conductor", "The Conductor", "conductor_1", 3, "Step off the beat. Hit him when he bows.", "He kept one train moving for twelve years, because nobody told him he could stop.", "A second express comes the other way."]]
 const SIDES := {"rats": "Rats", "elites": "Elites", "bosses": "Bosses", "sets": "Armour", "ranks": "Ranks"}
 const PAY := {"rats": 150, "elites": 200, "bosses": 300, "sets": 250}
 static var side := "rats"
@@ -45,7 +46,7 @@ static func found(it: Dictionary) -> void:
 static func catch_up(best: int) -> void:
 	for it in Save.d.stash: found(it)
 	for h in Save.d.eq: for s in Save.d.eq[h]: found(Save.d.eq[h][s])
-	for c in 4: if Story.is_done(c, 5): var k: String = ["foreman", "brood", "colossus", "king"][c]; Save.d.book[k] = maxi(1, Save.d.book.get(k, 0))
+	for c in 5: if Story.is_done(c, 5): var k: String = ["foreman", "brood", "colossus", "king", "conductor"][c]; Save.d.book[k] = maxi(1, Save.d.book.get(k, 0))
 	if best >= Rank.WAVE: Save.d.rank = maxi(2, Save.d.rank)
 # ---------------------------------------------------------------- pages
 static func pages(s: String) -> Array: return {"rats": RATS, "elites": ELITES, "bosses": BOSSES}.get(s, Save.SETS.keys().map(func(k): return [k, Save.SETS[k].name, "", 4]) if s == "sets" else Rank.LIST.map(func(q): return ["", q[0], "", 1]))

@@ -6,7 +6,7 @@ const RIFT := Kit.RIFT
 const AMB := Kit.AMB
 const INK := Kit.INK
 static func title(h) -> void:
-	var g = h.g; Kit.backdrop(h, 0.5); var x: float = h.size.x / 2; var o := Kit.origin(h); var t := o.y + Kit.room(h) * 0.4; var n := Story.next_up(); var all := Story.is_done(3, 5)
+	var g = h.g; Kit.backdrop(h, 0.5); var x: float = h.size.x / 2; var o := Kit.origin(h); var t := o.y + Kit.room(h) * 0.4; var n := Story.next_up(); var all := Story.is_done(Story.CH.size() - 1, 5)
 	h.label(h, Vector2(x, t + 62), "Ninth Squad", 56, BONE, 1, true, h.stencil); h.label(h, Vector2(x, t + 85), "Armed cats, a drowned city, and something below it.", 16, SOFT, 1, true, h.semi); Kit.slide(h, "title")
 	# story, the larger card
 	var a := Vector2(x - 282, t + 98); Kit.plate(h, Rect2(a, Vector2(312, 258))); var v := Rect2(a + Vector2(14, 14), Vector2(284, 104)); h.draw_texture_rect_region(Station.street(n[0]), v, Rect2(300, 500, 2300, 842), Color(0.62, 0.67, 0.69)); Art.part(h, "art_" + Save.pair(false)[0], v.get_center() + Vector2(-70, 0), 0.6, Color.WHITE, true)

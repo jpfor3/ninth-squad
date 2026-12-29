@@ -23,7 +23,7 @@ func start(k: float) -> Boss:
 	setup("foreman", 2300.0 * k, 46.0, 25.0); art_face = -1.0; state = "walk"
 	chain_hp *= k; chain_max = chain_hp
 	ball_spr = Art.sprite("ball"); return self
-const NEWS := {"foreman": "He has learned: his stuck ball sends out a ring. Dash through it.", "colossus": "It has learned: the beam comes back.", "brood": "She has learned: she leaps twice.", "king": "He has learned: the rings come in pairs."}
+const NEWS := {"foreman": "He has learned: his stuck ball sends out a ring. Dash through it.", "colossus": "It has learned: the beam comes back.", "brood": "She has learned: she leaps twice.", "king": "He has learned: the rings come in pairs.", "conductor": "He has learned: a second express comes the other way."}
 func learn() -> void: wise = true; hint = NEWS[kind]
 func pulse(g, p: Vector2) -> void: waves.append({"p": p, "r": 18.0, "hit": []})
 func tick_waves(g, dt: float) -> void:

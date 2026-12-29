@@ -7,7 +7,7 @@
 - `./gd.sh` runs Godot 4.8 from `../tools` and keeps all its data inside this project. `./gd.sh -e` opens the editor.
 - Two bots can play by themselves: `./gd.sh --headless --fixed-fps 60 -- --sim --hero=rook --seed=1 --until=5`.
 - Test links: `#wave-7` starts at wave 7, `#shop-4` opens the workshop, add `-boulder` for the other cat. `#mission-2-3` starts a mission, `#station-3-1` opens the station with everything before it finished, `#result-2-3` shows a result. `#wave-20-full` starts a long run with a full backpack. These links never save.
-- `./bake/missions.sh` lets bots play all 24 missions, `./bake/missions.sh 5 2-4 3-1` plays two of them with seed 5.
+- `./bake/missions.sh` lets bots play all 30 missions, `./bake/missions.sh 5 2-4 3-1` plays two of them with seed 5.
 - `bake/test_menus.gd` walks through every menu and presses the buttons, run it like `test_save.gd`.
 - `bake/test_gear.gd` checks every collar, the harpoon, the turret, Riftwalker and what drops, run it like `test_save.gd`.
 - `bake/pack_gear.py` makes the icons of the harpoon and the Riftwalker, Handler and Trapper sets; the page it writes is rendered with `concept/shoot.mjs`.
@@ -16,7 +16,7 @@
 - `bake/test_watch.gd` checks the endless mode: streets, rules, saved runs, Night Order and weekly rules, run it like `test_save.gd`.
 - `bake/test_twist.gd` checks elite traits, street events and the Trapper and Handler sets, run it like `test_save.gd`. Test links: `#wave-8-shells` (or `tip`, `pay`, `hoard`, `supply`, `elites`); bots take `--event=shells`, and `--event=none` switches both off to compare.
 - `./bake/watch.sh 8 "1 2 3"` lets bots play the endless mode up to wave 8 with three seeds; `ARGS="--mode=week --shift=7"` plays next week's rule, `--mode=day` the Night Order.
-- `./bake/tests.sh` runs all test scripts side by side, `./bake/tests.sh book crew` only two. `bake/test_book.gd` checks ranks, the field book and the second-visit moves of the bosses, `bake/test_crew.gd` checks Sonjimon, `bake/test_skill.gd` all 42 personal upgrades. Bots take `--skills=0` or `1` (everyone on level 9 with the left or right upgrades, `2` without).
+- `./bake/tests.sh` runs all test scripts side by side, `./bake/tests.sh book crew` only two. `bake/test_book.gd` checks ranks, the field book and the second-visit moves of the bosses, `bake/test_line.gd` checks chapter five and the Conductor, `bake/test_crew.gd` checks Sonjimon, `bake/test_skill.gd` all 42 personal upgrades. Bots take `--skills=0` or `1` (everyone on level 9 with the left or right upgrades, `2` without).
 - Endless test links also take a cat (`#wave-7-sonjimon`), `-ready` for a full ultimate and `-wise` for bosses with their second-visit moves; `#station-3-4-full` shows a filled field book. Bots take `--rank=4`.
 - `bake/pack_crew.py` makes the face and portrait of cats added later (`art/pack_crew.png`); the drawings are in `concept/art/chars.py`.
 - `bake/test_save.gd` checks saving, wearing armour and that every gun, trap and cat can be unlocked. Copy it next to `project.godot` and run it with `./gd.sh --headless --script`.
@@ -27,6 +27,7 @@
 | `hud.gd` | combat display, dials, touch, mouse and keys |
 | `boss.gd` | The Foreman and the base for all bosses |
 | `content/story.gd` | chapters, missions, dialogue, goals, unlocks |
+| `content/conductor.gd` | the Conductor, boss of chapter five |
 | `content/save.gd` | heroes, armour sets, levels, stash, the save file |
 | `content/kit.gd` | drawing kit for all menus: background, plates, sunk sections, buttons, armour cells |
 | `content/menus.gd` | title, pause, workshop break and the end of an endless run |

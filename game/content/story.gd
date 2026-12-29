@@ -1,5 +1,5 @@
 class_name Story
-## Four chapters of six missions: what is said, what must be done, what opens afterwards, and the rules for each kind of goal.
+## Five chapters of six missions: what is said, what must be done, what opens afterwards, and the rules for each kind of goal.
 ## kind: hold (parts waves), points (stand in circles), carry (bring crates home), escort (a cart), hunt (one marked rat), boss
 const W := Vector2(330, 520)
 const E := Vector2(1270, 520)
@@ -34,8 +34,15 @@ const CH := [
 		{"name": "Second Spine", "type": "Relay", "kind": "points", "pts": [W, N, E], "time": 9.0, "level": 13, "goal": "Rebuild three pylons.", "talk": [["ash", "The pylons were never weapons. They were holding something shut."], ["rook", "Then we put them back up."]], "opens": [["core", "gravity"], ["collar", "gold"]]},
 		{"name": "Everyone Up", "type": "Salvage", "kind": "carry", "pts": [W, E, N, S], "to": "families", "level": 14, "goal": "Bring four supply crates to the families.", "talk": [["tick", "My sister is down there. Eleven children. Do not make it a sad story."]], "opens": [["core", "light"]]},
 		{"name": "What the Rift Remembers", "type": "Hold", "kind": "hold", "parts": 3, "level": 14, "goal": "Hold three waves of echoes.", "talk": [["sable", "They are not rats any more. They are what the Rift remembers of them."]], "opens": [["bag", 12]]},
-		{"name": "The Crown", "type": "Boss", "kind": "boss", "boss": -1, "level": 16, "goal": "Free the Rat King from the control ring.", "talk": [["king", "Hold... shut... Who are you?"], ["rook", "The Ninth. You can let go now."], ["king", "If we let go, it opens."], ["rook", "Then we hold it with you."]], "last": [["king", "Quiet... It is so quiet. We had forgotten that."], ["tick", "My sister is up on the street. All eleven children too. You did not make it a sad story."], ["ivory", "I closed that tunnel to save a city. I was wrong about who lived in it."], ["boulder", "Somebody has to hold the ring tonight."], ["rook", "Ninth Squad has the first watch."]], "opens": [["hard", ""]]}]}]
-const WHO := {"ivory": ["Marshal Ivory", "talk_ivory_bust"], "tick": ["Tick", "talk_thief"], "king": ["The Rat King", "king_0"]}
+		{"name": "The Crown", "type": "Boss", "kind": "boss", "boss": -1, "level": 16, "goal": "Free the Rat King from the control ring.", "talk": [["king", "Hold... shut... Who are you?"], ["rook", "The Ninth. You can let go now."], ["king", "If we let go, it opens."], ["rook", "Then we hold it with you."]], "last": [["king", "Quiet... It is so quiet. We had forgotten that."], ["tick", "My sister is up on the street. All eleven children too. You did not make it a sad story."], ["ivory", "I closed that tunnel to save a city. I was wrong about who lived in it."], ["boulder", "Somebody has to hold the ring tonight."], ["rook", "Ninth Squad has the first watch."]], "opens": [["hard", ""]]}]},
+	{"title": "Line Nine", "map": 4, "after": "The last train has stopped. Seven old cats of the Eighth climb the stairs one by one, and Rook counts them twice. The station is going to need more beds.", "plot": "The Rift is quiet, but the rails below it hum every night. Ash counted ninety-one trains and the Ninth stopped ninety. The last one still runs, and somebody is still waving it through.", "missions": [
+		{"name": "The Last Platform", "type": "Hold", "kind": "hold", "parts": 3, "level": 14, "goal": "Hold the lowest platform for three waves.", "talk": [["ash", "Ninety-one trains, remember? We stopped ninety."], ["rook", "And the last one?"], ["ash", "Still running. Right under our paws."]], "opens": [["street", ""], ["collar", "clock"]]},
+		{"name": "Signal Red", "type": "Sabotage", "kind": "points", "pts": [W, N, E, S], "time": 3.0, "level": 14, "goal": "Switch four signals to red.", "talk": [["flint", "Four signals. If they are red, he has to slow down. Every driver does."], ["sonjimon", "It is nice and warm down here. Could be a good spot, without the trains."]], "opens": [["bag", 14]]},
+		{"name": "Lost Property", "type": "Salvage", "kind": "carry", "pts": [Vector2(1180, 330), W, S, Vector2(1400, 740)], "to": "platform", "level": 15, "goal": "Bring four crates back from the lost property room.", "talk": [["tick", "Lost property! My two favourite words."], ["sable", "Look at the labels. Every crate belongs to the Eighth Squad."], ["rook", "Bring them all."]], "opens": [["gun", "siren"]]},
+		{"name": "Fare Dodger", "type": "Hunt", "kind": "hunt", "target": "brute", "level": 15, "goal": "Catch the brute who carries the signal key.", "talk": [["vesper", "One brute has the key to the signal box. He never bought a ticket either."], ["boulder", "I will ask him nicely. Once."]], "opens": [["collar", "echo"]]},
+		{"name": "Thirteen Stops", "type": "Escort", "kind": "escort", "pts": [E, W], "level": 16, "goal": "Walk the lamp cart to the far end of the platform.", "talk": [["king", "We hear him through the wall. He was our best officer. Nobody told him it is over."], ["rook", "Then we go and tell him. Bring a lamp."]], "opens": [["collar", "oath"]]},
+		{"name": "Final Stop", "type": "Boss", "kind": "boss", "boss": 4, "level": 18, "goal": "Make the Conductor stop the last train.", "talk": [["conductor", "Stand back from the edge. This train does not stop here."], ["rook", "The war is over."], ["conductor", "I have no order that says so."]], "last": [["conductor", "Over? Since when?"], ["rook", "A while now. Somebody should have told you."], ["conductor", "Then open the last wagon. Seven passengers. I kept them moving, so the Rift could never find them."], ["rook", "The Eighth. That is the Eighth."], ["sonjimon", "Hey. Sit down for a minute, Rook. They are not going anywhere."]], "opens": [["boss", ""]]}]}]
+const WHO := {"ivory": ["Marshal Ivory", "talk_ivory_bust"], "tick": ["Tick", "talk_thief"], "king": ["The Rat King", "king_0"], "conductor": ["The Conductor", "talk_conductor"]}
 static var now := {}          # the running mission, empty in the Long Watch
 static var spots: Array[Dictionary] = []
 static var done := 0
@@ -86,7 +93,7 @@ static func fill(g) -> void:
 	var n: int = g.wave; g.queue.clear()
 	if now.kind == "hold": mix(g, 8 + n * 2 if g.cats.size() < 2 else mini(12 + n * 4, 64))
 	elif now.kind == "boss": mix(g, 8 + n)
-	else: mix(g, 6 if g.cats.size() < 2 else 10 + n)
+	else: mix(g, 6 if g.cats.size() < 2 else mini(10 + n, 18) if now.kind == "hunt" else 10 + n)
 	if now.kind == "hold" and n > 5: for i in 1 + n / 5: g.queue.insert(randi() % g.queue.size(), "elite")
 	g.total = g.queue.size() + (1 if now.kind == "boss" else 0)
 static func mix(g, n: int) -> void:
@@ -98,12 +105,13 @@ static func mix(g, n: int) -> void:
 static func boss(g) -> Boss:
 	var k: float = (1.25 if now.boss >= 0 else 1.05) * (0.95 + now.level * 0.08)
 	if now.boss < 0: return King.new().start(k)
+	if now.boss == 4: return Conductor.new().start(k)
 	return [Boss, Colossus, Brood][now.boss].new().start(k)
 static func goal_mode() -> bool: return now and now.kind in ["points", "carry", "escort", "hunt"]
 static func step(g, dt: float) -> void:
 	if now.is_empty() or g.state != "play": return
 	if not goal_mode() or done < 0: return
-	if g.queue.size() < 4 and g.rats.size() < (6 if g.cats.size() < 2 else 12 + now.level): mix(g, 3 if g.cats.size() < 2 else 6)
+	if g.queue.size() < 4 and g.rats.size() < (6 if g.cats.size() < 2 else (10 + now.level / 3 if now.kind == "hunt" else 12 + mini(now.level, 11))): mix(g, 3 if g.cats.size() < 2 else 6)
 	match now.kind:
 		"points":
 			for s in spots:
@@ -133,7 +141,7 @@ static func step(g, dt: float) -> void:
 			if g.dist(cart.position, home) < 45: done = 1
 		"hunt":
 			if mark == null and g.run_time > 6.0:
-				var q: Array = g.gates[1]; mark = g.spawn(now.target, q[0]); mark.max_hp = 1500.0 + 260 * now.level; mark.hp = mark.max_hp; mark.elite = true; g.play("horn"); g.say(g.cats[0].position + Vector2(0, -70), "There he is", Color("ff9a5a"), 20)
+				var q: Array = g.gates[1]; mark = g.spawn(now.target, q[0]); mark.max_hp = 2000.0 + 130 * now.level; mark.hp = mark.max_hp; mark.elite = true; g.play("horn"); g.say(g.cats[0].position + Vector2(0, -70), "There he is", Color("ff9a5a"), 20)
 			elif mark != null and (not is_instance_valid(mark) or mark.dead): done = 1
 	var need := spots.size() if now.kind in ["points", "carry"] else 1
 	if done >= need:
@@ -204,7 +212,7 @@ static func advice(g) -> String:
 	if now.kind == "boss": return CHBOSS.get(now.boss, "")
 	if Save.d.stash.size() > 0: return "You have armour in the stash. Wear it or raise it in the station."
 	return "Do not stand still. Let the rats follow you in a line, then turn and fire."
-const CHBOSS := {0: "When his ball gets stuck, shoot the chain. Without it he is far weaker.", 1: "Break his four plates first. Then the core is open.", 2: "Blow up the eggs beside her. Hatched eggs heal her.", -1: "Dash through the rings, and leave the light before it strikes."}
+const CHBOSS := {0: "When his ball gets stuck, shoot the chain. Without it he is far weaker.", 1: "Break his four plates first. Then the core is open.", 2: "Blow up the eggs beside her. Hatched eggs heal her.", 4: "Step out of the strips, off the row of the train, and hit him when he bows.", -1: "Dash through the rings, and leave the light before it strikes."}
 ## called once when a mission is won; hands out what it opens
 static func finish(g) -> void:
 	fresh.clear(); var first: bool = not Save.d.done.has(now.id); Save.d.done[now.id] = 2 if hard else maxi(1, Save.d.done.get(now.id, 0))
@@ -249,6 +257,8 @@ static func opens_text(o: Array) -> Array:       # [icon, name, kind]
 		"collar": return [Gear.COLLARS[o[1]].icon, Gear.COLLARS[o[1]].name, "New collar"]
 		"bag": return ["mat_leather", "Backpack, %d places" % o[1], "Carry more armour home"]
 		"stall": return ["mat_scrap", "Tick's stall", "Buy, sell and swap"]
+		"street": return ["gadget_lamp", "Line Nine", "New street in the Watch"]
+		"boss": return ["boss_conductor", "The Conductor", "Now also in the Watch"]
 		"spells": return ["el_light", "Spell slot", "Cast an element"]
 	return ["collar_ninth", "Hard missions", "Every mission again, with better armour"]
 ## pretend all missions before this one are finished (simulations and test links)

@@ -37,7 +37,7 @@ static func box(h, r: Rect2, fill: Color, edge: Color, w := 1.6) -> void:
 static func cell(h, r: Rect2, it: Dictionary, on := false) -> void: Kit.cell(h, r, it, on)
 ## which mission opens something, for example ("slot", "head") -> "3-1"
 static func where(kind: String, id: String) -> String:
-	for c in 4: for m in 6: for o in Story.CH[c].missions[m].opens: if o[0] == kind and str(o[1]) == id: return Story.id(c, m)
+	for c in Story.CH.size(): for m in 6: for o in Story.CH[c].missions[m].opens: if o[0] == kind and str(o[1]) == id: return Story.id(c, m)
 	return ""
 # ---------------------------------------------------------------- frame
 static func draw(h) -> void:
@@ -68,16 +68,16 @@ static func street(c: int) -> Texture2D:
 	if not maps.has(n): maps[n] = load(Maps.LIST[n].image)
 	return maps[n]
 static func story(h, o: Vector2, tall: float) -> void:
-	var g = h.g; var st := (tall + 7) / 4
-	for i in 4:
+	var g = h.g; var st := (tall + 7) / Story.CH.size()
+	for i in Story.CH.size():
 		var r := Rect2(o + Vector2(12, 55 + i * st), Vector2(170, st - 7)); var on := i == ch; var open := Story.is_open(i, 0); var n := 0; var mid := r.get_center().y
 		for m in 6: if Story.is_done(i, m): n += 1
 		if open: Kit.act(h, r, "ch%d" % i, "", choose.bind(i), "on" if on else "steel", 16)
 		else: Kit.well(h, r); h.hits.append([r, "ch%d" % i, choose.bind(i)]); if on: Kit.frame(h, r, AMB, 2.4)
-		h.label(h, Vector2(r.position.x + 14, mid + 12), str(i + 1), 34, AMB if on else SOFT if open else Color("5d696c"), 0, false, h.stencil); h.label(h, Vector2(r.position.x + 44, mid - 2), Story.CH[i].title, 16, BONE if open else Kit.DIM)
-		if n == 6: Kit.tick(h, Vector2(r.end.x - 17, mid)); h.label(h, Vector2(r.position.x + 44, mid + 16), "Finished", 13, RIFT, 0, false, h.semi)
-		elif open: h.label(h, Vector2(r.position.x + 44, mid + 16), "%d of 6 done" % n, 13, SOFT, 0, false, h.semi); h.bar(Vector2(r.position.x + 44, mid + 23), 108, 3, n / 6.0, RIFT)
-		else: Kit.lock(h, Vector2(r.position.x + 50, mid + 10), 0.8); h.label(h, Vector2(r.position.x + 62, mid + 16), "Finish chapter %d" % i, 13, Kit.DIM, 0, false, h.semi)
+		h.label(h, Vector2(r.position.x + 14, mid + 11), str(i + 1), 34, AMB if on else SOFT if open else Color("5d696c"), 0, false, h.stencil); h.label(h, Vector2(r.position.x + 44, mid - 5), Story.CH[i].title, 16, BONE if open else Kit.DIM)
+		if n == 6: Kit.tick(h, Vector2(r.end.x - 17, mid)); h.label(h, Vector2(r.position.x + 44, mid + 12), "Finished", 13, RIFT, 0, false, h.semi)
+		elif open: h.label(h, Vector2(r.position.x + 44, mid + 12), "%d of 6 done" % n, 13, SOFT, 0, false, h.semi); h.bar(Vector2(r.position.x + 44, mid + 18), 108, 3, n / 6.0, RIFT)
+		else: Kit.lock(h, Vector2(r.position.x + 50, mid + 6), 0.8); h.label(h, Vector2(r.position.x + 62, mid + 12), "Finish chapter %d" % i, 13, Kit.DIM, 0, false, h.semi)
 	var c: Dictionary = Story.CH[ch]; var p := Rect2(o + Vector2(190, 55), Vector2(378, tall)); Kit.plate(h, p)
 	var v := Rect2(p.position + Vector2(14, 14), Vector2(350, 206)); h.draw_texture_rect_region(street(ch), v, Rect2(0, 60, 3200, 1883), Color(0.55, 0.59, 0.61)); h.draw_rect(v, Color("070b0c"), false, 2)
 	var pts := []
@@ -241,9 +241,10 @@ static func equip(g, k: String) -> void:
 	else: Save.d[list] = k
 	g.play("reload"); g.save()
 # ---------------------------------------------------------------- after a boss
+const ENDS := {"4-6": "The Rift is held", "5-6": "Everyone is home"}
 static func epilogue() -> bool: line = 0; return Story.now.has("last")
 static func after(h) -> void:
-	var m: Dictionary = Story.now; speech(h, m.last, "The Rift is held" if m.id == "4-6" else "After the fight", Story.CH[ch].after if m.id == "4-6" else "", after_next.bind(h.g, m), "Continue" if line >= m.last.size() - 1 else "Next")
+	var m: Dictionary = Story.now; speech(h, m.last, ENDS.get(m.id, "After the fight"), Story.CH[ch].after if ENDS.has(m.id) else "", after_next.bind(h.g, m), "Continue" if line >= m.last.size() - 1 else "Next")
 static func after_next(g, m: Dictionary) -> void:
 	if line < m.last.size() - 1: line += 1
 	else: g.state = "won"
@@ -365,7 +366,7 @@ static func rose(k: String) -> bool: return Save.level(k) > mini(10, int(sqrt((S
 static func result(h, win: bool) -> void:
 	var g = h.g; Kit.backdrop(h, 0.72); var o := Kit.origin(h); var more := Kit.room(h); Kit.band(h, o.y); var tall := 252 + more; var a := o + Vector2(12, 58)
 	h.label(h, o + Vector2(16, 31), Story.now.name if win else "The cart is lost" if Story.now.kind == "escort" and Story.share(g) <= 0 else "The squad has fallen", 23, BONE, 0, false, h.stencil)
-	h.label(h, o + Vector2(828, 30), ("The Rift is held" if Story.now.id == "4-6" else "Chapter complete" if Story.now.kind == "boss" else "Mission complete") if win else Story.now.name, 15, RIFT if win else SOFT, 2); Kit.slide(h, "result")
+	h.label(h, o + Vector2(828, 30), ENDS.get(Story.now.id, "Chapter complete" if Story.now.kind == "boss" else "Mission complete") if win else Story.now.name, 15, RIFT if win else SOFT, 2); Kit.slide(h, "result")
 	Kit.plate(h, Rect2(a, Vector2(404, tall))); Kit.head(h, a + Vector2(18, 28), "Opened" if win else "Keep trying")
 	if Story.fresh.is_empty(): h.para(a + Vector2(18, 56), "Nothing new this time, but the armour and experience count." if win else Story.advice(g), 16, 366); for i in mini(2, g.cats.size()): Art.part(h, "art_" + g.cats[i].kind, a + Vector2(140 + i * 124, 144 + more / 2), 0.56, Color.WHITE if win else Color(0.75, 0.75, 0.75), true) if not win else Vector2.ZERO
 	var fn := Story.fresh.size()

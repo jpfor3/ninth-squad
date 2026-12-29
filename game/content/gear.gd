@@ -6,12 +6,16 @@ const COLLARS := {
 	"twin": {"name": "Twin tag", "icon": "k_collar_twin", "text": "Traps start charged with your core. One trap fewer."},
 	"blood": {"name": "Red ribbon", "icon": "k_collar_blood", "text": "The lower your health, the more damage, up to +40%."},
 	"bell": {"name": "Cracked bell", "icon": "k_collar_bell", "text": "Twice the elites, and they drop armour more often."},
-	"gold": {"name": "Gilded collar", "icon": "k_collar_gold", "text": "25% more materials, but 25% less armour."}}
+	"gold": {"name": "Gilded collar", "icon": "k_collar_gold", "text": "25% more materials, but 25% less armour."},
+	"clock": {"name": "Stopped watch", "icon": "collar_clock", "text": "Dash and traps come back 25% faster."},
+	"echo": {"name": "Echo tag", "icon": "collar_echo", "text": "One second later, your spell goes off again."},
+	"oath": {"name": "Oath band", "icon": "collar_oath", "text": "15% more damage while the whole squad stands."}}
+static var echoes: Array[Dictionary] = []
 const RIFT := Color("7ff5e6")
 const RANGE := 150.0       # the turret
 static var hooks: Array[Dictionary] = []
 static var tracers: Array[Dictionary] = []
-static func reset() -> void: hooks.clear(); tracers.clear()
+static func reset() -> void: hooks.clear(); tracers.clear(); echoes.clear()
 static func has(c, id: String) -> bool: return is_instance_valid(c) and c.st.get("collar", "") == id
 static func any(g, id: String) -> bool: return g.cats.any(func(c): return has(c, id))
 static func alive(a) -> bool: return is_instance_valid(a) and not a.dead
@@ -26,6 +30,7 @@ static func ribbon(c: Actor) -> float: return 0.4 * clampf((1 - c.hp / c.max_hp)
 static func saved(g, c: Actor) -> bool:      # the Ninth tag
 	if not has(c, "ninth") or not c.tag: return false
 	c.tag = false; c.hp = 1; c.safe = 1.5; g.play("win", -4); g.puff(c.position, 8); g.say(c.position + Vector2(0, -58), "Ninth life", Color("ffcf7a"), 18); return true
+static func oath(g, c: Actor) -> float: return 1.15 if has(c, "oath") and g.cats.all(func(a): return not a.down) else 1.0
 static func bell(g) -> void:      # as many elites again, at least one
 	if not any(g, "bell") or g.queue.size() < 4: return
 	for i in maxi(1, g.queue.count("elite")): g.queue.insert(randi() % g.queue.size(), "elite"); g.total += 1
@@ -51,6 +56,8 @@ static func shoot(g, c: Actor, m: Vector2, k: float) -> void:
 	if hooks.size() < 8: hooks.append({"p": m, "v": c.aim * 860, "l": 262.0, "by": c, "d": 80.0 * k, "r": null, "n": 0.0, "do": "fly"})
 static func heavy(r: Actor) -> bool: return r is Boss or r.elite or r.kind == "brute"
 static func step(g, dt: float) -> void:
+	for q in echoes.duplicate():
+		q.t -= dt; if q.t <= 0: echoes.erase(q); if is_instance_valid(q.by) and not q.by.down: g.play("horn", -10); Elements.cast(g, q.by, q.el)
 	for q in tracers: q.t -= dt
 	if tracers: tracers = tracers.filter(func(q): return q.t > 0)
 	for h in hooks.duplicate():

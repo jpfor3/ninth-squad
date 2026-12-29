@@ -15,7 +15,7 @@ const GIFTS := {
 const WEEKS := {
 	"bosses": ["Bosses only", "Every wave is a boss with a few guards."], "borrowed": ["Borrowed guns", "You get another gun in every wave."],
 	"one": ["One of nine", "No partner and a third fewer rats. You deal 40% more, take 25% less."], "elites": ["Officers' week", "A third of the rats, but all of them elites."]}
-const NAMES := ["The Foreman", "Iron Colossus", "Brood Mother", "The Rat King"]
+const NAMES := ["The Foreman", "Iron Colossus", "Brood Mother", "The Rat King", "The Conductor"]
 const PRIZE := {"day": [[5, "150 scrap"], [10, "Rare armour"]], "week": [[5, "250 scrap"], [10, "Epic armour"]]}
 static var lent := false          # Night Order: cats without your levels and armour
 static var force: Array = []      # the team of a saved run
@@ -57,7 +57,7 @@ static func is_boss(g, n: int) -> bool: return n % 5 == 0 or weekly(g, "bosses")
 static func boss(g) -> Boss:
 	var i: int = g.wave / 5 - 1; var k := 1.0 + 1.1 * mini(i, 2) + 0.7 * maxi(0, i - 2)      # later ones grow more slowly
 	if weekly(g, "bosses"): k = 0.55 + 0.22 * (g.wave - 1)
-	var b := boss_type(g); return [Boss, Colossus, Brood, King][b].new().start(k * (0.85 if b == 3 else 1.0) * (1.25 if Rank.on(g, 9) else 1.0))
+	var b := boss_type(g); return [Boss, Colossus, Brood, King, Conductor][b].new().start(k * (0.85 if b == 3 else 1.0) * (1.25 if Rank.on(g, 9) else 1.0))
 static func fill(g) -> void:
 	var n: int = g.wave; var r := dice(g.run_seed, n); var q: Array[String] = g.queue; var small := is_boss(g, n)
 	var runners := mini(14 + n * 6, 60) if n > 4 else 14 + n * 4; var troopers: int = {1: 0, 2: 5, 3: 6, 4: 8}.get(n, mini(3 + n * 2, 18)); var shields: int = {1: 0, 2: 0, 3: 3, 4: 4}.get(n, mini(n + 1, 16)); g.shape = ""; g.one_gate = -1
@@ -99,9 +99,10 @@ static func boss_name(g, w: int) -> String:      # of a wave in this street
 	return NAMES[(w - 1) % 3] if weekly(g, "bosses") else NAMES[g.street.boss]
 # ---------------------------------------------------------------- choosing a street
 static func cards(g) -> Array:
-	var i: int = g.wave / 5; var r := dice(g.run_seed, 1000 + i); var m := mix(r, range(Maps.LIST.size()).filter(func(k): return k != int(g.street.map))); var ru := mix(r, RULES.keys().filter(func(k): return k != g.street.rule)); var gi := mix(r, GIFTS.keys())
+	var i: int = g.wave / 5; var r := dice(g.run_seed, 1000 + i); var m := mix(r, range(Maps.LIST.size()).filter(func(k): return k != int(g.street.map) and (k != 4 or Story.is_done(4, 0)))); var ru := mix(r, RULES.keys().filter(func(k): return k != g.street.rule)); var gi := mix(r, GIFTS.keys())
 	var a := i % 3; var b := (a + r.randi_range(1, 2)) % 3
 	if i == 4 or i > 4 and r.randf() < 0.35: b = 3
+	if Story.is_done(4, 5) and (i == 5 or i > 5 and r.randf() < 0.35): b = 4
 	return [{"map": m[0], "rule": ru[0], "gift": gi[0], "boss": a}, {"map": m[1], "rule": ru[1], "gift": gi[1], "boss": b}]
 static func take(g, c: Dictionary) -> void: g.street = c; g.next_wave()
 static func go_on(g) -> void:
@@ -165,7 +166,7 @@ static func choose(h) -> void:
 		Kit.big(h, p + Vector2(75, 251 + more), 256, "street%d" % i, "Take this street", take.bind(g, c), true, "b_red", 19)
 	h.draw_set_transform(Vector2.ZERO)
 static func face(h, p: Vector2, b: int) -> void:
-	var m: Array = h.FACES[["foreman", "colossus", "brood", "king"][b]]; var t: Array = Art.man[m[0]]; h.draw_circle(p, 18, Color("8a3a30")); h.draw_circle(p, 16.5, Color("1c2629"))
+	var m: Array = h.FACES[["foreman", "colossus", "brood", "king", "conductor"][b]]; var t: Array = Art.man[m[0]]; h.draw_circle(p, 18, Color("8a3a30")); h.draw_circle(p, 16.5, Color("1c2629"))
 	h.draw_texture_rect_region(Art.sheet(t, Art.sprites), Rect2(p - Vector2(13, 13), Vector2(26, 26)), Rect2(t[0] + t[2] * m[1], t[1] + t[3] * m[2], t[2] * m[3], t[2] * m[3]))
 # ---------------------------------------------------------------- screen: the tab in the station
 static func set_side(s: String) -> void: side = s; sure = false

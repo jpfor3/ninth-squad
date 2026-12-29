@@ -35,7 +35,7 @@ func _process(_d) -> bool:
 	t("all five: %s" % seen, seen.size() == 5)
 	for e in Twist.EVENTS: for w in [4, 8, 13, 29]: Twist.force = e; m.start_run("rook"); m.wave = w - 1; m.next_wave(); t("%s in %d counts right" % [e, w], Twist.ev == e and m.total == m.queue.size() and Watch.line(m) != "")
 	# Tick's tip: runs on every map, is caught, gets away
-	for mp in 4:
+	for mp in 5:
 		fresh(8, "tip"); m.load_map(mp); m.queue.clear(); r = m.spawn("tip", m.gates[1][0]); r.hp = 1e6; var from: Vector2 = r.position; var far := 0.0; var last: Vector2 = from
 		for i in 1000: m.step(0.02); if is_instance_valid(r) and not r.dead: far += r.position.distance_to(last); last = r.position
 		t("map %d: ran %d" % [mp, far], far > 1200); t("strip", Twist.note(m).begins_with("Tick")); tot = m.total; run(30); t("gone from map %d" % mp, m.rats.is_empty() and m.total == tot - 1)
@@ -47,7 +47,7 @@ func _process(_d) -> bool:
 	fresh(8, "hoard"); r = m.spawn("hoard", m.me.position + Vector2(90, 0)); var hp: float = m.me.hp; run(4); t("without food he bites", m.cats.any(func(c): return c.hp < hp))
 	# pay day, supply, shells
 	fresh(8, "pay"); m.pouch.scrap = 0; m.collect({"node": Node2D.new(), "k": "scrap"}); t("double scrap", m.pouch.scrap == 8); m.pouch.leather = 0; m.collect({"node": Node2D.new(), "k": "leather"}); t("only scrap", m.pouch.leather == 1)
-	for mp in 4: for s in 12: fresh(8, "supply"); m.load_map(mp); m.start_at = Maps.LIST[mp].start; m.run_seed = s; Twist.begin(m); t("crate can be reached", Twist.spot != Vector2.INF and not m.solid(Twist.spot, 12) and m.fill(PackedInt32Array(), [m.start_at])[int(Twist.spot.x / 25) + int(Twist.spot.y / 25) * 64] < 999)
+	for mp in 5: for s in 12: fresh(8, "supply"); m.load_map(mp); m.start_at = Maps.LIST[mp].start; m.run_seed = s; Twist.begin(m); t("crate can be reached", Twist.spot != Vector2.INF and not m.solid(Twist.spot, 12) and m.fill(PackedInt32Array(), [m.start_at])[int(Twist.spot.x / 25) + int(Twist.spot.y / 25) * 64] < 999)
 	fresh(8, "supply"); m.queue.clear(); m.bag = []; m.me.position = Twist.spot; run(5); t("the wave waits", m.state == "play" and Twist.part > 0.5); run(3.3); t("open", Twist.spot == Vector2.INF and m.bag.size() == 1); run(3); t("then it ends", m.state != "play")
 	fresh(8, "supply"); m.queue.clear(); m.me.position = Twist.spot + Vector2(200, 0); run(2); t("no waiting for nobody", m.state != "play")
 	fresh(8, "shells"); a = m.spawn("brute", Vector2(500, 520)); a.speed = 0; a.max_hp = 1e5; a.hp = 1e5; hp = m.me.hp; run(14); t("shells hurt who stands still", m.me.hp < hp - 15); a.stun = 0; Twist.shells.append({"p": a.position, "t": 0.01}); h = a.hp; run(0.04); t("and rats more", h - a.hp > 60)
