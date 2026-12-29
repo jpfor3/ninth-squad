@@ -3,6 +3,7 @@ class_name Orders
 ## Only cats beside the leader listen. "Follow" with the habit "Balanced" is the plain bot in main.gd think(), nothing here runs for it.
 const LIST := ["follow", "hold", "attack"]
 const NAME := {"follow": "Follow me", "hold": "Hold here", "attack": "Attack"}
+const RISK := 1.4          # an attacker is hit harder: out in front nobody covers it
 const HOLD := 46.0          # the circle it stays in
 const ROAM := 380.0         # how far an attacker may leave you
 const BOX := Rect2(12, 58, 136, 54)       # the panel of the partner with the order below it, also for a thumb
@@ -76,6 +77,7 @@ static func pick(g, h: String, i: int, v: int) -> void: var a: Array = of(h).dup
 static func mate(g, c: Actor) -> bool: return c != g.cats[0]
 static func special(g, c: Actor) -> bool: return mate(g, c) and (now != "follow" or mode(c) != BALANCED)
 static func crowd(g, c: Actor) -> int: return HABITS[mode(c)][4] if mate(g, c) else 4
+static func risk(g, c: Actor) -> float: return RISK if now == "attack" and mate(g, c) else 1.0
 static func may(g, c: Actor) -> bool: return not mate(g, c) or (asks if asks >= 0 else int(of(c.kind)[1])) == 0
 static func traps(g, c: Actor) -> float: return 3.0 if now == "hold" and mate(g, c) else 1.0      # who holds a spot digs in
 # ---------------------------------------------------------------- how it walks
