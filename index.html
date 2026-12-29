@@ -62,7 +62,7 @@ window.AudioContext=class extends A{constructor(o){super(o);all.push(this)}};
 window.nsSession=m=>{try{if(navigator.audioSession)navigator.audioSession.type=m?'playback':'ambient'}catch(e){}};nsSession(1);
 document.addEventListener('visibilitychange',set);addEventListener('pageshow',set);for(const e of ['touchend','pointerup','keydown'])addEventListener(e,set,true)})();</script><script>// Offline play. Every file has its content hash in its address, so files of two versions never mix and an unchanged one is never loaded again.
 // The page stores what it downloads anyway; when all files are there it stores itself, and only then the files of older versions go. See page/sw.js.
-const FILES={"index.wasm":["ff9a6dd128625680",32012415],"index.pck":["28da14a7838eab38",9454664],"index.more.pck":["87b5455481288ad5",9237972],"index.js":["c430d0e8fbfdbb75",282807],"index.audio.worklet.js":["5b476a9c9ce642c0",7298],"index.audio.position.worklet.js":["9563a71ccf01e408",2968],"load-title.ttf":["781496fdaf8e04cf",109944],"load-text.ttf":["30f8ed4d07821100",96028],"app.webmanifest":["7c5645072966e931",356],"index.icon.png":["689fce82b34c61fc",54401]},BUILD='47e9ccba2107df3c';
+const FILES={"index.wasm":["ff9a6dd128625680",32012415],"index.pck":["65c84be00d44f74a",9532852],"index.more.pck":["87b5455481288ad5",9237972],"index.js":["c430d0e8fbfdbb75",282807],"index.audio.worklet.js":["5b476a9c9ce642c0",7298],"index.audio.position.worklet.js":["9563a71ccf01e408",2968],"load-title.ttf":["781496fdaf8e04cf",109944],"load-text.ttf":["30f8ed4d07821100",96028],"app.webmanifest":["7c5645072966e931",356],"index.icon.png":["689fce82b34c61fc",54401],"link.js":["19994a37584593d7",27234],"jsqr.js":["d919ff56bda053a8",268390]},BUILD='70b5939aebc27582';
 window.NSO=(()=>{
 const BIG=['index.wasm','index.pck','index.more.pck'],HOME=new URL('./',location.href).href,PAGE=HOME+'index.html',net=window.fetch.bind(window),jobs=[];
 const at=n=>HOME+n+'?v='+FILES[n][0];
@@ -117,7 +117,9 @@ async function look(now){
  if(fresh||!now&&Date.now()-looked<600000)return;looked=Date.now();
  try{const r=await net('build.txt?t='+looked,{cache:'no-store'}),t=r.ok?(await r.text()).trim():'';if(/^[0-9a-f]{16}$/.test(t)&&t!==BUILD)fresh=true}catch(e){}
 }
-return{open,finish:()=>finish().then(ok=>{NSO.whole=ok},()=>{}),whole:false,isNew:()=>fresh,
+// a script that is only needed now and then (page/link.js): its address, once the right version of it is at hand
+async function part(n){const c=await room;if(c)await small(n,c);return at(n)}
+return{open,part,finish:()=>finish().then(ok=>{NSO.whole=ok},()=>{}),whole:false,isNew:()=>fresh,
  started(){
   try{sessionStorage.removeItem('nsAgain')}catch(e){}
   if(able)try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
@@ -168,7 +170,7 @@ function lay(list,text){code=text;const keep={};for(const [n,x,y,w,h] of list){k
   if(!b){b=lids[n]=tag('button','position:fixed;z-index:5;margin:0;padding:0;border:0;border-radius:5px;background:transparent;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:#ffffff30','',document.body);b.type='button';b.setAttribute('aria-label',n==='share'?'Share my progress':'Copy my progress');b.onclick=()=>{if(innerWidth>innerHeight)n==='share'?share():copy()}}
   Object.assign(b.style,{left:x*100+'%',top:y*100+'%',width:w*100+'%',height:h*100+'%'})}
  for(const n in lids)if(!keep[n]){lids[n].remove();delete lids[n]}}
-return{lay,show,ask,close,say:note,canShare:()=>!!navigator.share,next:()=>news.length?JSON.stringify(news.shift()):''}
+return{parts:{tag,button,panel,close,note,old,field:()=>field},lay,show,ask,close,say:note,canShare:()=>!!navigator.share,next:()=>news.length?JSON.stringify(news.shift()):''}
 })();
 </script><script>// width of the camera cut-out as a share of the page, read by hud.gd
 const edge=document.createElement('div');edge.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)';document.body.append(edge);
@@ -178,7 +180,7 @@ function fullTip(){if(!/iPhone/.test(navigator.userAgent)||navigator.standalone|
 const b=document.createElement('button');b.textContent='For full screen: tap Share, then Add to Home Screen';
 b.style.cssText='position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:90vw;padding:12px 18px;border:2px solid #f0b13c;border-radius:6px;background:#0b1519;color:#efe6d2;font:600 16px/1.2 NS2,sans-serif;z-index:9';
 b.onclick=()=>b.remove();document.body.append(b);setTimeout(()=>b.remove(),10000)}
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9454664,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9532852,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 (function(){
 const lost=e=>fail(e.reason);
