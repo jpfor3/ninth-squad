@@ -13,7 +13,8 @@ const PATIENCE := 8.0      # and until a bot takes over that cat
 const FAR := 90            # a device this far behind may be a bot, but it catches up by itself
 const MEND := 2            # so often a wave starts again when two devices disagree
 const MORE := [1.0, 1.0, 1.0, 1.35, 1.7]       # rats for so many cats
-const TOUGH := [1.0, 1.0, 1.0, 1.08, 1.15]     # and their health
+const TOUGH := [1.0, 1.0, 1.0, 1.25, 1.5]      # and their health
+const HARSH := [1.0, 1.0, 1.0, 1.25, 1.55]      # and what a hit costs: with four there is nearly always somebody left to help
 const HEAVY := [1.0, 1.0, 1.0, 1.4, 1.8]       # health of a boss
 const KEYS := ["dash", "trap", "throw", "ult", "spell", "reload", "buy", "pick", "take", "ready", "street"]
 const LINKS := ["trace", "drive", "players", "until", "god", "hero", "save", "seed", "wave", "boss", "event", "rat", "gun", "trap", "core", "spell", "key", "patient"]      # what a test link may say. Such a page never saves and only meets others like it
@@ -74,7 +75,9 @@ static func asks(k: String, v = null) -> bool:
 	push(k, v); return true
 static func more() -> float: return MORE[clampi(seats.size(), 0, MOST)] if on else 1.0
 static func tough() -> float: return TOUGH[clampi(seats.size(), 0, MOST)]
+static func harsh() -> float: return HARSH[clampi(seats.size(), 0, MOST)] if on else 1.0
 static func heavy() -> float: return HEAVY[clampi(seats.size(), 0, MOST)] if on else 1.0
+## more() is also the price in the workshop: more rats bring more scrap, and everybody has the upgrade
 ## more rats for more than two cats, mixed into the wave
 static func swell(gg, r: RandomNumberGenerator) -> void:
 	if not on or more() <= 1.0: return

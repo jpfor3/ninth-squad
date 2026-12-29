@@ -324,7 +324,7 @@ func useful(k: String) -> bool:      # never offer a card that cannot do anythin
 	return not (k == "Scar Tissue" and Story.now)
 func cost(k: String) -> Dictionary:
 	var l: int = up[k] + 1
-	var off := 0.7 if Watch.gift(self, "cheap") else 1.0
+	var off := (0.7 if Watch.gift(self, "cheap") else 1.0) * Team.more()
 	if l == 1: return {"scrap": int(35 * off)}
 	return {{"gun": "powder", "vest": "plate", "trap": "leather"}[k]: int((5 * l + (l - 1) * 2) * off), "scrap": int(45 * l * off)}
 func can_buy(k: String) -> bool: return cost(k).keys().all(func(m): return pouch[m] >= cost(k)[m])
@@ -524,7 +524,7 @@ func hurt_cat(c: Actor, dmg: float, dir := Vector2.ZERO) -> void:
 	if c.thick: c.thick = false; say(c.position + Vector2(0, -58), "Thick Fur", Color("c98b55")); return
 	dmg = Perks.taken(self, c, dmg) * (1.3 if Watch.on(self, "glass") else 1.0) * (0.75 if Watch.weekly(self, "one") else 1.0) * (1.15 if Rank.on(self, 8) else 1.0)
 	if Skill.on(c, "root") and Skill.still(c): dmg *= 0.75
-	dmg *= Orders.risk(self, c)
+	dmg *= Orders.risk(self, c) * Team.harsh()
 	dmg *= pow(0.94, up.vest) * (1.0 + 0.04 * wave) * (1 - Save.soak(c.st.get("armour", 0)))
 	if c.shield > 0:
 		var cut := minf(c.shield, dmg); c.shield -= cut; dmg -= cut

@@ -27,14 +27,14 @@ for i in 0 1 2 3 4; do want street && run street_$i "--wave=$((1 + 5 * i)) --unt
 # every gun a cat owns
 for i in 0 1 2; do want gun && run gun_$i "--wave=8 --until=12 --god --core=${E[$((i * 2))]} --spell=${E[$((i * 2 + 1))]}" "--hero=${H[$i]} --save=4 --gun=${OWN[$i]}" "--hero=${H[$((i + 3))]} --save=3 --gun=${OWN[$((i + 3))]}" "--hero=${H[$(((i + 6) % 7))]} --save=2 --gun=${OWN[$(((i + 6) % 7))]}"; done
 # whole runs from the first wave until everybody falls
-for i in 0 1 2 3 4 5; do want whole && LIMIT=580 run whole_$i "--until=40" "$(hero $((i * 2)) $((i + 1)))" "$(hero $((i * 2 + 1)) $((i + 2)))$([ $((i % 3)) = 2 ] && echo ' --drive=random')" $([ $((i % 2)) = 1 ] && echo ghost); done
+for i in 0 1 2 3 4 5; do want whole && LIMIT=580 run whole_$i "--until=25" "$(hero $((i * 2)) $((i + 1)))" "$(hero $((i * 2 + 1)) $((i + 2)))$([ $((i % 3)) = 2 ] && echo ' --drive=random')" $([ $((i % 2)) = 1 ] && echo ghost); done
 # a bad network, a phone that sleeps, one that is gone, one that comes back, one that is out of step, a player who sends rubbish
 want jitter && for i in 1 2 3; do SPEED=2 run jitter_$i "--until=$((i + 2)) --wave=$i" "$(hero $i $i) --jitter=$((20 * i))" "$(hero $((i + 1)) $((i + 1))) --jitter=$((60 * i))" "$(hero $((i + 2)) $((i + 2))) --jitter=$((10 * i))"; done
 want sleep && SPEED=2 run sleep "--until=5 --wave=3" "$(hero 0 2)" "$(hero 3 1) --sleep=300:7" "$(hero 6 3)"
-want kill && run kill "--until=6 --wave=3" "$(hero 0 2)" "$(hero 3 1) --kill=400" "$(hero 6 3)"
-want late && PLAYERS=2 SPEED=3 run late "--until=7" "$(hero 0 2) --patient" "$(hero 3 1)" "$(hero 6 3) --late=22"
-want late && PLAYERS=2 SPEED=3 run late_bots "--until=7" "$(hero 1 2) --bots=2" "$(hero 4 1)" "$(hero 0 3) --late=18"
-want back && SPEED=3 run back "--until=7 --wave=3" "$(hero 0 2)" "$(hero 3 1) --back=400" "$(hero 6 3)"
+want kill && for i in 1 2 3 4; do run kill_$i "--until=$((i + 5)) --wave=$((i + 2))" "$(hero $((i - 1)) 2) --run=$i" "$(hero $((i + 2)) $i) --kill=$((i * 260))" "$(hero $((i + 5)) 3)"; done
+want late && for i in 1 2 3 4; do PLAYERS=2 SPEED=3 run late_$i "--until=$((i + 5)) --wave=$i" "$(hero $((i - 1)) 2) --patient --run=$i" "$(hero $((i + 2)) $i)" "$(hero $((i + 5)) 3) --late=$((12 + 4 * i))"; done
+want late && for i in 1 2; do PLAYERS=2 SPEED=3 run late_bots_$i "--until=$((i + 5)) --wave=$i" "$(hero $i 2) --bots=2 --run=$i" "$(hero $((i + 3)) 1)" "$(hero $((i + 6)) 3) --late=$((9 + 6 * i))"; done
+want back && for i in 1 2 3 4; do SPEED=3 run back_$i "--until=$((i + 6)) --wave=$((i + 2))" "$(hero $((i - 1)) 2) --run=$i" "$(hero $((i + 2)) $i) --back=$((i * 230))" "$(hero $((i + 5)) 3)"; done
 want spoil && run spoil "--until=6 --wave=3" "$(hero 0 2)" "$(hero 3 1) --spoil=500" "$(hero 6 3)"
 want rubbish && for i in 1 2 3; do run rubbish_$i "--until=6 --wave=$i --god" "$(hero $i $i)" "$(hero $((i + 1)) $((i + 1))) --drive=random" "ghost bad" "ghost bad"; done
 echo "$BAD runs with something to look at"; exit $BAD
