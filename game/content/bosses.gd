@@ -1,8 +1,16 @@
 class_name Bosses
-## i = 0 for wave 5, 1 for wave 10, ... : Foreman, Iron Colossus, Brood Mother, and round again with more health
-static func make(i: int) -> Boss:
-	var k := 1.0 + i * 1.1
-	match i % 3:
-		1: return Colossus.new().start(k)
-		2: return Brood.new().start(k)
-	return Boss.new().start(k)
+## All bosses by number (g.street.boss) and kind, and which of the later ones wait in the streets of the Long Watch.
+const KINDS := ["foreman", "colossus", "brood", "king", "conductor", "piper", "diver", "lamps"]
+const LATER := [5, 6, 7]         # only in the endless mode
+const WEEK := [0, 1, 2, 5, 6, 7]      # the order of "Bosses only"
+static var want := ""      # test links and bots: this boss in every street, #wave-20-piper or --boss=piper
+static func shut(a: Actor) -> bool: return (a as Boss).shut if a is Boss else a.kind == "lamps_b" and a.thick
+static func create(i: int) -> Boss: return [Boss, Colossus, Brood, King, Conductor, Piper, Diver, Lamps][i].new()
+static func asked(g) -> void: if want in KINDS and not g.street.is_empty(): g.street.boss = KINDS.find(want)
+static func weekly(g, w: int) -> int: return WEEK[(w - 1) % WEEK.size()] if g.edition > 0 else (w - 1) % 3
+## the boss behind the second street, i = bosses beaten; b = who would wait there. Runs from before (edition 0) keep theirs.
+static func card(g, i: int, b: int) -> int:
+	if g.edition < 1 or b > 2 or i < (1 if g.mode == "day" else 2): return b
+	if i > 5 and Watch.dice(g.run_seed, 4100 + i).randf() > 0.6: return b
+	var l := Watch.mix(Watch.dice(g.run_seed, 4000), LATER.duplicate()); var n: int = l[i % l.size()]
+	return n if n != int(g.street.boss) or l.size() < 2 else l[(i + 1) % l.size()]

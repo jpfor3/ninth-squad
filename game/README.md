@@ -25,6 +25,9 @@
 - Endless test links also take a cat (`#wave-7-sonjimon`), `-ready` for a full ultimate and `-wise` for bosses with their second-visit moves; `#station-3-4-full` shows a filled field book. Bots take `--rank=4`.
 - `bake/pack_crew.py` makes the face and portrait of cats added later (`art/pack_crew.png`); the drawings are in `concept/art/chars.py`.
 - `./bake/tests.sh backup` checks the backup code with thousands of damaged and forged ones, the spare save and old saves. `node bake/test_offline.mjs` checks offline play in Chrome after `./build.sh`: server gone, half a download, an update, a slow page. Put all of `web/` on the server, with `sw.js` and `build.txt`; the big files may be cached for long, their address carries a hash; `index.html`, `sw.js` and `build.txt` may not.
+- Three bosses and five rats live only in the endless mode: `content/piper.gd`, `diver.gd`, `lamps.gd` and `recruits.gd`. `content/bosses.gd` says who waits where; runs saved before them keep their old bosses and waves (`edition` 0). Links: `#wave-20-piper`, `-diver`, `-lamps` (any boss works, wave 5, 10, 15 and so on), `#wave-12-digger`, `-umbrella`, `-drummer`, `-netter`, `-glider` (a small wave of only these). Bots take `--boss=diver`.
+- `./bake/bosses.sh "piper lamps" "1 2 3"` lets bots fight bosses and prints how often they win and how long it takes; `W=20` for a later wave. `./bake/tests.sh bosses` checks every attack of the new bosses and rats.
+- `python3 bake/pack_guests.py` draws them into `art/pack_guests.png` (`SHEET=1` for a page to look at); the drawings are in `concept/art/guests.py`.
 - `bake/test_save.gd` checks saving, wearing armour and that every gun, trap and cat can be unlocked. Copy it next to `project.godot` and run it with `./gd.sh --headless --script`.
 
 | File | What it holds |
@@ -58,6 +61,6 @@
 | `bake/` | Python and web pages that draw all pictures from the concept |
 | `sfx.py` | makes the first sounds |
 | `sound/sfx.mjs` | makes the sounds of the guns, the bosses and the endings (`node bake/sound/sfx.mjs`) |
-| `sound/music.mjs` | composes the music: the station, five districts, five bosses. Not in git, `build.sh` does it once |
+| `sound/music.mjs` | composes the music: the station, five districts, eight bosses. Not in git, `build.sh` makes what is missing |
 
 Fonts: Saira Condensed and Saira Stencil One, SIL Open Font License (`fonts/OFL.txt`).

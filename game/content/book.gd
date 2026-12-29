@@ -11,7 +11,12 @@ const RATS := [
 	["brute", "Brute", "brute_1", 40, "Lure him into a wall and he is dazed.", "He carried a wagon wheel for eleven days, because the wagon still had people in it."],
 	["medic", "Medic", "medic_1", 40, "He heals the others. Beat him first.", "Sable knows the knots of his bandages. They learned from the same book."],
 	["sparker", "Sparker", "sparker_1", 30, "Dash through his current to cut the link.", "The coil on his back once lit a platform. He still hums the station song."],
-	["sniper", "Sniper", "sniper_1", 40, "When the red line stops moving, step aside.", "Vesper left a shell on his roof. The next night there was one on ours."]]
+	["sniper", "Sniper", "sniper_1", 40, "When the red line stops moving, step aside.", "Vesper left a shell on his roof. The next night there was one on ours."],
+	["digger", "Digger", "digger_1", 40, "Leave the cracked ground. When he is up, he needs a moment.", "He dug for nine days towards a knocking. Eleven came out. He still listens at walls."],
+	["umbrella", "Umbrella", "umbrella_1", 40, "Go around his umbrella, or wait until it shuts.", "It never rains down there. It drips. He holds it over whoever walks beside him."],
+	["drummer", "Drummer", "drummer_1", 30, "One hit and he loses the beat.", "In the tunnels nobody sees the one in front. So he drums, and nobody gets lost."],
+	["netter", "Netter", "netter_1", 40, "Leave the circle. Caught anyway: dash.", "The same net hung under the bridge while the children crossed."],
+	["glider", "Glider", "glider_1", 40, "Shoot him down over the others.", "Sewn from tents. He was the first to see that there is still a sky."]]
 const ELITES := [
 	["plate", "Plated elite", "trooper_1", 15, "A trap breaks his plate at once.", "The plate is a street sign. It says: evacuation route."],
 	["split", "Splitter", "runner_1", 15, "Three runners follow. Keep some room.", "Three in one coat. It is warmer, and only one of them has to be brave."],
@@ -24,7 +29,10 @@ const BOSSES := [
 	["colossus", "Iron Colossus", "colossus_1", 3, "Break the four plates, then hit the core.", "Flint's welds, every ninth one bad. It walked for years and never lost a passenger.", "The beam comes back."],
 	["brood", "Brood Mother", "brood_1", 3, "Burst her eggs right beside her.", "She sings to the eggs in the pauses. That is why there are pauses.", "She leaps twice in a row."],
 	["king", "The Rat King", "king_1", 3, "Dash through the rings and leave the light.", "Twelve years with one hand on the door. He asked us what the weather is like.", "The rings come in pairs."],
-	["conductor", "The Conductor", "conductor_1", 3, "Step off the beat. Hit him when he bows.", "He kept one train moving for twelve years, because nobody told him he could stop.", "A second express comes the other way."]]
+	["conductor", "The Conductor", "conductor_1", 3, "Step off the beat. Hit him when he bows.", "He kept one train moving for twelve years, because nobody told him he could stop.", "A second express comes the other way."],
+	["piper", "The Piper", "piper_1", 3, "Hit him while he plays. The tune breaks and he is open.", "He taught music at the lower school. The night the Rift came he played, and everyone found the way out in the dark.", "The ring has no gap. Dash through it."],
+	["diver", "The Harbour Master", "diver_1", 3, "Break his air pump, then hit him while the helmet is open.", "Two families live behind the lower gate. He has kept it dry every night since the Rift, alone, by hand.", "The flood comes twice."],
+	["lamps", "The Lamplighters", "lamps_1", 3, "Hurt the one without the flame. Stand in its way to put it out.", "Brother and sister. Every evening they lit 212 lamps down there, so that everyone found their own door.", "They turn around and run again."]]
 const SIDES := {"rats": "Rats", "elites": "Elites", "bosses": "Bosses", "sets": "Armour", "ranks": "Ranks"}
 const PAY := {"rats": 150, "elites": 200, "bosses": 300, "sets": 250}
 static var side := "rats"
@@ -87,7 +95,7 @@ static func draw(h, o: Vector2, tall: float) -> void:
 	for s in SIDES:
 		var r := Rect2(a + Vector2(14 + n * 75.5, 12), Vector2(72, 34)); Kit.act(h, r, "side" + s, SIDES[s], set_side.bind(s), "on" if side == s else "steel", 14, true, 1); n += 1
 		if PAY.has(s) and due(s): Kit.dot(h, Vector2(r.end.x - 6, r.position.y + 6))
-	var cols := ceili(ps.size() / 2.0); var w := (372.0 - (cols - 1) * 6) / cols; var t := (tall - 58 - 38 - 6) / 2
+	var rows := 3 if ps.size() > 12 else 2; var cols := ceili(ps.size() / float(rows)); var w := (372.0 - (cols - 1) * 6) / cols; var t := (tall - 58 - 38 - (rows - 1) * 6) / rows
 	for i in ps.size():
 		var r := Rect2(a + Vector2(16 + (i % cols) * (w + 6), 56 + (i / cols) * (t + 6)), Vector2(w, t)); var known := have(side, i) > 0
 		if i == at: Kit.chosen(h, r)

@@ -64,6 +64,7 @@ var cleared := 0           # waves cleared in this run
 var mode := ""             # the Long Watch: "" endless, day, week
 var run_key := 0
 var run_seed := 0
+var edition := 0           # what a run may hold: 0 = saved before the later bosses and rats came
 var street := {}           # map, rule, gift and boss of these five waves, empty in the story
 var shape := ""
 var one_gate := -1
@@ -120,10 +121,11 @@ func _ready() -> void:
 		if a.begins_with("--rooms="): Rooms.sim_level = int(a.substr(8))
 		if a.begins_with("--meal="): Rooms.sim_meal = a.substr(7).split(",")
 		if a.begins_with("--skills="): sim_skill = int(a.substr(9))
+		if a.begins_with("--boss="): Bosses.want = a.substr(7)
 		if a.begins_with("--event="): Twist.force = a.substr(8)
 		if a.begins_with("--hero="): hero = a.substr(7)
 		if a.begins_with("--seed="): seed(int(a.substr(7)))
-	for q in ["pack_arsenal", "pack_elements", "pack_story", "pack_detail", "pack_gear", "pack_crew", "pack_rooms", "pack_street"]: Art.load_pack(q)
+	for q in ["pack_arsenal", "pack_elements", "pack_story", "pack_detail", "pack_gear", "pack_crew", "pack_rooms", "pack_street", "pack_guests"]: Art.load_pack(q)
 	ground = Sprite2D.new(); ground.centered = false; ground.scale = Vector2(0.5, 0.5); ground.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR; ground.region_enabled = true; ground.region_rect = Rect2(-500, -400, 4200, 2800); ground.position = Vector2(-250, -200); add_child(ground)
 	decal = Node2D.new(); add_child(decal); decal.draw.connect(draw_decals)
 	world = Node2D.new(); world.y_sort_enabled = true; add_child(world)
@@ -144,6 +146,8 @@ func _ready() -> void:
 		if "notch" in h: hud.notch = 59.0
 		Street.force = "live" in h      # #wave-9-live, #mission-2-2-live: the levers of the street pull themselves
 		for k in Twist.EVENTS.keys() + ["elites"]: if k in h: Twist.force = k      # #wave-8-shells
+		for k in Recruits.KINDS: if k in h: Recruits.want = k      # #wave-12-digger
+		for k in Bosses.KINDS: if k in h: Bosses.want = k      # #wave-20-piper
 		if h.size() > 2 and h[0] in ["mission", "station", "result"] and h[1].is_valid_int() and h[2].is_valid_int():      # #mission-2-3, #station-3-1 with everything before it finished, never saved
 			Save.mute = true; Story.pretend(clampi(int(h[1]), 1, Story.CH.size()) - 1, clampi(int(h[2]), 1, 6) - 1); sim_with = PackedStringArray(h.slice(3)); give()
 			if h[0] != "station": Station.ch = clampi(int(h[1]), 1, Story.CH.size()) - 1; Station.mi = clampi(int(h[2]), 1, 6) - 1; Story.begin(self, clampi(int(h[1]), 1, Story.CH.size()) - 1, clampi(int(h[2]), 1, 6) - 1)
@@ -226,6 +230,7 @@ func start_run(h: String) -> void:
 		var c := Save.build(k); c.position = start_at + Vector2(44 * cats.size(), 0); c.bot = cats.size() > 0 or sim
 		world.add_child(c); cats.append(c)
 	me = cats[0]; Watch.equip(self); cam.position = me.position; wave = maxi(0, sim_from - 1); if sim_from > 1: up = {"gun": sim_from / 2, "vest": sim_from / 2, "trap": sim_from / 3}; street.map = (wave / 5) % Maps.LIST.size(); street.boss = (wave / 5) % 3; load_map(street.map)
+	Bosses.asked(self)
 	if story: wave = Story.now.level - 1; Story.setup(self)
 	next_wave()
 func max_traps(c: Actor = null) -> int: return maxi(1, Arsenal.TRAPS[trap_kind].charges + (1 if up.get("trap", 0) >= 3 else 0) - (1 if Gear.has(c, "twin") else 0) + Skill.traps(c) + Rooms.traps())
@@ -260,11 +265,12 @@ func spawn(kind: String, at: Vector2) -> Actor:
 	if kind in ["tip", "hoard"]: base = "thief"
 	if e: base = "shield" if kind == "core" else ["runner", "trooper", "shield"].pick_random()
 	var s: Array = {"runner": [38.0, 92.0, 8.0], "trooper": [52.0, 60.0, 8.0], "shield": [88.0, 48.0, 9.0]}.get(base, [])
-	if s.is_empty(): var q: Dictionary = RatPack.KINDS[base]; s = [q.hp, q.speed, q.radius]
+	if s.is_empty(): var q: Dictionary = RatPack.KINDS.get(base, Recruits.KINDS.get(base, {})); s = [q.hp, q.speed, q.radius]
 	var r := Actor.new().setup(base, s[0] * k * (4.0 if e else 1.0), s[1] * randf_range(0.9, 1.1), s[2]); r.art_face = -1.0; r.elite = e
 	if kind == "core": r.state = "core"
 	elif e: Twist.grow(self, r)
 	elif kind != base: Twist.dress(self, r, kind)
+	if Recruits.KINDS.has(kind): Recruits.meet(self, kind)
 	if Watch.on(self, "fast"): r.speed *= 1.2
 	if Rank.on(self, 5): r.speed *= 1.08
 	if Rank.on(self, 3): r.max_hp *= 1.1; r.hp = r.max_hp
@@ -433,7 +439,7 @@ func near_rat(p: Vector2, r: float) -> Actor:
 	var b: Actor = null; var bd := r
 	for a in rats:
 		var d := dist(a.position, p) - (25.0 if a is Boss else 0.0)
-		if d < bd and a.position.x > 4 and a.position.x < MAP.x - 4: bd = d; b = a
+		if d < bd and not Bosses.shut(a) and a.position.x > 4 and a.position.x < MAP.x - 4: bd = d; b = a
 	return b
 func rats_in(p: Vector2, r: float) -> int:
 	var n := 0
@@ -456,7 +462,7 @@ func puff(p: Vector2, n: int, tex := "smoke", v := 60.0, k := 1.0) -> void:
 func power(c: Actor) -> float: return (1 + 0.2 * up.gun) * (1 + mist) * (1 + c.st.get("dmg", 0.0)) * (1 + Gear.ribbon(c)) * Watch.power(self) * (1.15 if Gear.pal(self, c) else 1.0) * Skill.power(self, c) * Gear.oath(self, c)
 # ---------------------------------------------------------------- damage
 func hurt_rat(r: Actor, dmg: float, src: Actor, dir := Vector2.ZERO, knock := 0.0, trap := false) -> void:
-	if r.dead: return
+	if r.dead or Recruits.safe(self, r, trap): return
 	if r.bad_step: dmg *= 1.3
 	if r.traits: dmg = Twist.on_hurt(self, r, dmg, trap)
 	dmg = r.on_hurt(self, dmg, trap) if r is Boss else RatPack.on_hurt(self, r, dmg, src, dir, trap)
@@ -486,7 +492,7 @@ func kill(r: Actor, src: Actor, trap: bool) -> void:
 	var tw := create_tween(); tw.tween_property(r, "rotation", 1.5 * signf(r.push.x + 0.01), 0.18); tw.parallel().tween_property(r, "position", r.position + r.push * 0.2, 0.18); tw.tween_property(r, "modulate:a", 0.0, 0.5); tw.tween_callback(r.queue_free)
 	Perks.on_kill(self, r, src); RatPack.on_death(self, r, src); Twist.on_kill(self, r, src); Elements.on_death(self, r, src)
 	drop("scrap", r.position, 3 if r.elite else 1)
-	if randf() < (1.0 if r.elite else 0.42): drop({"runner": "leather", "trooper": "powder", "shield": "plate"}.get(r.kind, RatPack.KINDS.get(r.kind, {}).get("drop", "plate")), r.position, 3 if r.elite else 1)
+	if randf() < (1.0 if r.elite else 0.42): drop({"runner": "leather", "trooper": "powder", "shield": "plate"}.get(r.kind, RatPack.KINDS.get(r.kind, Recruits.KINDS.get(r.kind, {})).get("drop", "plate")), r.position, 3 if r.elite else 1)
 	if randf() < 0.025: drop("medkit", r.position)
 	if r.state == "core" and core == "": drop("fire", r.position)
 	if r is Boss:
@@ -569,7 +575,7 @@ func tick_traps(dt: float) -> void:
 		if t.st == "armed":
 			if t.arm > 0: continue
 			for r in rats:
-				if dist(r.position, t.p) < 15 + r.radius * 0.6: spring(t, r); break
+				if dist(r.position, t.p) < 15 + r.radius * 0.6 and not Recruits.flies(r): spring(t, r); break
 		else:
 			t.t -= dt; t.node.modulate = Color(2, 1.1, 0.8) if int(t.t * 14) % 2 else Color.WHITE
 			if t.t <= 0:
@@ -615,11 +621,11 @@ func lock(c: Actor) -> Vector2:          # where auto aim points, or zero
 	var r: Actor = null; var seen: Array = []; var far := reach(c) + 20
 	for a in rats:
 		var d := dist(a.position, c.position)
-		if d < far and a.position.x > 4 and a.position.x < MAP.x - 4 and a.position.y > 4: seen.append([d + Signature.later(c, a), a])
+		if d < far and a.position.x > 4 and a.position.x < MAP.x - 4 and a.position.y > 4 and not Recruits.skip(c, a) and not Bosses.shut(a): seen.append([d + Signature.later(c, a), a])
 	seen.sort_custom(func(a, b): return a[0] < b[0])
 	for i in mini(5, seen.size()):
 		if clear_shot(c.position, seen[i][1].position): r = seen[i][1]; break
-	return r.position + Vector2(0, -12) if r and not r is Boss else boss.aim_point(self) if r else Vector2.ZERO
+	return r.position + Vector2(0, -12 - Recruits.high(r)) if r and not r is Boss else (r as Boss).aim_for(self, c) if r else Vector2.ZERO
 func fire(c: Actor) -> void:
 	if c.down or c.cool > 0 or c.reload > 0: return
 	if c.ammo <= 0: start_reload(c); return
@@ -715,7 +721,7 @@ func tick_cat(c: Actor, dt: float) -> void:
 		c.dash_t -= dt; c.vel = c.dash_dir * 620 * (1 + c.st.get("dash", 0.0))
 		if "trapper" in c.st.get("four", []): Gear.trip(self, c)
 		if "Pounce" in owned: for r in rats.duplicate(): if r not in c.dash_hit and dist(r.position, c.position) < 24 + r.radius: c.dash_hit[r] = 1; hurt_rat(r, 60 * power(c), c, c.dash_dir, 240)
-	else: c.vel = c.vel.lerp(want.limit_length(1) * c.speed * (0.78 if c == Story.load_by else 1.0), 1 - exp(-14 * dt))
+	else: c.vel = c.vel.lerp(want.limit_length(1) * c.speed * (0.78 if c == Story.load_by else 1.0) * Recruits.grip(c), 1 - exp(-14 * dt))
 	if c.bot and not c.down:      # a bot steps aside instead of standing on another cat
 		for o in cats:
 			var gap: float = dist(o.position, c.position)
@@ -746,7 +752,7 @@ func think(c: Actor) -> Vector2:      # the bot: stay with the squad, keep dista
 		else: go *= 0.3
 	elif lead == null and c.position.distance_to(Maps.LIST[here].centre) > 280: go += (Maps.LIST[here].centre - c.position).normalized() * 0.5
 	var crowd := rats_in(c.position, 70)
-	if crowd >= 4 and c.dash_cd <= 0: dash(c, go if go != Vector2.ZERO else -c.aim)
+	if (crowd >= 4 or Recruits.held.has(c)) and c.dash_cd <= 0: dash(c, go if go != Vector2.ZERO else -c.aim)
 	if c.traps > 1 and rats_in(c.position, 130) >= 3 and randf() < 0.012: set_trap(c, c.position, false)
 	if lead == null and spell and spell_cd <= 0 and rats_in(c.position, 140) > 3: cast(c)
 	if c.ult >= 1 and rats_in(c.position, 200) > 9: ultimate(c)
@@ -762,6 +768,7 @@ func tick_rat(r: Actor, dt: float) -> void:
 		r.burn -= dt; var b := int(r.burn * 3)
 		if b != int((r.burn + dt) * 3): hurt_rat(r, 6 * (1 + 0.2 * up.gun), r.burn_by)
 		if r.dead: return
+	if boss and boss.lead(self, r, dt): r.animate(dt); boss.moved(r); return
 	var tg := near_cat(r.position); var want := Vector2.ZERO
 	if tg and r.stun <= 0:
 		var d := dist(tg.position, r.position); var dir := (tg.position - r.position).normalized()
@@ -790,11 +797,12 @@ func tick_rat(r: Actor, dt: float) -> void:
 					elif r.t <= 0: r.t = 1.1; hurt_cat(tg, 18, dir)
 				else: want = steer(r, tg.position)
 		if RatPack.KINDS.has(r.kind): want = RatPack.tick(self, r, dt, tg, d, dir)
+		elif Recruits.KINDS.has(r.kind): want = Recruits.tick(self, r, dt, tg, d, dir)
 		if r.dead: return
 		r.face = signf(tg.position.x - r.position.x) if r.kind != "shield" else signf(r.aim.x + 0.001)
-	r.vel = r.vel.lerp(want * r.speed * Twist.pace(r) * calm(r) * (0.55 if r.slow > 0 else 1.0), 1 - exp(-9 * dt)) if r.stun <= 0 else Vector2.ZERO
+	r.vel = r.vel.lerp(want * r.speed * Twist.pace(r) * Recruits.pace(r) * calm(r) * (0.55 if r.slow > 0 else 1.0), 1 - exp(-9 * dt)) if r.stun <= 0 else Vector2.ZERO
 	var p := r.push.length(); r.position += (r.vel * Vector2(1, 0.86) + r.push) * dt; r.push *= exp(-8 * dt)
-	if collide(r, false) and p > 130 and "Slam the Door" in owned: r.stun = 1.2; r.push = Vector2.ZERO; say(r.position + Vector2(0, -40), "Slam", Color("e8875a"), 13)
+	if not Recruits.flies(r) and collide(r, false) and p > 130 and "Slam the Door" in owned: r.stun = 1.2; r.push = Vector2.ZERO; say(r.position + Vector2(0, -40), "Slam", Color("e8875a"), 13)
 	r.animate(dt)
 func spread() -> void:
 	var n := rats.size()
@@ -825,7 +833,8 @@ func tick_bullets(dt: float) -> void:
 				for t in traps: if not t.fire and t.st == "armed" and t.fly <= 0 and dist(t.p, ground) < 17: t.fire = true; play("pick"); say(t.p + Vector2(0, -26), "Charged", Color("ff9a5a"), 13); puff(t.p, 3, "flame", 20, 0.5)
 			for r in rats:
 				var big := r is Boss; var h := boss.tall if big and boss else 12.0 if not big else 40.0; var w := 25.0 if big else r.radius + 3.5
-				if absf(b.p.x - r.position.x) > w or absf(b.p.y - r.position.y + h) > (44.0 if big else 15.0): continue
+				if absf(b.p.x - r.position.x) > w or absf(b.p.y - r.position.y + h + Recruits.high(r)) > (44.0 if big else 15.0) or Recruits.under(r): continue
+				if Recruits.mirror(self, b, r): break
 				gone = true
 				if b.k == "rocket": break
 				if b.has("sig"): Signature.touch(b, r)
