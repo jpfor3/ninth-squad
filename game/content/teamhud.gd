@@ -29,7 +29,7 @@ static func quiet(h) -> void:
 ## drawn over the pause page of main game: here only this player stops
 static func pause(h) -> void:
 	if not Team.on: return
-	var x: float = h.size.x / 2; var y: float = h.size.y / 2 + 176; var host: bool = Link.role != "guest"; if host: Kit.act(h, Rect2(x + 78, y - 12, 222, 34), "hold", "Go on for everybody" if Team.hold else "Pause for everybody", Team.pause_all.bind(not Team.hold), "on" if Team.hold else "steel", 15)
+	var x: float = h.size.x / 2; var y: float = h.size.y / 2 + 171; var host: bool = Link.role != "guest"; if host: Kit.act(h, Rect2(x + 78, y - 12, 222, 34), "hold", "Go on for everybody" if Team.hold else "Pause for everybody", Team.pause_all.bind(not Team.hold), "on" if Team.hold else "steel", 15)
 	h.strip(Vector2(x - 112 if host else x, y + 5), "Everybody waits" if Team.hold else "The others keep fighting", 15, Kit.AMB if Team.hold else Kit.BONE)
 # ---------------------------------------------------------------- between two waves
 static func clock(h, p: Vector2) -> void: var s := maxi(0, ceili(Breaks.wait)); h.label(h, p, "%d s" % s, 15, Kit.AMB if s <= 10 else Kit.SOFT, 2)

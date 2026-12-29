@@ -51,7 +51,7 @@ func run() -> void:
 			Team.start({"seats": list, "seed": 5, "tick": 0, "want": {}}); want(at + "starts", m.cats.size() == n); m.intro_t = 0; await look(at + "fight", ["pause"]); m.cats[1].down = true; m.cats[0].down = true; await look(at + "two down", ["pause"]); m.paused = true; await look(at + "pause page", ["resume", "quit"] + (["hold"] if role == "host" else []), ["hold"] if role == "guest" else []); m.paused = false
 			for c in m.cats: c.down = false
 			Team.inside = true; m.rats.clear(); m.queue.clear(); m.wave = 5; m.pouch = {"scrap": 900, "leather": 90, "powder": 90, "plate": 90}; m.open_break(); await look(at + "break", ["pick0", "pick2", "buygun"], ["stop", "next"]); for i in n: Breaks.act(m, i, "pick", i % 2); Breaks.act(m, i, "ready", 1)
-			await look(at + "break, ready", ["ready"]); if role == "host": Team.left(1); Team.seats[1].bot = true; await look(at + "one has left", ["ready", "friend"])
+			await look(at + "break, ready", ["ready"]); if role == "host": Link.open.erase(1); Team.left(1); Team.seats[1].bot = true; await look(at + "one has left", ["ready", "friend"])
 			m.state = "street"; Breaks.blank(20); for i in n: Breaks.act(m, i, "street", 1)
 			await look(at + "street", ["street0", "street1"]); Team.inside = false; Team.why = "The line to Rook's phone is gone." if role == "guest" else ""; Team.stop(); await look(at + "the end", ["home"] + (["again"] if role == "host" else []))
 			Team.leave(m); m.state = "title"
