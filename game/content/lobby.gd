@@ -58,6 +58,7 @@ static func returned(s: int, k: String) -> void:
 		if was > 0 and Team.acks.has(was) and not Team.off.has(i) and Team.tick - int(Team.acks[was]) < Team.LAG / 2: continue      # this one is still playing, so it is somebody else
 		if was > 0: Team.left(was)
 		Team.back[i] = s; return
+	if s not in Team.fresh and not Team.seats.any(func(q): return q.slot == s): Team.fresh.append(s)      # somebody new
 static func wish(s: int, v) -> void: var f := who(s); if f and v is String and Save.HEROES.has(v): give(f, v); tell()
 static func left(s: int) -> void: folk = folk.filter(func(f): return f.slot != s); names.erase(s); tell()
 static func tell() -> void:

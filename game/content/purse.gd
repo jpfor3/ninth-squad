@@ -32,11 +32,13 @@ static func worn(c: Dictionary) -> Dictionary:
 static func seats(a: Array) -> Array:
 	var out := []
 	for q in a.slice(0, 8):
-		if out.size() < Team.MOST and q is Dictionary and q.get("hero") is String and Save.HEROES.has(q.hero) and not out.any(func(o): return o.hero == q.hero): out.append({"slot": Backup.whole(q.get("slot"), -1, Team.MOST - 1, -1), "hero": q.hero, "card": tidy(q.get("card")), "bot": Purse.yes(q.get("bot"))})
+		if out.size() < Team.MOST and q is Dictionary and q.get("hero") is String and Save.HEROES.has(q.hero) and not out.any(func(o): return o.hero == q.hero): out.append({"slot": Backup.whole(q.get("slot"), -1, Team.MOST - 1, -1), "hero": q.hero, "card": tidy(q.get("card")), "bot": Purse.yes(q.get("bot")), "had": had(q.get("had"))})
 	return out
 static func wishes(v) -> Dictionary:      # test links and tests
 	if not v is Dictionary: return {}
 	return {"from": Backup.whole(v.get("from"), 0, 60), "boss": Backup.pick(v.get("boss"), Bosses.KINDS, ""), "event": Backup.pick(v.get("event"), Twist.EVENTS.keys() + ["elites", "none"], ""), "rat": Backup.pick(v.get("rat"), Recruits.KINDS.keys(), ""), "god": Purse.yes(v.get("god")), "trap": Backup.pick(v.get("trap"), Arsenal.TRAPS.keys(), ""), "core": Backup.pick(v.get("core"), Elements.COL.keys(), ""), "spell": Backup.pick(v.get("spell"), Elements.COL.keys(), "")}
+## what was there before a friend joined in the middle: not part of that friend's share
+static func had(v) -> Dictionary: return {"mats": Backup.mats(v.get("mats")), "cleared": Backup.whole(v.get("cleared"), 0, 999), "seen": Backup.counts(v.get("seen"))} if v is Dictionary and v else {}
 ## one save made of all cards. Only "taught" and "show" stay the player's own: hints, and whether equipment is drawn
 static func shared(list: Array) -> Dictionary:
 	var d := Save.fresh(); d.heroes = []; d.taught = own.get("taught", []); d.show = own.get("show", 0); d.bag = 40; d.pair = list.slice(0, 2).map(func(q): return q.hero)
@@ -67,9 +69,10 @@ static func find(g, it: Dictionary, p: Vector2) -> void:
 # ---------------------------------------------------------------- the share
 static func start(_g) -> void: run = "%x" % Team.seed0; last = {}
 static func share(g) -> Dictionary:
-	var m := {}; for k in g.pouch: m[k] = int(g.pouch[k] / Team.more())      # more cats meet more rats, so everyone still gets what a run brings
-	var n: int = g.cleared; var w: int = g.wave if g.state in ["break", "street"] else g.wave - 1; var xp: int = (n + g.xp_more) * 10 + (w / 5 - (w - n) / 5) * 30
-	return {"run": run, "hero": Team.seats[Team.mine].hero, "mats": m, "bag": Breaks.bags[Team.mine].duplicate(true), "xp": xp, "seen": g.seen.duplicate(), "cleared": n}
+	var h: Dictionary = Team.seats[Team.mine].get("had", {}); var before: Dictionary = h.get("mats", {}); var m := {}; for k in g.pouch: m[k] = maxi(0, int((g.pouch[k] - before.get(k, 0)) / Team.more()))      # more cats meet more rats, so everyone still gets what a run brings
+	var n: int = g.cleared - h.get("cleared", 0); var w: int = g.wave if g.state in ["break", "street"] else g.wave - 1; var xp: int = (n + g.xp_more) * 10 + (w / 5 - (w - n) / 5) * 30
+	var seen: Dictionary = g.seen.duplicate(); for k in h.get("seen", {}): seen[k] = maxi(0, seen.get(k, 0) - h.seen[k])
+	return {"run": run, "hero": Team.seats[Team.mine].hero, "mats": m, "bag": Breaks.bags[Team.mine].duplicate(true), "xp": xp, "seen": seen, "cleared": n}
 ## after every wave, into the player's own save
 static func keep(g) -> void:
 	var t: Dictionary = own.get("team", {}); var paid: Dictionary = t.get("paid", {}) if t.get("paid", {}).get("run", "") == run else {}

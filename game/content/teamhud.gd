@@ -44,7 +44,7 @@ static func shop(h) -> void:
 		if Team.seats[i].bot: continue
 		var p := Vector2(x + 13, a.y + 22); Art.part(h, "face_" + Team.seats[i].hero, p, 0.56, Color.WHITE if Breaks.ready[i] else Color(1, 1, 1, 0.45), true); h.draw_arc(p, 14, 0, TAU, 24, Color(COL[i], 1.0 if Breaks.ready[i] else 0.4), 2, true); if Breaks.ready[i]: Kit.tick(h, p + Vector2(11, 8), 6, COL[i])
 		x += 40
-	var gone: bool = Lobby.can_add() and range(Team.seats.size()).any(func(i): return Lobby.keys.has(i) and Team.seats[i].bot); var w := 236.0; if gone: w = 128; Kit.act(h, Rect2(a + Vector2(150, 42), Vector2(100, 42)), "friend", "Let back in", Team.open_door, "steel", 15)
+	var lost := range(Team.seats.size()).any(func(i): return Lobby.keys.has(i) and Team.seats[i].bot); var gone: bool = Lobby.can_add() and (lost or Team.room() >= 0); var w := 236.0; if gone: w = 128; Kit.act(h, Rect2(a + Vector2(150, 42), Vector2(100, 42)), "friend", "Let back in" if lost else "Add a friend", Team.open_door, "steel", 15)
 	clock(h, a + Vector2(250, 28)); Kit.act(h, Rect2(a + Vector2(14, 42), Vector2(w, 42)), "ready", ("Pick an Instinct first" if w > 200 else "Pick first") if not ok else ("Waiting for the others" if w > 200 else "Waiting") if mine else "Ready", h.next, "on" if mine else "red", 17, ok)
 	if Team.line: note(h, Team.line.s, 60)
 static func street(h) -> void:

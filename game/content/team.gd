@@ -55,6 +55,7 @@ static var press := {}            # slot -> what it pressed
 static var acks := {}             # slot -> last tick it has computed
 static var off := {}              # seat -> true: nobody waits for it
 static var back := {}             # seat -> slot of a device that has returned
+static var fresh: Array = []      # slots of new friends who come in at the next break
 static var orders: Array = []     # go into the next bundle
 static var stuck := 0.0
 static var told := -1
@@ -165,7 +166,7 @@ static func unbundle(b: PackedByteArray) -> Dictionary:
 ## the first line stands (or, for the host, may come any moment): from now on this page belongs to the players
 ## again after every further friend, and while they fight: then only the page for meeting closes
 static func enter(gg) -> void:
-	g = gg; if stage and Link.role: door(false); return
+	g = gg; if stage in ["lobby", "fight"] and Link.role: door(false); return
 	stage = "lobby"; on = false; why = ""; line = {}; g.state = "team"; g.paused = false; g.hud.fingers.clear(); Lobby.enter()
 ## the host lets somebody in, a new friend or one who was away. A break waits meanwhile
 static func open_door() -> void:
@@ -179,7 +180,7 @@ static func leave(gg) -> void:      # back to the title, nobody is on the line a
 	if Link.role == "guest": Link.send(PackedByteArray([BYE]), 0); Link.poll()
 	Link.close(); stage = ""; on = false; gg.state = "title"
 static func left(slot: int) -> void:
-	acks.erase(slot); got.erase(slot); press.erase(slot); for i in back.keys(): if back[i] == slot: back.erase(i)
+	acks.erase(slot); got.erase(slot); press.erase(slot); fresh.erase(slot); for i in back.keys(): if back[i] == slot: back.erase(i)
 	Lobby.left(slot)
 	if stage != "fight": return
 	for i in seats.size(): if seats[i].slot == slot: seats[i].slot = -1; bot(i)
@@ -237,10 +238,10 @@ static func from_host(m: Dictionary) -> void:
 # ---------------------------------------------------------------- the start
 ## host only: everybody begins with the same letter
 static func call_start(list: Array, s := randi()) -> void:
-	acks.clear(); got.clear(); press.clear(); off.clear(); back.clear(); orders.clear(); marks.clear(); stuck = 0; told = -1; mended = 0; mend_at = -1
+	acks.clear(); got.clear(); press.clear(); off.clear(); back.clear(); fresh.clear(); orders.clear(); marks.clear(); stuck = 0; told = -1; mended = 0; mend_at = -1
 	for q in list: if q.slot > 0: acks[q.slot] = 0
 	var v := letter(list, s, 0); Link.send(pack(START, v)); start(v)
-static func letter(list: Array, s: int, t: int) -> Dictionary: return {"seats": list.map(func(q): return {"slot": q.slot, "hero": q.hero, "card": q.card, "bot": q.bot}), "seed": s, "tick": t, "want": want}
+static func letter(list: Array, s: int, t: int) -> Dictionary: return {"seats": list.map(func(q): return {"slot": q.slot, "hero": q.hero, "card": q.card, "bot": q.bot, "had": q.get("had", {})}), "seed": s, "tick": t, "want": want}
 static func start(v) -> void:
 	if not v is Dictionary or not v.get("seats") is Array or not v.get("seed") is int or not v.get("tick") is int: return
 	var list := Purse.seats(v.seats); if list.size() < 2: return
@@ -298,11 +299,26 @@ static func returns() -> void:
 	for i in off.keys():
 		var s: int = seats[i].slot
 		if seats[i].bot and s > 0 and acks.has(s) and tick - acks[s] < LAG / 2: off.erase(i); orders.append({"do": "human", "seat": i})
-	if back.is_empty() or g.state not in ["break", "street"] or orders: return
+	if back.is_empty() and fresh.is_empty() or g.state not in ["break", "street"] or orders: return
+	var snap := Breaks.snapshot(g)
+	for s in fresh:
+		var f := Lobby.who(s); var i := room(); if f.is_empty() or i < 0: continue
+		if i < seats.size(): snap.guns[i] = ""; snap.bags[i] = []; snap.cats[i] = {}      # a bot makes room, its place starts anew
+		var others := range(seats.size()).filter(func(k): return k != i).map(func(k): return seats[k].hero); var h: Array = [f.hero] + f.cards.keys() + Save.HEROES.keys(); h = h.filter(func(k): return k not in others)
+		f.hero = h[0]; Lobby.give(f, h[0]); f.hero = h[0]; var q := {"slot": s, "hero": h[0], "card": f.cards.get(h[0], Purse.tidy({})), "bot": false, "had": {"mats": g.pouch.duplicate(), "cleared": g.cleared, "seen": g.seen.duplicate()}}
+		if i < seats.size(): seats[i] = q
+		else: seats.append(q)
+		off.erase(i); Lobby.keys[i] = f.key; back[i] = s
+	fresh.clear(); if back.is_empty(): return
 	for i in back:
 		var s: int = back[i]; seats[i].slot = s; seats[i].bot = false; off.erase(i); acks[s] = tick; got[s] = idle(); press[s] = []
 	for i in back: Link.send(pack(START, letter(seats, seed0, tick)), back[i])
-	back.clear(); orders.append({"do": "restore", "snap": Breaks.snapshot(g), "bots": seats.map(func(q): return q.bot)})
+	back.clear(); orders.append({"do": "restore", "snap": snap, "seats": letter(seats, 0, 0).seats}); Lobby.tell()
+## a place for a new friend: a free one, or that of a bot nobody has left behind
+static func room() -> int:
+	if seats.size() < MOST: return seats.size()
+	for i in seats.size(): if seats[i].bot and not Lobby.keys.has(i): return i
+	return -1
 static func compare(s: int, t: int, n: int) -> void:
 	if t <= mend_at or not marks.has(t): return
 	stats.marks += 1; if marks[t] == n: return
@@ -371,7 +387,7 @@ static func order(o: Dictionary) -> void:
 		"hold": hold = Purse.yes(o.get("on")); g.paused = g.paused and not hold
 		"end": g.left = true; g.lose()
 		"restore":
-			if o.get("bots") is Array: for k in mini(o.bots.size(), seats.size()): seats[k].bot = Purse.yes(o.bots[k])
+			var list := Purse.seats(o.seats) if o.get("seats") is Array else []; if list.size() > mine and list[mine].hero == seats[mine].hero: seats = list
 			begin(); Breaks.restore(g, o.get("snap"), false); say("Everybody is here again")
 		"again": begin(); Breaks.restore(g, o.get("snap"), true); say("Out of step. The wave starts again.", 4)
 # ---------------------------------------------------------------- comparing
@@ -427,7 +443,7 @@ static func quit(gg) -> void:      # the button "End the run"
 static func pause_all(v: bool) -> void: if Link.role != "guest": orders.append({"do": "hold", "on": v})
 # ---------------------------------------------------------------- tests on this computer, see bake/team.sh
 static func arg(a: String) -> void:
-	if a.begins_with("--") and a.get_slice("=", 0) in ["--host", "--join", "--players", "--drive", "--trace", "--dump", "--every", "--hero", "--team", "--wave", "--boss", "--event", "--rat", "--until", "--kill", "--jitter", "--save", "--warm", "--seed", "--bots", "--sleep", "--back", "--spoil", "--god", "--say", "--build", "--key", "--gun", "--speed", "--fps", "--view", "--trap", "--core", "--spell", "--balance", "--patient"]: args[a.get_slice("=", 0).substr(2)] = a.get_slice("=", 1) if "=" in a else "1"
+	if a.begins_with("--") and a.get_slice("=", 0) in ["--host", "--join", "--players", "--drive", "--trace", "--dump", "--every", "--hero", "--team", "--wave", "--boss", "--event", "--rat", "--until", "--kill", "--jitter", "--save", "--warm", "--seed", "--bots", "--sleep", "--back", "--spoil", "--god", "--say", "--build", "--key", "--gun", "--speed", "--fps", "--view", "--trap", "--core", "--spell", "--balance", "--patient", "--late"]: args[a.get_slice("=", 0).substr(2)] = a.get_slice("=", 1) if "=" in a else "1"
 static func booted(gg) -> void:
 	g = gg
 	if OS.has_feature("web"):      # #team-drive=bot&seed=3&until=4&trace: pages in real browsers, see bake/test_lines.mjs

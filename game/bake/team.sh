@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."; PORT=${PORT:-8200}; BAD=0
 run(){
 	N=$1; ALL=$2; shift 2; O=bake/new/team/$N; rm -rf "$O"; mkdir -p "$O"; PORT=$((PORT + 1)); [ $PORT -gt 8260 ] && PORT=8201; P=""; i=0; K=$#
 	for a in "$@"; do
-		if [ $i = 0 ]; then W="--host=$PORT --players=$K"; else W="--join=$PORT"; for t in $(seq 100); do grep -q "HOST true\|ERROR" "$O/0.log" 2> /dev/null && break; sleep 0.3; done; sleep 0.3; fi
+		if [ $i = 0 ]; then W="--host=$PORT --players=${PLAYERS:-$K}"; else W="--join=$PORT"; for t in $(seq 100); do grep -q "HOST true\|ERROR" "$O/0.log" 2> /dev/null && break; sleep 0.3; done; sleep 0.3; fi
 		case "$a" in ghost*) python3 bake/team_ghost.py $PORT ${a#ghost} > "$O/ghost$i.txt" 2>&1 & P="$P $!"; i=$((i + 1)); continue;; esac
 		perl -e 'alarm shift; exec @ARGV' "${LIMIT:-280}" ./gd.sh --headless -- $W --trace --drive=bot --speed=${SPEED:-6} --seed=$((i + 1)) $ALL $a > "$O/$i.log" 2>&1 < /dev/null & P="$P $!"; i=$((i + 1))
 	done
@@ -32,6 +32,8 @@ for i in 0 1 2 3 4 5; do want whole && LIMIT=580 run whole_$i "--until=40" "$(he
 want jitter && for i in 1 2 3; do SPEED=2 run jitter_$i "--until=$((i + 2)) --wave=$i" "$(hero $i $i) --jitter=$((20 * i))" "$(hero $((i + 1)) $((i + 1))) --jitter=$((60 * i))" "$(hero $((i + 2)) $((i + 2))) --jitter=$((10 * i))"; done
 want sleep && SPEED=2 run sleep "--until=5 --wave=3" "$(hero 0 2)" "$(hero 3 1) --sleep=300:7" "$(hero 6 3)"
 want kill && run kill "--until=6 --wave=3" "$(hero 0 2)" "$(hero 3 1) --kill=400" "$(hero 6 3)"
+want late && PLAYERS=2 SPEED=3 run late "--until=7" "$(hero 0 2) --patient" "$(hero 3 1)" "$(hero 6 3) --late=22"
+want late && PLAYERS=2 SPEED=3 run late_bots "--until=7" "$(hero 1 2) --bots=2" "$(hero 4 1)" "$(hero 0 3) --late=18"
 want back && SPEED=3 run back "--until=7 --wave=3" "$(hero 0 2)" "$(hero 3 1) --back=400" "$(hero 6 3)"
 want spoil && run spoil "--until=6 --wave=3" "$(hero 0 2)" "$(hero 3 1) --spoil=500" "$(hero 6 3)"
 want rubbish && for i in 1 2 3; do run rubbish_$i "--until=6 --wave=$i --god" "$(hero $i $i)" "$(hero $((i + 1)) $((i + 1))) --drive=random" "ghost bad" "ghost bad"; done

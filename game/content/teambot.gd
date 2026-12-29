@@ -25,7 +25,10 @@ static func setup(g) -> void:
 	if Team.args.has("warm"):      # this device has already played alone, in another street, with other rules
 		g.sim = true; g.sim_from = 13; Orders.habit = 2; Orders.always = "attack"; g.start_run("ash"); g.sim_from = 0; g.core = "storm"; for i in int(arg("warm")): if g.state == "play": g.step(0.021)
 		g.sim = false; Team.looks.randf(); g.sound_on = false; Feel.shaking = false
-	if not Team.args.has("join"): Team.want = {"from": int(arg("wave", "0")), "boss": arg("boss"), "event": arg("event"), "rat": arg("rat"), "god": Team.args.has("god"), "trap": arg("trap"), "core": arg("core"), "spell": arg("spell")}; if Team.args.has("host"): print("HOST ", Link.local_host(int(arg("host"))))
+	if not Team.args.has("join"):
+		Team.want = {"from": int(arg("wave", "0")), "boss": arg("boss"), "event": arg("event"), "rat": arg("rat"), "god": Team.args.has("god"), "trap": arg("trap"), "core": arg("core"), "spell": arg("spell")}
+		if Team.args.has("host"): print("HOST ", Link.local_host(int(arg("host"))))
+	elif Team.args.has("late"): Link.role = "guest"; gone = float(arg("late")) * Engine.time_scale
 	elif Team.args.has("join"): print("JOIN ", Link.local_join(int(arg("join"))))
 	Lobby.me = arg("hero", "rook"); Lobby.mykey = arg("key", arg("hero")); if not OS.has_feature("web"): Team.enter(g)      # in a browser the players still have to meet
 static func slowly(box: Array) -> Array:      # late and uneven, but in order

@@ -79,8 +79,9 @@ static func restore(g, v, next: bool) -> void:
 	g.load_map(g.street.map); blank(ROAD if r.get("at") == "street" else LONG)
 	for i in g.cats.size():
 		var c: Actor = g.cats[i]; c.position = g.start_at + Vector2(44 * i, 0); c.vel = Vector2.ZERO
-		if r.get("cats") is Array and i < r.cats.size() and r.cats[i] is Dictionary:
-			var q: Dictionary = r.cats[i]; g.arm(c, str(q.get("gun", c.gun))); c.max_hp = Backup.real(q.get("max"), 1, 9999, c.max_hp); c.hp = Backup.real(q.get("hp"), 0, c.max_hp, c.max_hp); c.ult = Backup.real(q.get("ult"), 0, 1)
+		if r.get("cats") is Array:
+			var q: Dictionary = r.cats[i] if i < r.cats.size() and r.cats[i] is Dictionary else {}; g.arm(c, str(q.get("gun", c.gun))); c.max_hp = Backup.real(q.get("max"), 1, 9999, c.max_hp); c.hp = Backup.real(q.get("hp"), 0, c.max_hp, c.max_hp); c.ult = Backup.real(q.get("ult"), 0, 1)
+			if q.is_empty(): c.max_hp += 20.0 * g.up.vest; c.hp = c.max_hp      # somebody new
 			c.down = Purse.yes(q.get("down"))
 		if r.get("guns") is Array and i < r.guns.size(): guns[i] = str(r.guns[i]) if Arsenal.GUNS.has(str(r.guns[i])) else ""
 		if r.get("bags") is Array and i < r.bags.size(): bags[i] = Backup.pieces(r.bags[i], 60)
