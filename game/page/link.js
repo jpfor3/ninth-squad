@@ -102,12 +102,16 @@ function send(to,s){let b;if(typeof s==='string'){b=new Uint8Array(s.length/2+1)
  for(const k in up)if(to<0||to==k){let i=1;for(;b.length-i>PART;i+=PART){const p=b.slice(i-1,i+PART);p[0]=PART_;post(up[k],p)}const p=i===1?b:b.slice(i-1);p[0]=DATA;post(up[k],p)}}
 // everything since the last call in one piece: from, kind (0 message, 1 new, 2 gone, 3 away or back), length, bytes
 function take(){if(!out.length)return null;let n=0;for(const q of out)n+=6+q[2].length;const b=new Uint8Array(n),v=new DataView(b.buffer);let i=0;for(const [f,k,d] of out){b[i]=f;b[i+1]=k;v.setUint32(i+2,d.length,true);b.set(d,i+6);i+=6+d.length}out=[];return b}
-async function gather(l,from,guest){ // waits until all addresses are known, at most 3 s
- const list=[];let done;const full=new Promise(r=>done=r);l.pc.onicecandidate=e=>{if(!e.candidate||!e.candidate.candidate){done();return}const a=address(e.candidate.candidate);if(a)list.push(a)};
+async function gather(l,from,guest){ // waits until half a second brings no further address, at most 3 s. Some browsers never say that they are through
+ const list=[];let done,calm;const full=new Promise(r=>done=r);l.pc.onicecandidate=e=>{if(!e.candidate||!e.candidate.candidate){done();return}const a=address(e.candidate.candidate);if(a){list.push(a);clearTimeout(calm);calm=setTimeout(done,500)}};
  l.pc.addEventListener('icegatheringstatechange',()=>{if(l.pc.iceGatheringState==='complete')done()});await l.pc.setLocalDescription(from);await Promise.race([full,new Promise(r=>setTimeout(r,3000))]);
  const s=l.pc.localDescription.sdp,g=r=>(r.exec(s)||[])[1]||'';const o={guest,id:l.id,ufrag:g(/a=ice-ufrag:(\S+)/),pwd:g(/a=ice-pwd:(\S+)/),fp:unhex(g(/a=fingerprint:sha-256 ([0-9A-F:]+)/i).replace(/:/g,'')),active:/a=setup:active/.test(s),c:best(list)};
  if(!o.c.length)throw'nonet';if(o.fp.length!==32||[...o.ufrag+o.pwd].some(c=>!ICE.includes(c)))throw'old_browser';l.code=pack(o,build());return l}
 const why=(e,or)=>typeof e==='string'?e:or;
+// what went wrong, in the words of the player
+const SAY={empty:'There is no text yet. Paste the code first.',foreign:'This is not a code to play together.',short:'The end of the code is missing. Copy all of it.',broken:'This code is damaged. Try again.',version:'Both need the newest version. Restart the game on both.',
+ host_code:'This is the code of a host. You need the one your friend got after scanning yours.',guest_code:'This is the code of a guest. You need the code of the host.',late:'This answers an older code of yours. Your friend scans the new one first.',
+ noline:'The phones do not reach each other. Use the same Wi-Fi, not a guest network, or the hotspot of one of the phones. Then your friend starts again too.',nonet:'There is no network here. Turn on Wi-Fi, then start again.',old_browser:'This browser cannot do it. Use the newest Safari or Chrome.',noload:'A part of the game could not be loaded. Connect to the internet once, then try again.'};
 // ---------------------------------------------------------------- the host
 async function offer(){const t=turn;st.view='make';shown=null;draw();try{if(Object.keys(up).length>=MOST-1){st.view='full';return}
   const l=line(false);l.id=crypto.getRandomValues(new Uint16Array(1))[0];await gather(l,await l.pc.createOffer(),false);if(t!==turn){gone(l);return}
@@ -131,15 +135,18 @@ async function open(){const m=navigator.mediaDevices;if(!m||!m.getUserMedia)thro
  try{return await m.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}})}catch(e){const n=e&&e.name;throw n==='NotAllowedError'||n==='SecurityError'?'denied':n==='NotReadableError'||n==='AbortError'?'busy':'none'}}
 const load=n=>NSO.part(n).then(u=>new Promise((r,x)=>{const s=document.createElement('script');s.src=u;s.onload=r;s.onerror=()=>x('noload');document.head.append(s)}));
 async function eye(){if(reader===undefined){reader=null;try{if(window.BarcodeDetector&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code'))reader=new BarcodeDetector({formats:['qr_code']})}catch(e){}}if(!reader&&!window.jsQR)await(jsq=jsq||load('jsqr.js').catch(e=>{jsq=null;throw'noload'}))}
+// one look with our own reader: the whole picture, then its middle in two sizes
+function glance(v,c,x,i){const w=v.videoWidth,h=v.videoHeight,z=[1,.62,.8][i%3],sw=z===1?w:Math.min(w,h)*z,sh=z===1?h:sw,k=Math.min(1,720/Math.max(sw,sh));c.width=sw*k|0;c.height=sh*k|0;x.drawImage(v,(w-sw)/2,(h-sh)/2,sw,sh,0,0,c.width,c.height);
+ const q=window.jsQR&&jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'dontInvert'});return q?q.data:''}
 async function scanNow(){const t=turn;stopCam();const n=scan;st.view='camera';st.why='';draw();let s;
  try{await eye();s=await open()}catch(e){if(t===turn&&n===scan){st.cam=e;st.view=side===1&&shown?'code':'nocam';if(e==='noload')st.why='noload';draw()}return}
  if(t!==turn||n!==scan){for(const x of s.getTracks())x.stop();return}
  stream=s;st.cam='ok';st.view='scan';const track=s.getVideoTracks()[0];draw();video.srcObject=s;const f=(track.getSettings&&track.getSettings().facingMode)||'';video.style.transform=f==='environment'||me===1||me===2||me===3?'none':'scaleX(-1)';
  track.onended=()=>{if(n===scan){stopCam();st.view=side===1&&shown?'code':'nocam';st.cam='busy';draw()}};video.play().catch(()=>{});
  const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});let i=0;
- while(n===scan){await new Promise(r=>setTimeout(r,90));if(n!==scan)return;const w=video.videoWidth,h=video.videoHeight;if(!w||video.readyState<2)continue;let found=[];
+ while(n===scan){await new Promise(r=>setTimeout(r,90));if(n!==scan)return;if(!video.videoWidth||video.readyState<2)continue;let found=[];
   if(reader)try{found=(await reader.detect(video)).map(q=>q.rawValue)}catch(e){reader=null;await eye().catch(()=>{});continue}
-  else{const z=[1,.62,.8][i++%3],sw=z===1?w:Math.min(w,h)*z,sh=z===1?h:sw,k=Math.min(1,720/Math.max(sw,sh));c.width=sw*k|0;c.height=sh*k|0;x.drawImage(video,(w-sw)/2,(h-sh)/2,sw,sh,0,0,c.width,c.height);const q=window.jsQR&&jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'dontInvert'});if(q)found=[q.data]}
+  else{const q=glance(video,c,x,i++);if(q)found=[q]}
   if(n!==scan)return;for(const q of found)if(got(q))return}}
 // ---------------------------------------------------------------- what lies over the drawn page: the code or the camera picture
 let box=null,paper=null,drawn='',area=null;
@@ -152,15 +159,13 @@ function draw(){const on=area&&(st.view==='scan'||st.view==='code'&&shown);
  const d=window.devicePixelRatio||1,side=Math.min(area[2]*innerWidth,area[3]*innerHeight)*d|0,key=shown.code+side;if(key===drawn)return;const m=qr(shown.code);if(!m)return;drawn=key;const n=m.length+8,p=Math.max(1,side/n|0);
  paper.width=paper.height=n*p;paper.style.width=paper.style.height=n*p/d+'px';const x=paper.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,n*p,n*p);x.fillStyle='#000';m.forEach((r,j)=>r.forEach((v,i)=>{if(v)x.fillRect((i+4)*p,(j+4)*p,p,p)}))}
 // ---------------------------------------------------------------- the same as text, with the panel of page/backup.js
-const SAY={empty:'There is no text yet. Paste the code first.',foreign:'This is not a code to play together.',short:'The end of the code is missing. Copy all of it.',broken:'This code is damaged. Copy it again.',version:'Both need the newest version. Restart the game on both.',
- host_code:'This is a host code. You need the code your friend got after reading yours.',guest_code:'This is the code of a guest. You need the code of the host.',late:'This answers an older code of yours. Send the new one.'};
 function text(which){const P=nsBack.parts,b=P.button,shut=b('Close',P.close);
  if(which==='show'){if(!shown)return;const code=shown.code,yes=()=>P.note('Copied. Send it to your friend.'),no=()=>{if(P.old(code))yes();else{P.field().focus();P.field().select();P.note('Hold the text and choose Copy.')}};
   const list=[b('Copy',()=>{try{navigator.clipboard.writeText(code).then(yes,no)}catch(e){no()}},true)];if(navigator.share)list.push(b('Share',()=>navigator.share({text:code}).catch(()=>{})));if(side===1)list.push(b('Paste their code',()=>text('ask')));
   P.panel('Your code as text',[...list,shut],true);P.field().value=code;P.field().setAttribute('aria-label','Your code');P.note(side===1?'Send it to one friend. They send you a code back.':'Send it back to the host, and stay on this page.');return}
  const check=()=>{const f=P.field();if(!f)return;if(got(f.value))P.close();else P.note(SAY[st.why]||'This code does not work.',true)},paste=()=>{const no=()=>{P.field().focus();P.note('Hold the field and choose Paste.')};try{navigator.clipboard.readText().then(t=>{if(P.field()){P.field().value=t;check()}},no)}catch(e){no()}},list=[];
  if(navigator.clipboard&&navigator.clipboard.readText)list.push(b('Paste',paste,true));list.push(b('Use the code',check,!list.length),shut);P.panel(side===1?'The code of your friend':'The code of the host',list);P.field().placeholder='The code goes here. It starts with '+(side===1?'NSG.':'NSH.');P.field().setAttribute('aria-label','Code');P.field().addEventListener('paste',()=>setTimeout(check,50))}
-return{pack,unpack,sdp,address,best,qr,crc, // these are pure, see bake/test_code.mjs
+return{look2:glance,pack,unpack,sdp,address,best,qr,crc, // these are pure, see bake/test_code.mjs
  able:()=>typeof RTCPeerConnection==='function',
  // the camera is asked for first: only then Safari and Chrome name the real addresses of this device
  async host(){const t=++turn;side=1;st.why='';if(!st.cam){st.view='camera';try{const s=await open();for(const x of s.getTracks())x.stop();st.cam='ok'}catch(e){st.cam=e}if(t!==turn)return}await offer()},
@@ -170,7 +175,7 @@ return{pack,unpack,sdp,address,best,qr,crc, // these are pure, see bake/test_cod
  // leaves the page of meeting up, the lines stay
  hide(){turn++;stopCam();for(const l of wait.slice())gone(l);shown=null;st.view=st.why='';area=null;draw();nsBack.parts.close()},
  close(){nsLink.hide();for(const l of Object.values(up))gone(l);up={};who={};out=[];role='';side=slot=0;st.cam=st.cam==='ok'?'ok':''},
- look:()=>JSON.stringify([st.view,st.why,st.cam,shown?Math.floor((now()-shown.made)/1000):0,shown&&now()-shown.made>OLD*1000?1:0]),
+ look:()=>JSON.stringify([st.view,SAY[st.why]||'',st.cam,shown?Math.floor((now()-shown.made)/1000):0,shown&&now()-shown.made>OLD*1000?1:0]),
  place(x,y,w,h){area=w>0?[x,y,w,h]:null;draw()},text,got,send,take,patience(n){patience=n},slot:()=>slot,role:()=>role,
  who:()=>Object.keys(who).map(s=>s+':'+(KINDS[who[s]]||KINDS[0])).join(','),rtt:s=>up[s]?Math.round(up[s].rtt*10)/10:-1,code:()=>shown?shown.code:'',
  stats:async()=>{const r=[];for(const s in up)(await up[s].pc.getStats()).forEach(q=>{if(q.type==='candidate-pair'&&q.nominated)r.push([s,q.state,q.currentRoundTripTime])});return r}}
