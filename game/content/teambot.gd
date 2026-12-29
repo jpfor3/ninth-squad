@@ -40,7 +40,7 @@ static func slowly(box: Array) -> Array:      # late and uneven, but in order
 static func mark() -> void:
 	print("MARK %d %d" % [Team.tick, Team.marks[Team.tick]]); if OS.has_feature("web"): JavaScriptBridge.eval("(window.nsMarks=window.nsMarks||{})[%d]=%d" % [Team.tick, Team.marks[Team.tick]], true)
 static func tell(g, dt: float) -> void:      # for scripts that look at a page in a browser
-	told += dt; if told > 0.25: told = 0; JavaScriptBridge.eval("window.nsTeam=%s" % JSON.stringify({"stage": Team.stage, "folk": Lobby.folk.size(), "said": Lobby.said, "tick": Team.tick, "state": g.state, "wave": g.wave, "cleared": g.cleared, "bad": Team.stats.bad, "same": Team.stats.marks, "seats": Team.seats.map(func(q): return q.hero + ("-bot" if q.bot else "")), "deep": Team.deep, "why": Team.why, "hold": Team.hold}), true)
+	told += dt; if told > 0.25: told = 0; JavaScriptBridge.eval("window.nsTeam=%s" % JSON.stringify({"stage": Team.stage, "folk": Lobby.folk.size(), "said": Lobby.said, "tick": Team.tick, "state": g.state, "wave": g.wave, "cleared": g.cleared, "bad": Team.stats.bad, "same": Team.stats.marks, "seats": Team.seats.map(func(q): return q.hero + ("-bot" if q.bot else "")), "deep": Team.deep, "why": Team.why, "hold": Team.hold, "line": Team.line.get("s", "")}), true)
 static func frame(g, dt: float) -> void:
 	if OS.has_feature("web"): tell(g, dt)
 	if Team.drive == "": return
@@ -58,7 +58,11 @@ static func frame(g, dt: float) -> void:
 			if Team.args.has("kill") and Team.tick >= int(arg("kill")): print("KILLED at ", Team.tick); OS.kill(OS.get_process_id())
 			if Team.args.has("sleep") and Team.tick >= int(arg("sleep").get_slice(":", 0)): var s := int(arg("sleep").get_slice(":", 1)); Team.args.erase("sleep"); print("SLEEPS at %d for %d s" % [Team.tick, s]); OS.delay_msec(s * 1000); print("AWAKE")
 			if Team.args.has("back") and Team.tick >= int(arg("back")): Team.args.erase("back"); print("LINE CUT at ", Team.tick); Link.close(); Link.role = "guest"; Link.inbox.append({"from": 0, "gone": true}); gone = 3.0; paid(g)
-			if Team.args.has("spoil") and Team.tick >= int(arg("spoil")): Team.args.erase("spoil"); Team.settle(); g.cats[0].hp -= 0.5; print("SPOILED at ", Team.tick)
+			if Team.args.has("spoil") and Team.tick >= int(arg("spoil").get_slice(":", 0)):      # "500:900:1300" makes this device wrong three times
+				var rest := ":".join(arg("spoil").split(":").slice(1))
+				if rest: Team.args["spoil"] = rest
+				else: Team.args.erase("spoil")
+				Team.settle(); g.pouch.scrap += 1; print("SPOILED at ", Team.tick)
 			if Link.role != "guest" and g.state in ["break", "street"] and g.wave >= int(arg("until", "5")) and not Team.closing and not Team.orders.any(func(o): return o.do == "end"): Team.orders.append({"do": "end"})
 		"after" when not OS.has_feature("web"):
 			over += dt; if over > 0.6: paid(g); g.get_tree().quit()

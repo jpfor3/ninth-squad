@@ -17,7 +17,7 @@ const TOUGH := [1.0, 1.0, 1.0, 1.25, 1.5]      # and their health
 const HARSH := [1.0, 1.0, 1.0, 1.25, 1.55]      # and what a hit costs: with four there is nearly always somebody left to help
 const HEAVY := [1.0, 1.0, 1.0, 1.4, 1.8]       # health of a boss
 const KEYS := ["dash", "trap", "throw", "ult", "spell", "reload", "buy", "pick", "take", "ready", "street"]
-const LINKS := ["trace", "drive", "players", "until", "god", "hero", "save", "seed", "wave", "boss", "event", "rat", "gun", "trap", "core", "spell", "key", "patient"]      # what a test link may say. Such a page never saves and only meets others like it
+const LINKS := ["trace", "drive", "players", "until", "god", "hero", "save", "seed", "wave", "boss", "event", "rat", "gun", "trap", "core", "spell", "key", "patient", "spoil"]      # what a test link may say. Such a page never saves and only meets others like it
 const HELLO := 1; const PICK := 2; const HAND := 3; const MARK := 4; const BYE := 5
 const FOLK := 20; const REFUSE := 21; const START := 22; const BUNDLE := 23; const WAIT := 24; const DUMP := 25
 static var stage := ""      # "" nobody, "lobby", "fight", "after": the result
