@@ -85,7 +85,7 @@ static func story(h, o: Vector2, tall: float) -> void:
 		elif open: h.label(h, Vector2(r.position.x + 44, mid + (11 if top else 12)), "%d of 6 done" % n, 13, SOFT, 0, false, h.semi); h.bar(Vector2(r.position.x + 44, mid + (16 if top else 18)), 108, 3, n / 6.0, RIFT)
 		else: Kit.lock(h, Vector2(r.position.x + 50, mid + 6), 0.8); h.label(h, Vector2(r.position.x + 62, mid + 12), "Finish chapter %d" % i, 13, Kit.DIM, 0, false, h.semi)
 	var c: Dictionary = Story.CH[ch]; var p := Rect2(o + Vector2(190, 55), Vector2(378, tall)); Kit.plate(h, p)
-	var v := Rect2(p.position + Vector2(14, 14), Vector2(350, 206)); h.draw_texture_rect_region(street(ch), v, Rect2(0, 60, 3200, 1883), Color(0.55, 0.59, 0.61)); h.draw_rect(v, Color("070b0c"), false, 2)
+	var v := Rect2(p.position + Vector2(14, 14), Vector2(350, 206)); h.draw_texture_rect_region(street_of(Story.CH[ch].missions[mi].get("map", Story.CH[ch].map)), v, Rect2(0, 60, 3200, 1883), Color(0.55, 0.59, 0.61) if not Story.CH[ch].missions[mi].has("dark") else Color(0.3, 0.38, 0.52)); h.draw_rect(v, Color("070b0c"), false, 2)
 	var pts := []
 	for i in 6: pts.append(v.position + Vector2(36 + i * 56, [144, 96, 146, 88, 134, 82][i]))
 	for i in 5:
@@ -131,7 +131,7 @@ static func speech(h, lines: Array, head: String, sub: String, go: Callable, wor
 	var q: Array = lines[line]; var hero: bool = Save.HEROES.has(q[0]); var nm: String = Save.HEROES[q[0]].name if hero else Story.WHO[q[0]][0]; var job := JobPage.of(Story.now.id) if Story.now else [JobPage.who] if JobPage.on else []; var left: bool = q[0] == (job[0] if job else "rook")
 	var r := Rect2(Vector2(x - 330, y - 80), Vector2(660, 166)); Kit.plate(h, r); var w := Rect2(r.position + Vector2(14 if left else 476, 14), Vector2(170, 130)); Kit.well(h, w)
 	if hero: Wear.portrait(h, q[0], w.get_center() + Vector2(0, -2), 0.68)
-	else: Art.part(h, Story.WHO[q[0]][1], w.get_center() + Vector2(0, -2), 1.26 if q[0] != "king" else 0.8, Color.WHITE, true)
+	else: Art.part(h, Story.WHO[q[0]][1], w.get_center() + Vector2(0, -2), 0.8 if q[0] == "king" else 1.26 if Story.WHO[q[0]].size() < 3 else Story.WHO[q[0]][2], Color.WHITE, true)
 	var tx := r.position + Vector2(206 if left else 28, 0); h.label(h, tx + Vector2(0, 40), nm, 21, AMB, 0, false, h.stencil); Kit.rule(h, tx + Vector2(0, 49), 420); h.para(tx + Vector2(0, 76), q[1], 20, 424, BONE, HORIZONTAL_ALIGNMENT_LEFT, 3)
 	if lines.size() > 1: for i in lines.size(): h.draw_circle(tx + Vector2(5 + i * 14, 146), 3.6, AMB if i == line else Color("5d696c"))
 	if line < lines.size() - 1: h.hits.append([h.full(), "line", go])      # the last line needs the button, so nobody starts a fight by accident
@@ -269,7 +269,7 @@ static func equip(g, k: String) -> void:
 	else: Save.d[list] = k
 	g.play("reload"); g.save()
 # ---------------------------------------------------------------- after a boss
-const ENDS := {"4-6": "The Rift is held", "5-6": "Everyone is home"}
+const ENDS := {"4-6": "The Rift is held", "5-6": "Everyone is home", "6-6": "A light at every door"}
 static func epilogue() -> bool: line = 0; return Story.now.has("last")
 static func after(h) -> void:
 	var m: Dictionary = Story.now; var job := JobPage.of(m.id); speech(h, m.last, Jobs.LIST[job[0]].title if job and job[1] == 2 else ENDS.get(m.id, "After the fight"), JobPage.after(job[0]) if job and job[1] == 2 else Story.CH[ch].after if ENDS.has(m.id) else "", after_next.bind(h.g, m), "Continue" if line >= m.last.size() - 1 else "Next")
@@ -397,7 +397,7 @@ static func rose(k: String) -> bool: return Save.level(k) > mini(10, int(sqrt((S
 static func result(h, win: bool) -> void:
 	var g = h.g; Kit.backdrop(h, 0.72); var o := Kit.origin(h); var more := Kit.room(h); Kit.band(h, o.y); var tall := 252 + more; var a := o + Vector2(12, 58); var job := JobPage.of(Story.now.id); var on_way := JobPage.step(job) if win and Story.fresh.is_empty() else []
 	h.label(h, o + Vector2(16, 31), Story.now.name if win else Story.lost_text(g), 23, BONE, 0, false, h.stencil)
-	h.label(h, o + Vector2(828, 30), "Side job finished" if win and job and job[1] == 2 else ENDS.get(Story.now.id, "Chapter complete" if Story.now.kind == "boss" else "Mission complete") if win else Story.now.name, 15, RIFT if win else SOFT, 2); Kit.slide(h, "result")
+	h.label(h, o + Vector2(828, 30), "Side job finished" if win and job and job[1] == 2 else ENDS.get(Story.now.id, "Chapter complete" if Story.now.kind == "boss" and Story.now.id.ends_with("-6") else "Mission complete") if win else Story.now.name, 15, RIFT if win else SOFT, 2); Kit.slide(h, "result")
 	Kit.plate(h, Rect2(a, Vector2(404, tall))); Kit.head(h, a + Vector2(18, 28), ("On the way" if on_way else "Opened") if win else "Keep trying", Rooms.rest_text())
 	if Story.fresh.is_empty() and not on_way: h.para(a + Vector2(18, 56), "Nothing new this time, but the armour and experience count." if win else Story.advice(g), 16, 366); for i in mini(2, g.cats.size()): if not win: Wear.portrait(h, g.cats[i].kind, a + Vector2(140 + i * 124, 144 + more / 2), 0.56, Color(0.75, 0.75, 0.75))
 	var got := Story.fresh.map(Story.opens_text) if not on_way else [on_way]; var fn := got.size()

@@ -9,7 +9,8 @@ const COLLARS := {
 	"gold": {"name": "Gilded collar", "icon": "k_collar_gold", "text": "25% more materials, but 25% less armour."},
 	"clock": {"name": "Stopped watch", "icon": "collar_clock", "text": "Dash and traps come back 25% faster."},
 	"echo": {"name": "Echo tag", "icon": "collar_echo", "text": "One second later, your spell goes off again."},
-	"oath": {"name": "Oath band", "icon": "collar_oath", "text": "15% more damage while the whole squad stands."}}
+	"oath": {"name": "Oath band", "icon": "collar_oath", "text": "15% more damage while the whole squad stands."},
+	"lamp": {"name": "Little lamp", "icon": "collar_lamp", "text": "Every eighth rat you beat flares up and burns the others."}}
 static var echoes: Array[Dictionary] = []
 const RIFT := Color("7ff5e6")
 const RANGE := 150.0       # the turret
@@ -30,6 +31,11 @@ static func ribbon(c: Actor) -> float: return 0.4 * clampf((1 - c.hp / c.max_hp)
 static func saved(g, c: Actor) -> bool:      # the Ninth tag
 	if not has(c, "ninth") or not c.tag: return false
 	c.tag = false; c.hp = 1; c.safe = 1.5; g.play("win", -4); g.puff(c.position, 8); g.say(c.position + Vector2(0, -58), "Ninth life", Color("ffcf7a"), 18); return true
+## the Little lamp: every eighth rat goes up in a flash
+static func flare(g, c: Actor, r: Actor) -> void:
+	if not has(c, "lamp"): return
+	c.st["lit"] = c.st.get("lit", 0) + 1
+	if c.st.lit % 8 == 0: g.say(r.position + Vector2(0, -46), "Flare", Color("ffd56a"), 15); g.boom(r.position, 78, 75 * g.power(c), c); for a in g.rats: if g.dist(a.position, r.position) < 78 and not Recruits.under(a): a.burn = maxf(a.burn, 2.0); a.burn_by = c
 static func oath(g, c: Actor) -> float: return 1.15 if has(c, "oath") and g.cats.all(func(a): return not a.down) else 1.0
 static func bell(g) -> void:      # as many elites again, at least one
 	if not any(g, "bell") or g.queue.size() < 4: return

@@ -399,7 +399,7 @@ static func state_list() -> Array:
 	for t in Arsenal.own: a.append(t.p); a.append(t.t)
 	for d in g.drops: a.append(d.k); a.append(d.node.position)
 	for z in Elements.zones: a.append(z.p); a.append(z.t)
-	for c in g.cats + g.rats + g.decoys: a.append(c.kind); for k in PARTS: a.append(c.get(k))
+	for c in g.cats + g.rats + g.decoys: a.append(c.kind); a.append(c.st.get("lit", 0)); for k in PARTS: a.append(c.get(k))
 	if g.boss: a.append_array([g.boss.phase_t, g.boss.ball, g.boss.summon, g.boss.pattern])
 	return a
 static func state_mark() -> int: return hash(state_list()) & 0xffffffff

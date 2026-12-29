@@ -6,9 +6,9 @@
 - `bake/detail.sh` draws all cats, guns, rats, bosses, traps and street objects from `bake/detail.py` into `art/pack_detail.png`. The earlier, simpler pictures are in `bake/old/`.
 - `./gd.sh` runs Godot 4.8 from `../tools` and keeps all its data inside this project. `./gd.sh -e` opens the editor.
 - Two bots can play by themselves: `./gd.sh --headless --fixed-fps 60 -- --sim --hero=rook --seed=1 --until=5`.
-- Test links: `#wave-7` starts at wave 7, `#shop-4` opens the workshop, add `-boulder` for the other cat. `#mission-2-3` starts a mission, `#station-3-1` opens the station with everything before it finished, `#result-2-3` shows a result. `#wave-20-full` starts a long run with a full backpack. These links never save.
+- Test links: `#wave-7` starts at wave 7, `#shop-4` opens the workshop, add `-boulder` for the other cat. `#mission-2-3` starts a mission, `#mission-3-5-last` its last wave, `#station-3-1` opens the station with everything before it finished, `#result-2-3` shows a result. `#wave-20-full` starts a long run with a full backpack. These links never save.
 - `#job-rook-1` starts a side job, `#result-rook-3` shows its result, bots take `--job=rook-1`. `N=3 ./bake/missions.sh 1 jobs` plays all 21 side jobs, `bake/test_jobs.gd` checks them (`./bake/tests.sh jobs`).
-- `./bake/missions.sh` lets bots play all 30 missions, `./bake/missions.sh 5 2-4 3-1` plays two of them with seed 5.
+- `./bake/missions.sh` lets bots play all 36 missions, `./bake/missions.sh 5 2-4 3-1` plays two of them with seed 5.
 - `bake/test_menus.gd` walks through every menu and presses the buttons, run it like `test_save.gd`.
 - `bake/test_gear.gd` checks every collar, the harpoon, the turret, Riftwalker and what drops, run it like `test_save.gd`.
 - `bake/pack_gear.py` makes the icons of the harpoon and the Riftwalker, Handler and Trapper sets; the page it writes is rendered with `concept/shoot.mjs`.
@@ -26,10 +26,12 @@
 - `./bake/duo.sh "3-5 w-12-ash" 10 order=attack weak=0.8` measures the bot partner over many runs: wins, falls, time in acid; the options stand at its top. `bake/test_orders.gd` checks the orders and habits. Bots take `--order=hold`, `--habit=bold`, `--ult=call` and `--plain` (partners do not step out of acid and fuses).
 - `bake/pack_crew.py` makes the face and portrait of cats added later (`art/pack_crew.png`); the drawings are in `concept/art/chars.py`.
 - `./bake/tests.sh backup` checks the backup code with thousands of damaged and forged ones, the spare save and old saves. `node bake/test_offline.mjs` checks offline play in Chrome after `./build.sh`: server gone, half a download, an update, a slow page. Put all of `web/` on the server, with `sw.js` and `build.txt`; the big files may be cached for long, their address carries a hash; `index.html`, `sw.js` and `build.txt` may not.
-- Three bosses and five rats live only in the endless mode: `content/piper.gd`, `diver.gd`, `lamps.gd` and `recruits.gd`. `content/bosses.gd` says who waits where; runs saved before them keep their old bosses and waves (`edition` 0). Links: `#wave-20-piper`, `-diver`, `-lamps` (any boss works, wave 5, 10, 15 and so on), `#wave-12-digger`, `-umbrella`, `-drummer`, `-netter`, `-glider` (a small wave of only these). Bots take `--boss=diver`.
+- Three bosses and five rats came with the endless mode: `content/piper.gd`, `diver.gd`, `lamps.gd` and `recruits.gd`. The story meets them from mission 3-2 on, see `content/nights.gd`. `content/bosses.gd` says who waits where; runs saved before them keep their old bosses and waves (`edition` 0). Links: `#wave-20-piper`, `-diver`, `-lamps` (any boss works, wave 5, 10, 15 and so on), `#wave-12-digger`, `-umbrella`, `-drummer`, `-netter`, `-glider` (a small wave of only these). Bots take `--boss=diver`.
 - `./bake/bosses.sh "piper lamps" "1 2 3"` lets bots fight bosses and prints how often they win and how long it takes; `W=20` for a later wave. `./bake/tests.sh bosses` checks every attack of the new bosses and rats.
 - `python3 bake/pack_guests.py` draws them into `art/pack_guests.png` (`SHEET=1` for a page to look at); the drawings are in `concept/art/guests.py`.
 - "Play together" (up to four in one Wi-Fi, no server): `bake/test_meet.gd` checks the page in every state, `node bake/test_code.mjs` the codes with thousands of damaged and forged ones and the QR writer. After `./build.sh`, with `web/` on a server, `node bake/test_lines.mjs URL [pair eyes late text build blocked four long offline]` lets real Chrome processes meet by camera and tests delay, loss and sudden ends; `node bake/test_lines_webkit.mjs URL <folder with playwright>` does it between Chrome and WebKit.
+- `./bake/odds.sh "3-5 6-1 flint-3"` plays each mission with 20 seeds and prints how often bots win, how long it takes and how much health is left; `N=3`, `LIMIT=60`, a second argument names the seeds. `./bake/tests.sh chapter` checks chapter six and the new rats and bosses in the story.
+- `python3 bake/pack_night.py` draws the sleepwalkers and the Little lamp into `art/pack_night.png`. Darkness and high water are one shader in `content/nights.gd`, so the streets need no second picture.
 - `bake/test_save.gd` checks saving, wearing armour and that every gun, trap and cat can be unlocked. Copy it next to `project.godot` and run it with `./gd.sh --headless --script`.
 
 - Worn equipment: `python3 bake/pack_wear.py` writes it, `bake/wear_sheet.gd` draws contact sheets into `bake/new/` (`./gd.sh --headless --script bake/wear_sheet.gd -- kind=fight`, or `art`, `walk`, `guns`; also `cats=rook,ash sets=storm z=0.33 collar=1 name=x`), `./bake/tests.sh wear` checks it. Test links dress the cats: `#wave-9-rook-bulwark-storm`, first set for the leader, second for the partner.
@@ -40,6 +42,7 @@
 | `hud.gd` | combat display, dials, touch, mouse and keys |
 | `boss.gd` | The Foreman and the base for all bosses |
 | `content/story.gd` | chapters, missions, dialogue, goals, unlocks |
+| `content/nights.gd` | which new rat comes when, and chapter six: dark streets, high water, lamps that go out, sleepwalkers, a hunt for three |
 | `content/conductor.gd` | the Conductor, boss of chapter five |
 | `content/jobs.gd`, `content/jobpage.gd` | side jobs of the cats, and their page |
 | `content/signature.gd` | the seven guns only one cat can use |

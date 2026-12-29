@@ -63,7 +63,7 @@ static func step(g, dt: float) -> void:
 static func go(g) -> void: kept = snapshot(g); g.next_wave()
 # ---------------------------------------------------------------- the run in one letter
 static func snapshot(g) -> Dictionary:
-	var r := {"at": g.state, "guns": guns.duplicate(), "bags": bags.duplicate(true), "cats": g.cats.map(func(c): return {"gun": c.gun, "hp": c.hp, "max": c.max_hp, "ult": c.ult, "down": c.down})}
+	var r := {"at": g.state, "guns": guns.duplicate(), "bags": bags.duplicate(true), "cats": g.cats.map(func(c): return {"gun": c.gun, "hp": c.hp, "max": c.max_hp, "ult": c.ult, "down": c.down, "lit": c.st.get("lit", 0)})}
 	for k in Watch.KEEP: r[k] = g.get(k).duplicate(true) if g.get(k) is Array or g.get(k) is Dictionary else g.get(k)
 	return r
 ## called right after Team.begin(). next: the wave starts at once
@@ -81,6 +81,7 @@ static func restore(g, v, next: bool) -> void:
 		var c: Actor = g.cats[i]; c.position = g.start_at + Vector2(44 * i, 0); c.vel = Vector2.ZERO
 		if r.get("cats") is Array:
 			var q: Dictionary = r.cats[i] if i < r.cats.size() and r.cats[i] is Dictionary else {}; g.arm(c, str(q.get("gun", c.gun))); c.max_hp = Backup.real(q.get("max"), 1, 9999, c.max_hp); c.hp = Backup.real(q.get("hp"), 0, c.max_hp, c.max_hp); c.ult = Backup.real(q.get("ult"), 0, 1)
+			c.st["lit"] = Backup.whole(q.get("lit"), 0, 9999999)
 			if q.is_empty(): c.max_hp += 20.0 * g.up.vest; c.hp = c.max_hp      # somebody new
 			c.down = Purse.yes(q.get("down"))
 		if r.get("guns") is Array and i < r.guns.size(): guns[i] = str(r.guns[i]) if Arsenal.GUNS.has(str(r.guns[i])) else ""
