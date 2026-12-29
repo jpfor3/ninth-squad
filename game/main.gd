@@ -61,6 +61,15 @@ var trap_kills := 0
 var run_time := 0.0
 var best := 0
 var cleared := 0           # waves cleared in this run
+var mode := ""             # the Long Watch: "" endless, day, week
+var run_key := 0
+var run_seed := 0
+var street := {}           # map, rule, gift and boss of these five waves, empty in the story
+var shape := ""
+var one_gate := -1
+var xp_more := 0           # waves that count twice
+var full := false          # all ten waves of the Night Order
+var prize := ""
 var best_was := 0          # before this run
 var won := false
 var trauma := 0.0
@@ -97,6 +106,8 @@ func _ready() -> void:
 		if a.begins_with("--from="): sim_from = int(a.substr(7))
 		if a.begins_with("--mission="): sim_mission = a.substr(10)
 		if a.begins_with("--with="): sim_with = a.substr(7).split(",")      # gear for the bot that leads: --with=harpoon,turret,twin
+		if a.begins_with("--mode="): mode = a.substr(7)
+		if a.begins_with("--shift="): Watch.shift = int(a.substr(8))
 		if a.begins_with("--hero="): hero = a.substr(7)
 		if a.begins_with("--seed="): seed(int(a.substr(7)))
 	for q in ["pack_arsenal", "pack_elements", "pack_story", "pack_detail", "pack_gear"]: Art.load_pack(q)
@@ -126,7 +137,7 @@ func _ready() -> void:
 			if h[0] == "station": state = "home"
 			if h[0] == "result": pouch = {"scrap": 240, "leather": 14, "powder": 9, "plate": 3}; find(Save.loot(8, 2), Vector2.ZERO); finish(true); state = "after" if Station.epilogue() else "won"
 		elif h.size() > 1 and h[0] in ["wave", "shop"] and h[1].is_valid_int():
-			sim_from = clampi(int(h[1]), 1, 60); start_run("boulder" if "boulder" in h else "rook"); sim_from = 0
+			Save.mute = true; sim_from = clampi(int(h[1]), 1, 60); start_run("boulder" if "boulder" in h else "rook"); sim_from = 0
 			if "full" in h:      # a long run: many Instincts and a full backpack
 				Save.mute = true; Story.pretend(3, 5); for k in perks.keys().slice(0, 23): owned[k] = 1
 				Save.d.bag = 14; cleared = wave - 1; pouch = {"scrap": 5990, "leather": 384, "powder": 231, "plate": 158}; kills = 1412; trap_kills = 96; run_time = 698; for i in 11: find(Save.loot(9, i % 4), Vector2.ZERO)
@@ -174,14 +185,15 @@ func start_run(h: String) -> void:
 	best_was = best; cleared = 0; Station.xp.clear()
 	var story := not Story.now.is_empty(); bag = []; banked = false; did = {}; left = false; still_t = 0; sim_t = 0
 	for s in Story.spots: if s.node: s.node.queue_free()
-	core = Save.d.core if story else ""; spell = Save.d.spell if story and Save.d.spells else ""; spell_cd = 0; crate = {}; trap_kind = Save.d.trap if story else "snap"; RatPack.reset(self); Arsenal.reset(self); Elements.reset(self); load_map(Story.now.map if story else 0)
+	core = Save.d.core if story else ""; spell = Save.d.spell if story and Save.d.spells else ""; spell_cd = 0; crate = {}; trap_kind = Save.d.trap if story else "snap"; RatPack.reset(self); Arsenal.reset(self); Elements.reset(self); Watch.prepare(self); load_map(Story.now.map if story else street.map)
 	var team: Array = Save.pair(not story); if h not in team: team = [h, team[0]]
 	team.erase(h); team.push_front(h)
 	if story and Story.now.get("friend", "") in team: team.erase(Story.now.friend)
+	if not story: team = Watch.team(self, team)
 	for k in team:
 		var c := Save.build(k); c.position = start_at + Vector2(44 * cats.size(), 0); c.bot = cats.size() > 0 or sim
 		world.add_child(c); cats.append(c)
-	me = cats[0]; cam.position = me.position; music.play(); wave = maxi(0, sim_from - 1); if sim_from > 1: up = {"gun": sim_from / 2, "vest": sim_from / 2, "trap": sim_from / 3}; load_map(wave / 5)
+	me = cats[0]; Watch.equip(self); cam.position = me.position; music.play(); wave = maxi(0, sim_from - 1); if sim_from > 1: up = {"gun": sim_from / 2, "vest": sim_from / 2, "trap": sim_from / 3}; street.map = (wave / 5) % Maps.LIST.size(); street.boss = (wave / 5) % 3; load_map(street.map)
 	if story: wave = Story.now.level - 1; Story.setup(self)
 	next_wave()
 func max_traps(c: Actor = null) -> int: return maxi(1, Arsenal.TRAPS[trap_kind].charges + (1 if up.get("trap", 0) >= 3 else 0) - (1 if Gear.has(c, "twin") else 0))
@@ -189,7 +201,7 @@ func next_wave() -> void:
 	wave += 1
 	if Story.now: Story.part += 1
 	elif wave > 1 and wave % 5 == 1:
-		load_map((wave - 1) / 5)
+		load_map(street.map)
 		for i in cats.size(): cats[i].position = start_at + Vector2(44 * i, 0)
 		cam.position = start_at; Arsenal.reset(self)
 		for d in decoys: d.queue_free()
@@ -201,26 +213,13 @@ func next_wave() -> void:
 		Story.fill(self); queue.shuffle(); Gear.bell(self)
 		if Story.now.kind == "boss": put_boss(Story.boss(self))
 		play("horn"); return
-	var n := wave; var runners := mini(14 + n * 6, 60); var troopers := 0 if n == 1 else mini(3 + n * 2, 18); var shields := 0 if n < 3 else mini(n + 1, 16)
-	if n % 5 == 0: runners = 6 + n; troopers = n / 2; shields = n / 5
-	for i in runners: queue.append("runner")
-	for i in troopers: queue.append("trooper")
-	for i in shields: queue.append("shield")
-	for k in RatPack.KINDS:
-		var q: Dictionary = RatPack.KINDS[k]
-		if n >= q.wave and n % 5: for i in clampi(int((n - q.wave + 1) * q.weight), 1, q.get("most", 6)): queue.append(k); if runners > 6: queue.erase("runner"); runners -= 1
-	queue.shuffle()
-	if n == 3: queue.insert(queue.size() / 2, "core")
-	elif n > 5: for i in n / 4: queue.insert(randi() % queue.size(), "elite")
-	total = queue.size() + (1 if n % 5 == 0 else 0); Gear.bell(self)
-	if n % 5 == 0:
-		put_boss(Bosses.make(n / 5 - 1))
+	Watch.fill(self); Gear.bell(self)
 	play("horn")
 func put_boss(b: Boss) -> void:
 		boss = b; boss.position = gates[1][0] + Vector2(-110, 0); boss.ball = boss.position; world.add_child(boss); if boss.ball_spr: world.add_child(boss.ball_spr)
 		rats.append(boss)
 func gate() -> Array:
-	return gates.pick_random()
+	return gates[one_gate] if one_gate >= 0 and Story.now.is_empty() else gates.pick_random()
 func spawn(kind: String, at: Vector2) -> Actor:
 	var k := 1.0 + 0.08 * (wave - 1); var e := kind in ["core", "elite"]; var base := kind
 	if e: base = "shield" if kind == "core" else ["runner", "trooper", "shield"].pick_random()
@@ -228,6 +227,8 @@ func spawn(kind: String, at: Vector2) -> Actor:
 	if s.is_empty(): var q: Dictionary = RatPack.KINDS[base]; s = [q.hp, q.speed, q.radius]
 	var r := Actor.new().setup(base, s[0] * k * (4.0 if e else 1.0), s[1] * randf_range(0.9, 1.1), s[2]); r.art_face = -1.0; r.elite = e
 	if kind == "core": r.state = "core"
+	if Watch.on(self, "fast"): r.speed *= 1.2
+	if Watch.on(self, "thick"): r.max_hp *= 1.3; r.hp = r.max_hp
 	r.position = at; r.t = randf_range(0.2, 1.0); r.aim = Vector2.LEFT; world.add_child(r); rats.append(r); return r
 func call_help(n: int) -> void:
 	if rats.size() > CAP - n: return
@@ -236,7 +237,7 @@ func call_help(n: int) -> void:
 	say(boss.position + Vector2(0, -104), "He calls for help", Color("ffcf7a"))
 func end_wave() -> void:
 	for c in cats:
-		c.down = false; c.revive = 0; c.hp = minf(c.max_hp, maxf(c.hp, 0) + c.max_hp * 0.4)
+		c.down = false; c.revive = 0; c.hp = minf(c.max_hp, maxf(c.hp, 0) + c.max_hp * (0.4 if not Watch.on(self, "medicine") else 0.0 if c.hp > 0 else 0.25))
 	for d in drops: collect(d)
 	drops.clear(); bullets.clear(); pools.clear()
 	for t in traps: t.node.queue_free()
@@ -246,17 +247,22 @@ func end_wave() -> void:
 		if Story.part >= Story.now.get("parts", 1): play("win"); finish(true); state = "after" if Station.epilogue() else "won"
 		else: open_break()
 		return
-	cleared += 1; if wave > best: best = wave; save()
+	cleared += 1; if Watch.gift(self, "xp"): xp_more += 1
+	if mode == "" and wave > best: best = wave; save()
 	if sim: print("wave %d ok  t=%.0fs kills=%d trapkills=%d hp=%s pouch=%s" % [wave, run_time, kills, trap_kills, cats.map(func(c): return int(c.hp)), pouch])
-	if wave == 5: won = true; state = "won"; play("win")
+	if mode == "day" and wave == 10 and not sim: full = true; state = "won"; finish(true); state = "over"; play("win")
+	elif wave == 5 and mode == "": won = true; state = "won"; play("win"); Watch.keep(self)
 	else: open_break()
 func open_break() -> void:
 	state = "break"; picked = ""; crate = Arsenal.roll(self); roll_cores(); if Story.now: story_crate(); play("win", -6)
-	var pool := perks.keys().filter(func(k): return k not in owned and useful(k)); pool.shuffle(); offer = []
+	var pool := perks.keys().filter(func(k): return k not in owned and useful(k)); offer = []
+	if Story.now: pool.shuffle()
+	else: Watch.mix(Watch.dice(run_seed, 500 + wave), pool)
 	for k in pool:
 		if offer.size() < 3 and offer.all(func(o): return perks[o][0] != perks[k][0]): offer.append(k)
 	for k in pool:
 		if offer.size() < 3 and k not in offer: offer.append(k)
+	Watch.keep(self)
 func useful(k: String) -> bool:      # never offer a card that cannot do anything
 	if perks[k][0] == "Pack" and cats.size() < 2: return false
 	if perks[k][0] == "Spark" and core == "" and spell == "": return false
@@ -264,8 +270,9 @@ func useful(k: String) -> bool:      # never offer a card that cannot do anythin
 	return not (k == "Scar Tissue" and Story.now)
 func cost(k: String) -> Dictionary:
 	var l: int = up[k] + 1
-	if l == 1: return {"scrap": 35}
-	return {{"gun": "powder", "vest": "plate", "trap": "leather"}[k]: 5 * l + (l - 1) * 2, "scrap": 45 * l}
+	var off := 0.7 if Watch.gift(self, "cheap") else 1.0
+	if l == 1: return {"scrap": int(35 * off)}
+	return {{"gun": "powder", "vest": "plate", "trap": "leather"}[k]: int((5 * l + (l - 1) * 2) * off), "scrap": int(45 * l * off)}
 func can_buy(k: String) -> bool: return cost(k).keys().all(func(m): return pouch[m] >= cost(k)[m])
 func buy(k: String) -> void:
 	if not can_buy(k): play("click"); return
@@ -273,6 +280,7 @@ func buy(k: String) -> void:
 	for m in c: pouch[m] -= c[m]
 	up[k] += 1; play("reload")
 	if k == "vest": for a in cats: a.max_hp += 20; a.hp += 20
+	Watch.keep(self)
 func story_crate() -> void:      # in the story the crate only holds what you have unlocked
 	crate = {}; var d := Save.d
 	for q in [["gun", d.guns, me.gun], ["trap", d.traps, trap_kind], ["core", d.els, core], ["spell", d.els if d.spells else [], spell]]:
@@ -286,9 +294,10 @@ func finish(win: bool) -> void:     # bring home what was found, once per run
 	for m in pouch: g[m] = pouch[m] * k
 	Save.gain(g)
 	if k < 1: bag = bag.slice(0, (bag.size() + 1) / 2)
+	if Story.now.is_empty(): Watch.done(self)
 	for it in bag: Save.keep(it)
 	if Story.now.is_empty() and cleared > 0:      # the Long Watch teaches too: 10 a wave, 30 a boss
-		var got := cleared * 10 + (wave_done() / 5 - (wave_done() - cleared) / 5) * 30
+		var got := (cleared + xp_more) * 10 + (wave_done() / 5 - (wave_done() - cleared) / 5) * 30
 		for i in cats.size(): var h: String = cats[i].kind; if h in Save.d.heroes: Station.xp[h] = int(got * (1.0 if i == 0 else 0.6)); Save.d.xp[h] = Save.d.xp.get(h, 0) + Station.xp[h]
 		if cleared >= 5: Stall.roll()
 	save()
@@ -307,14 +316,16 @@ func roll_cores() -> void:
 	if wave >= 4: crate.core = el.filter(func(e): return e != core and e != crate.get("spell")).pick_random()
 func take(k: String) -> void:
 	if k == "gun":
-		me.gun = crate.gun; me.mag = Save.mag(me); me.ammo = me.mag
-		var n: String = Arsenal.GUNS[me.gun].get("art", ""); if n: Art.put(me.arm, n)
+		arm(me, crate.gun)
 	elif k == "core": core = crate.core
 	elif k == "spell": spell = crate.spell; spell_cd = 0
 	else: trap_kind = crate.trap; for c in cats: c.traps = max_traps(c)
-	crate.erase(k); play("reload")
+	crate.erase(k); play("reload"); Watch.keep(self)
+func arm(c: Actor, gun: String) -> void:
+	c.gun = gun; c.mag = Save.mag(c); c.ammo = c.mag; c.reload = 0
+	var n: String = Arsenal.GUNS[gun].get("art", ""); if n: Art.put(c.arm, n)
 func lose() -> void:
-	state = "over"; if Story.now.is_empty(): best = maxi(best, wave - 1)
+	state = "over"; if Story.now.is_empty() and mode == "": best = maxi(best, wave - 1)
 	if sim and Story.now: print("LOST mission %s after %.0fs, kills %d, share %.2f" % [Story.now.id, run_time, kills, Story.share(self)])
 	finish(false); play("boom")
 	if sim: print("LOST in wave %d after %.0fs, kills %d, boss hp %s" % [wave, run_time, kills, int(boss.hp) if boss else "-"]); get_tree().quit()
@@ -401,7 +412,7 @@ func size_up(w: Dictionary) -> void: w.s = str(int(w.n)) if w.n >= 20 else ""; w
 func puff(p: Vector2, n: int, tex := "smoke", v := 60.0, k := 1.0) -> void:
 	for i in n:
 		if parts.size() < 140: parts.append({"p": p, "v": Vector2.from_angle(randf() * TAU) * randf_range(0.2, 1) * v, "t": 0.0, "l": randf_range(0.25, 0.55), "n": tex, "k": randf_range(0.5, 1.1) * k})
-func power(c: Actor) -> float: return (1 + 0.2 * up.gun) * (1 + mist) * (1 + c.st.get("dmg", 0.0)) * (1 + Gear.ribbon(c))
+func power(c: Actor) -> float: return (1 + 0.2 * up.gun) * (1 + mist) * (1 + c.st.get("dmg", 0.0)) * (1 + Gear.ribbon(c)) * Watch.power(self)
 # ---------------------------------------------------------------- damage
 func hurt_rat(r: Actor, dmg: float, src: Actor, dir := Vector2.ZERO, knock := 0.0, trap := false) -> void:
 	if r.dead: return
@@ -424,8 +435,9 @@ func kill(r: Actor, src: Actor, trap: bool) -> void:
 		if src.kind == "rook" and dist(src.position, r.position) < 95 and randf() < 0.3: drop("scrap", r.position)
 		if "plague" in src.st.get("two", []) and not src.down: src.hp = minf(src.max_hp, src.hp + 1)
 		if "plague" in src.st.get("four", []): for a in rats: if dist(a.position, r.position) < 70: Elements.apply(self, a, "venom", src, 0.5)
-	if r is Boss: find(Save.loot(wave, 2), r.position)
-	elif r.elite and randf() < (0.5 if Gear.any(self, "bell") else 0.35): find(Save.loot(wave), r.position)
+	var fine := 1 if Watch.gift(self, "armour") else 0
+	if r is Boss: find(Save.loot(wave, 2 + fine), r.position)
+	elif r.elite and randf() < (0.5 if Gear.any(self, "bell") else 0.35) + 0.15 * fine: find(Save.loot(wave, fine), r.position)
 	puff(r.position + Vector2(0, -8), 4)
 	var tw := create_tween(); tw.tween_property(r, "rotation", 1.5 * signf(r.push.x + 0.01), 0.18); tw.parallel().tween_property(r, "position", r.position + r.push * 0.12, 0.18); tw.tween_property(r, "modulate:a", 0.0, 0.5); tw.tween_callback(r.queue_free)
 	Perks.on_kill(self, r, src); RatPack.on_death(self, r, src); Elements.on_death(self, r, src)
@@ -446,7 +458,7 @@ func hurt_cat(c: Actor, dmg: float, dir := Vector2.ZERO) -> void:
 		return
 	if c.safe > 0 or hold_t > 0: return
 	if c.thick: c.thick = false; say(c.position + Vector2(0, -58), "Thick Fur", Color("c98b55")); return
-	dmg = Perks.taken(self, c, dmg)
+	dmg = Perks.taken(self, c, dmg) * (1.3 if Watch.on(self, "glass") else 1.0) * (0.75 if Watch.weekly(self, "one") else 1.0)
 	dmg *= pow(0.94, up.vest) * (1.0 + 0.04 * wave) * (1 - Save.soak(c.st.get("armour", 0)))
 	if c.shield > 0:
 		var cut := minf(c.shield, dmg); c.shield -= cut; dmg -= cut
@@ -536,7 +548,7 @@ func collect(d: Dictionary) -> void:
 	if d.k == "medkit": hud.feed("Field kit", "+30 health", "gadget_medkit")
 	elif d.k == "fire": core = "fire"; play("win"); hud.banner("Fire core", "Your guns set rats on fire. Shoot your own traps to charge them.")
 	else:
-		var n := (4 if d.k == "scrap" else 1); if Gear.any(self, "gold") and (d.k == "scrap" or randf() < 0.25): n += 1
+		var n := (6 if Watch.gift(self, "scrap") else 4) if d.k == "scrap" else 2 if Watch.gift(self, "mats") else 1; if Gear.any(self, "gold") and (d.k == "scrap" or randf() < 0.25): n += 1
 		pouch[d.k] += n; hud.gain(d.k, n)
 	play("pick", -8, 0.05)
 func tick_drops(dt: float) -> void:
@@ -583,7 +595,7 @@ func dash(c: Actor, d: Vector2) -> void:
 	if c.down or c.dash_cd > 0: return
 	if c == me: did.dash = true
 	if d == Vector2.ZERO: d = -c.aim if c.bot else c.aim
-	c.dash_dir = d.normalized(); c.dash_t = 0.17; c.dash_cd = 1.7 * (0.7 if "runner" in c.st.get("two", []) else 1.0); c.safe = maxf(c.safe, 0.2 + (0.5 if "Landing Feet" in owned else 0.0)); c.dash_hit = {}; play("dash"); puff(c.position, 4, "smoke", 40); Gear.swap(self, c)
+	c.dash_dir = d.normalized(); c.dash_t = 0.17; c.dash_cd = 1.7 * (1.5 if Watch.on(self, "thin") else 1.0) * (0.7 if "runner" in c.st.get("two", []) else 1.0); c.safe = maxf(c.safe, 0.2 + (0.5 if "Landing Feet" in owned else 0.0)); c.dash_hit = {}; play("dash"); puff(c.position, 4, "smoke", 40); Gear.swap(self, c)
 	if "runner" in c.st.get("four", []):
 		var b := Actor.new().setup(c.kind, 70, 0, 9); b.position = c.position; b.t = 2.5; b.modulate = Color(0.6, 1, 0.95, 0.55); world.add_child(b); decoys.append(b)
 	if "Exit Plan" in owned: set_trap(c, c.position, false, true)
@@ -774,8 +786,9 @@ func _process(dt: float) -> void:
 		if offer: owned[offer[0]] = 1
 		for k in crate.keys(): if randf() < 0.6: take(k)
 		for i in 6: for k in ["gun", "vest", "trap"]: if can_buy(k): buy(k)
+		if Story.now.is_empty() and wave % 5 == 0: street = Watch.cards(self)[randi() % 2]
 		next_wave()
-	if state in ["title", "home", "talk", "after"]: cam.position = Vector2(500 + sin(Time.get_ticks_msec() / 6000.0) * 60, 370)
+	if state in ["title", "home", "talk", "after", "street"]: cam.position = Vector2(500 + sin(Time.get_ticks_msec() / 6000.0) * 60, 370)
 	elif me:
 		var v := get_viewport_rect().size / 2; var to: Vector2 = me.position + me.aim * 34 + Vector2(0, -8)
 		if boss: var far := boss.position - me.position; to += Vector2(clampf(far.x * 0.6, -190, 190), clampf(far.y * 0.6, -60, 60)); to = to.clamp(me.position - v + Vector2(235, 125), me.position + v - Vector2(215, 125))      # you stay clear of the panels

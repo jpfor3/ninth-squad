@@ -129,11 +129,11 @@ func tap(p: Vector2) -> bool:
 func _notification(w: int) -> void:
 	if (w == NOTIFICATION_APPLICATION_FOCUS_OUT or w == NOTIFICATION_APPLICATION_PAUSED) and g and g.state == "play" and not g.sim: g.paused = true; fingers.clear(); mouse_fire = false
 # ---------------------------------------------------------------- actions
-func pick(i: int) -> void: if i < g.offer.size(): g.picked = g.offer[i]
+func pick(i: int) -> void: if i < g.offer.size(): g.picked = g.offer[i]; Watch.keep(g)
 func next() -> void:
 	if g.picked == "" and g.offer: return      # after 27 waves there are no new cards left
 	if g.picked: g.owned[g.picked] = 1
-	fingers.clear(); g.next_wave()
+	fingers.clear(); Watch.go_on(g)
 func start(h: String) -> void: fingers.clear(); feeds.clear(); lag = 1; g.start_run(h)
 func toggle_sound() -> void: g.sound_on = not g.sound_on; AudioServer.set_bus_mute(0, not g.sound_on); g.save()
 func feed(a: String, b: String, ic: String) -> void:
@@ -210,6 +210,7 @@ func _draw() -> void:
 		"after": Station.after(self)
 		"play": battle(); if g.paused: Menus.pause(self)
 		"break": Menus.shop(self)
+		"street": Watch.choose(self)
 		"won" when Story.now: Station.result(self, true)
 		"over" when Story.now: Station.result(self, false)
 		"won", "over": Menus.run_over(self)
@@ -275,7 +276,7 @@ func battle() -> void:
 		label(self, Vector2(x, 28), "Wave %d" % (Story.part if Story.now else g.wave), 20, BONE, 1, false, stencil); var left: int = g.queue.size() + g.rats.size(); bar(Vector2(x - 88, 36), 132, 5.5, float(left) / maxi(1, g.total), AMB); label(self, Vector2(x + 90, 42), str(left), 13, BONE, 2); Art.part(self, "runner", Vector2(x + 60, 37), 0.34, Color.WHITE, true)
 		if Story.now: label(self, Vector2(x - 90, 25), "of %d" % Story.now.get("parts", 1), 12, SOFT, 0, false, semi)
 		else: for i in 4: draw_circle(Vector2(x - 86 + i * 10, 21), 3.4, AMB if i < (g.wave - 1) % 5 + 1 else INK)
-		label(self, Vector2(x + 90, 25), "Boss next" if g.wave % 5 == 4 and not Story.now else "", 13, SOFT, 2, false, semi)
+		label(self, Vector2(x + 90, 25), "Boss next" if not Story.now and g.wave % 5 == 4 and not Watch.weekly(g, "bosses") else "", 13, SOFT, 2, false, semi)
 	if b is Colossus and b.left() == 0: strip(Vector2(x, 68), "Core open", tz(14), RIFT)
 	# pouch
 	panel("p_scrap", Vector2(w - 152, 6)); Art.part(self, "mat_scrap", Vector2(w - 133, 23), 0.4, Color.WHITE, true); label(self, Vector2(w - 62, 29), str(g.pouch.scrap), 17 + int(scrap_t * 10), Color("ffd45a").lerp(Color.WHITE, scrap_t / 0.3), 2)
@@ -296,7 +297,7 @@ func battle() -> void:
 	if g.paused: return
 	if g.intro_t > 0:
 		var a := clampf(g.intro_t * 2, 0, 1); var s: String = (Story.now.name if Story.now and Story.part < 2 else "Wave %d" % (Story.part if Story.now else g.wave)) if g.boss == null else g.boss.title; label(self, Vector2(x, 96 if Story.goal_mode() else 88), s, 32, Color(BONE, a), 1, true, stencil)
-		label(self, Vector2(x, 116 if Story.goal_mode() else 108), Story.now.goal if Story.now and not g.boss else {1: "Hold the street outside the fire station.", 2: "Troopers shoot. Watch for the red line.", 3: "Shields stop most bullets, but not mousetraps or rockets.", 4: "One more before the boss.", }.get(g.wave, g.boss.hint if g.boss else "They keep coming."), 16, Color(BONE, a), 1, true, semi)
+		label(self, Vector2(x, 116 if Story.goal_mode() else 108), Story.now.goal if Story.now and not g.boss else Watch.line(g) if Watch.line(g) else {1: "Hold the street outside the fire station.", 2: "Troopers shoot. Watch for the red line.", 3: "Shields stop most bullets, but not mousetraps or rockets.", 4: "One more before the boss.", }.get(g.wave, g.boss.hint if g.boss else "They keep coming."), 16, Color(BONE, a), 1, true, semi)
 	elif ban: var a := clampf(ban.t, 0, 1); label(self, Vector2(x, 88), ban.a, 30, Color(Color("ff9a5a"), a), 1, true, stencil); label(self, Vector2(x, 108), ban.b, 15, Color(BONE, a), 1, true, semi)
 	if m.down:
 		draw_rect(Rect2(x - 150, 92, 300, 72), Color(INK, 0.78)); label(self, Vector2(x, 122), "You are down", 30, BONE, 1, false, stencil); label(self, Vector2(x, 141), ("%s is helping you" if m.revive > 0 else "%s is coming to get you") % o.kind.capitalize() if o and not o.down else "Nobody can help", 14, SOFT, 1, false, semi); bar(Vector2(x - 80, 149), 156, 7, m.revive, Color("a8ec84"))

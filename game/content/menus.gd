@@ -17,7 +17,7 @@ static func title(h) -> void:
 	Kit.big(h, a + Vector2(18, 192), 276, "story", "Continue" if Save.d.done else "Begin", h.go.bind("story"))
 	# the Long Watch
 	var b := Vector2(x + 42, t + 98); Kit.plate(h, Rect2(b, Vector2(240, 258))); var w := Rect2(b + Vector2(14, 14), Vector2(212, 104)); Kit.well(h, w); var team := Save.pair(true); Art.part(h, "art_" + team[mini(1, team.size() - 1)], w.get_center(), 0.6, Color.WHITE, true)
-	h.label(h, b + Vector2(18, 144), "The Long Watch", 21, BONE, 0, false, h.stencil); h.para(b + Vector2(18, 163), "Endless waves with a boss every five." + (" Best run: %d waves." % g.best if g.best else ""), 14, 206, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2); Kit.act(h, Rect2(b + Vector2(18, 197), Vector2(204, 44)), "watch", "Stand watch", h.go.bind("watch"), "steel", 18)
+	h.label(h, b + Vector2(18, 144), "The Long Watch", 21, BONE, 0, false, h.stencil); h.para(b + Vector2(18, 163), "Endless waves with a boss every five." + (" Your run is saved." if Save.d.run else " Best run: %d waves." % g.best if g.best else ""), 14, 206, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2); Kit.act(h, Rect2(b + Vector2(18, 197), Vector2(204, 44)), "watch", "Stand watch", h.go.bind("watch"), "steel", 18)
 	h.draw_set_transform(Vector2.ZERO); var tip := "Left thumb moves. Hold the gun to fire, drag it to aim. Tap the trap to set it, drag to throw." if h.touch else "WASD to move, mouse to shoot, Space to dash, E sets a trap, right mouse button throws it, F spell, Q ultimate."
 	h.draw_rect(Rect2(h.full().position.x, h.size.y - 24, h.full().size.x, 24), Color(INK, 0.92)); h.label(h, Vector2(x, h.size.y - 7), tip, 13, SOFT, 1, true, h.semi)
 	Kit.act(h, Rect2(12, 12, 86, 34), "sound", "Sound on" if g.sound_on else "Sound off", h.toggle_sound, "steel", 14, true, 6)
@@ -27,7 +27,7 @@ static func pause(h) -> void:
 	Kit.big(h, a + Vector2(20, 64), 220, "resume", "Keep fighting", func(): g.paused = false); Kit.act(h, Rect2(a + Vector2(20, 130), Vector2(220, 44)), "snd", "Sound on" if g.sound_on else "Sound off", h.toggle_sound, "steel", 17)
 	var ask: bool = h.ask > 0; Kit.act(h, Rect2(a + Vector2(20, 186), Vector2(220, 44)), "quit", ("Yes, leave" if ask else "Leave the mission") if Story.now else "Yes, end it" if ask else "End the run", h.sure, "line" if ask else "steel", 17)
 	h.para(a + Vector2(24, 254), ("You keep half of what you found." if Story.now else "Everything you found comes home.") if ask else "", 15, 214, Kit.DOWN if Story.now else AMB, HORIZONTAL_ALIGNMENT_LEFT, 2)
-	var b := a + Vector2(258, 18); Kit.well(h, Rect2(b, Vector2(324, 56))); h.label(h, b + Vector2(12, 22), Story.now.name if Story.now else "Wave %d" % g.wave, 16, AMB); h.label(h, b + Vector2(12, 42), Story.now.goal if Story.now else "%d rats beaten in %d:%02d" % [g.kills, int(g.run_time) / 60, int(g.run_time) % 60], 13, SOFT, 0, false, h.semi)
+	var b := a + Vector2(258, 18); Kit.well(h, Rect2(b, Vector2(324, 56))); h.label(h, b + Vector2(12, 22), Story.now.name if Story.now else "Wave %d%s" % [g.wave, ", " + Watch.RULES[g.street.rule][0].to_lower() if g.street.rule else ""], 16, AMB); h.label(h, b + Vector2(12, 42), Story.now.goal if Story.now else "%d rats beaten in %d:%02d" % [g.kills, int(g.run_time) / 60, int(g.run_time) % 60], 13, SOFT, 0, false, h.semi)
 	Kit.head(h, b + Vector2(2, 84), "Instincts", str(g.owned.size()) if g.owned else "one after every wave"); var i := 0; Kit.well(h, Rect2(b + Vector2(0, 94), Vector2(324, 86))); var own: Array = g.owned.keys()
 	if own.is_empty(): h.label(h, b + Vector2(162, 141), "None yet", 14, Kit.DIM, 1, false, h.semi)
 	elif own.size() <= 6:
@@ -38,7 +38,7 @@ static func pause(h) -> void:
 # ---------------------------------------------------------------- the break between waves
 static func shop(h) -> void:
 	var g = h.g; Kit.backdrop(h, 0.72); var o := Kit.origin(h); var more := Kit.room(h); Kit.band(h, o.y); var s := "Wave %d cleared" % (Story.part if Story.now else g.wave); h.label(h, o + Vector2(16, 31), s, 23, BONE, 0, false, h.stencil); var nx := 30 + Kit.wide(h, s, 23, h.stencil); var w: int = g.wave + 1
-	h.label(h, o + Vector2(nx, 30), "Next: wave %d of %d" % [Story.part + 1, Story.now.get("parts", 1)] if Story.now else "Next: %s" % Station.boss_of(w) if w % 5 == 0 else "Next: wave %d%s" % [w, ", one more before the boss" if w % 5 == 4 else ""], 14, SOFT, 0, false, h.semi); Kit.purse(h, o + Vector2(566, 6), g.pouch); Kit.slide(h, "shop%d" % g.wave)
+	h.label(h, o + Vector2(nx, 30), "Next: wave %d of %d" % [Story.part + 1, Story.now.get("parts", 1)] if Story.now else "Next: %s" % Watch.boss_name(g, w) if Watch.is_boss(g, w) and g.wave % 5 else "Next: choose a street" if g.wave % 5 == 0 else "Next: wave %d%s" % [w, ", one more before the boss" if w % 5 == 4 else ""], 14, SOFT, 0, false, h.semi); Kit.purse(h, o + Vector2(566, 6), g.pouch); Kit.slide(h, "shop%d" % g.wave)
 	Kit.head(h, o + Vector2(16, 70), "Pick one Instinct" if g.offer else "You already have every Instinct", "free, for the whole squad" if g.offer else ""); var ch := 202 + more
 	for i in g.offer.size():
 		var n: String = g.offer[i]; var d: Array = g.perks[n]; var on: bool = g.picked == n; var r := Rect2(o + Vector2(12 + i * 186, 80), Vector2(178, ch)); var c: Color = h.FAM[d[0]][1]; var own := 0; var mid := r.position.x + 89
@@ -66,24 +66,25 @@ static func shop(h) -> void:
 		h.label(h, p + Vector2(tx, 19), u[0], 15 if Kit.wide(h, u[0], 15) < cw - tx - 4 else 13); var room := cw - tx - 5; var word := "Swap" if was else "New"
 		if ids.size() < 3 and room > 150: h.label(h, p + Vector2(tx, 35), u[2], 13, SOFT, 0, false, h.semi); h.label(h, p + Vector2(cw - 8, 19), word, 13, RIFT, 2)
 		else: h.label(h, p + Vector2(tx, 35), word + (" for " + thing(k, was)[0].to_lower() if was and Kit.wide(h, "Swap for " + thing(k, was)[0], 13, h.semi) < room and false else " " + {"gun": "gun", "trap": "trap", "core": "core", "spell": "spell"}[k]), 13, RIFT, 0, false, h.semi)
-	h.label(h, o + Vector2(822, 305 + more), g.picked + " picked" if g.picked else "Pick an Instinct first" if g.offer else "", 14, AMB, 2, true); Kit.big(h, o + Vector2(576, 315 + more), 256, "next", "Next wave", h.next, g.picked != "" or g.offer.is_empty(), "b_red", 22); h.draw_set_transform(Vector2.ZERO)
+	h.label(h, o + Vector2(822, 305 + more), g.picked + " picked" if g.picked else "Pick an Instinct first" if g.offer else "", 14, AMB, 2, true); if not Story.now: Kit.act(h, Rect2(o + Vector2(576, 318 + more), Vector2(84, 44)), "stop", "Pause run", Watch.stop.bind(g), "steel", 14)
+	Kit.big(h, o + Vector2(576 if Story.now else 668, 315 + more), 256 if Story.now else 164, "next", "Next wave" if Story.now or g.wave % 5 else "Next street", h.next, g.picked != "" or g.offer.is_empty(), "b_red", 22); h.draw_set_transform(Vector2.ZERO)
 static func thing(k: String, id: String) -> Array:
 	if k == "gun": return [Arsenal.GUNS[id].name, Arsenal.GUNS[id].icon, Arsenal.GUNS[id].text]
 	if k == "trap": return [Arsenal.TRAPS[id].name, Arsenal.TRAPS[id].icon, Arsenal.TRAPS[id].text]
 	return [id.capitalize() + (" core" if k == "core" else " spell"), "el_" + id, Station.TELL[k][id]]
 # ---------------------------------------------------------------- the end of an endless run
 static func run_over(h) -> void:
-	var g = h.g; var win: bool = g.state == "won"; Kit.backdrop(h, 0.74); var o := Kit.origin(h); var more := Kit.room(h); Kit.band(h, o.y); var tall := 252 + more; var cleared: int = g.wave if win else g.wave - 1
-	h.label(h, o + Vector2(16, 31), "The Foreman is down" if win else "The watch is over" if g.left else "The squad has fallen", 23, BONE, 0, false, h.stencil); h.label(h, o + Vector2(828, 30), "The station is safe for tonight" if win else "The Long Watch, everything you found comes home", 14, SOFT, 2, false, h.semi); Kit.slide(h, "over")
-	var a := o + Vector2(12, 58); Kit.plate(h, Rect2(a, Vector2(404, tall))); Kit.head(h, a + Vector2(18, 28), "This run"); Kit.well(h, Rect2(a + Vector2(16, 38), Vector2(150, 108))); var top: bool = cleared > g.best_was
-	h.label(h, a + Vector2(91, 55), "Cleared wave" if win else "Stopped in wave" if g.left else "Fallen in wave", 13, SOFT, 1, false, h.semi); h.label(h, a + Vector2(91, 102), str(g.wave), 50, BONE, 1, false, h.stencil); var r := Rect2(a + Vector2(24, 114), Vector2(134, 25))
+	var g = h.g; var win: bool = g.state == "won"; Kit.backdrop(h, 0.74); var o := Kit.origin(h); var more := Kit.room(h); Kit.band(h, o.y); var tall := 252 + more; var cleared: int = g.wave if win or g.full else g.wave - 1
+	h.label(h, o + Vector2(16, 31), "The Foreman is down" if win else "The order is done" if g.full else "The watch is over" if g.left else "The squad has fallen", 23, BONE, 0, false, h.stencil); h.label(h, o + Vector2(828, 30), "The station is safe for tonight" if win else Watch.title(g) + (", " + g.prize[0].to_lower() + g.prize.substr(1) if g.prize else ", everything you found comes home"), 14, AMB if g.prize else SOFT, 2, false, h.semi); Kit.slide(h, "over")
+	var a := o + Vector2(12, 58); Kit.plate(h, Rect2(a, Vector2(404, tall))); Kit.head(h, a + Vector2(18, 28), "This run"); Kit.well(h, Rect2(a + Vector2(16, 38), Vector2(150, 108))); var top: bool = g.mode == "" and cleared > g.best_was
+	h.label(h, a + Vector2(91, 55), "Cleared wave" if win or g.full else "Stopped in wave" if g.left else "Fallen in wave", 13, SOFT, 1, false, h.semi); h.label(h, a + Vector2(91, 102), str(g.wave), 50, BONE, 1, false, h.stencil); var r := Rect2(a + Vector2(24, 114), Vector2(134, 25))
 	if top: Kit.box(h, r, Color("6b4a12"), Color("4a340f"), AMB, 1.3, 5)
-	h.label(h, r.get_center() + Vector2(0, 5), "New best" if top and win else "%d cleared, new best" % cleared if top else "%d cleared, best %d" % [cleared, g.best], 13, Color("ffd98a") if top else SOFT, 1)
+	h.label(h, r.get_center() + Vector2(0, 5), "New best" if top and win else "%d cleared, new best" % cleared if top else "%d cleared, best %d" % [cleared, g.best if g.mode == "" else Watch.best(g.mode)], 13, Color("ffd98a") if top else SOFT, 1)
 	for i in mini(2, g.cats.size()): 
 		var k: String = g.cats[i].kind; var c := a + Vector2(222 + i * 114, 0); var up: bool = Station.xp.has(k) and Station.rose(k) and fmod(Kit.age(), 1.6) < 1.0; Art.part(h, "art_" + k, c + Vector2(0, 80), 0.5, Color.WHITE, true)
 		if Station.xp.has(k): h.label(h, c + Vector2(0, 146), "Level %d" % Save.level(k) if up else "+%d experience" % Station.xp[k], 13, AMB if up else RIFT, 1, false, h.semi)
 	Kit.stats(h, Rect2(a + Vector2(16, 154), Vector2(372, 41)), [[str(g.kills), "Rats beaten"], [str(g.trap_kills), "By traps"], ["%d:%02d" % [int(g.run_time) / 60, int(g.run_time) % 60], "Time"], [str(cleared / 5), "Bosses beaten"]])
-	h.label(h, a + Vector2(18, tall - 38), "Harder waves come next, with a boss every five." if win else "Stopped by %s" % Station.boss_of(g.wave) if g.wave % 5 == 0 and not g.left else "Next boss: %s in wave %d" % [Station.boss_of((g.wave / 5 + 1) * 5), (g.wave / 5 + 1) * 5], 13, SOFT, 0, false, h.semi); Kit.track(h, a + Vector2(18, tall - 20), 368, g.wave, not win)
+	h.label(h, a + Vector2(18, tall - 38), "Harder waves come next, with a boss every five." if win else "All ten waves. A new order waits tomorrow." if g.full else "Stopped by %s" % Watch.boss_name(g, g.wave) if Watch.is_boss(g, g.wave) and not g.left else "Next boss: %s in wave %d" % [Watch.boss_name(g, g.wave), ceili(g.wave / 5.0) * 5], 13, SOFT, 0, false, h.semi); Kit.track(h, a + Vector2(18, tall - 20), 368, g.wave, not win)
 	Station.loot(h, o + Vector2(424, 58), 408, tall, true)
 	if win: Kit.act(h, Rect2(o + Vector2(12, 326 + more), Vector2(150, 46)), "home", "Go home", h.leave, "steel", 17); Kit.big(h, o + Vector2(576, 323 + more), 256, "stay", "Keep going", g.open_break)
 	else: Station.ends(h, o, more, "To the station", "Try again", h.leave, h.start.bind(g.hero))

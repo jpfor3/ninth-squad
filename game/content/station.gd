@@ -56,7 +56,7 @@ static func draw(h) -> void:
 	match tab:
 		"story": story(h, o, tall)
 		"squad": squad(h, o, tall)
-		"watch": watch(h, o, tall)
+		"watch": Watch.draw(h, o, tall)
 		"stall": Stall.draw(h, o, tall)
 	if note: h.label(h, o + Vector2(422, tall + 62), note, 14, AMB, 1, true)
 	h.draw_set_transform(Vector2.ZERO)
@@ -324,26 +324,19 @@ static func price(h, p: Vector2, c: Dictionary, bank: Dictionary, z := 14) -> vo
 	p.x -= (w - 10) / 2 + 2
 	for m in ks: p.x += Kit.mat(h, p, m, str(c[m]) if not short else ("+%d" % (c[m] - bank[m]) if short.size() > 1 else "%d more" % (c[m] - bank[m])), BONE if not short else Kit.DOWN, z if not short else 13, 0.25) + 10
 # ---------------------------------------------------------------- the Long Watch
-const BOSSES := ["The Foreman", "Iron Colossus", "Brood Mother"]
-static func boss_of(w: int) -> String: return BOSSES[(w / 5 - 1) % 3]
 static func change(g, i: int) -> void:      # the next cat for this place
 	var a := Save.allowed(true); var p := Save.pair(true); var rest: Array = a.filter(func(k): return k != p[1 - i])
 	p[i] = rest[(rest.find(p[i]) + 1) % rest.size()]; Save.d.pair = p; g.save()
 static func turn(g) -> void: var p := Save.pair(true); Save.d.pair = [p[1], p[0]]; g.save()
-static func watch(h, o: Vector2, tall: float) -> void:
-	var g = h.g; var p := Save.pair(true); var a := o + Vector2(12, 55); var more := tall - 324; Kit.plate(h, Rect2(a, Vector2(404, tall))); Kit.head(h, a + Vector2(18, 30), "Your squad", "you play the leader"); var many := Save.allowed(true).size() > 2
+static func team(h, a: Vector2, tall: float, alone := false) -> void:
+	var g = h.g; var p := Save.pair(true); var more := tall - 324; Kit.plate(h, Rect2(a, Vector2(404, tall))); Kit.head(h, a + Vector2(18, 30), "Your squad", "you play the leader"); var many := Save.allowed(true).size() > 2
 	for i in 2:
 		var r := Rect2(a + Vector2(16 + i * 190, 44), Vector2(182, 150 + more)); Kit.well(h, r); Art.part(h, "art_" + p[i], r.get_center() + Vector2(0, -2), 0.74, Color.WHITE, true); var q: Dictionary = Save.HEROES[p[i]]; var y := 214 + more
-		h.label(h, a + Vector2(20 + i * 190, y), q.name, 18, BONE, 0, false, h.stencil); h.label(h, a + Vector2(196 + i * 190, y), "Leader" if i == 0 else "Bot partner", 13, AMB if i == 0 else RIFT, 2)
+		h.label(h, a + Vector2(20 + i * 190, y), q.name, 18, BONE, 0, false, h.stencil); h.label(h, a + Vector2(196 + i * 190, y), "Leader" if i == 0 else "Stays home" if alone else "Bot partner", 13, AMB if i == 0 else SOFT if alone else RIFT, 2)
 		h.label(h, a + Vector2(20 + i * 190, y + 17), "Level %d, %s" % [Save.level(p[i]), Arsenal.GUNS[Save.gun(p[i])].name.to_lower()], 13, SOFT, 0, false, h.semi)
 		if many: Kit.act(h, Rect2(a + Vector2(16 + i * 190, tall - 62), Vector2(140 if i == 0 else 182, 40)), "cat%d" % i, "Change cat", change.bind(g, i), "steel", 15)
 	if many: Kit.act(h, Rect2(a + Vector2(162, tall - 62), Vector2(38, 40)), "turn", "", turn.bind(g), "steel", 15); swap_mark(h, a + Vector2(181, tall - 42))
 	else: Kit.act(h, Rect2(a + Vector2(16, tall - 62), Vector2(372, 40)), "turn", "Swap the leader", turn.bind(g), "steel", 15)
-	var b := o + Vector2(424, 55); Kit.plate(h, Rect2(b, Vector2(408, tall))); Kit.head(h, b + Vector2(18, 30), "The Long Watch", "endless waves"); Kit.well(h, Rect2(b + Vector2(16, 44), Vector2(150, 92)))
-	h.label(h, b + Vector2(91, 62), "Best run" if g.best else "No run yet", 13, SOFT, 1, false, h.semi); h.label(h, b + Vector2(91, 106), str(g.best), 44, RIFT, 1, false, h.stencil); h.label(h, b + Vector2(91, 126), "wave cleared" if g.best == 1 else "waves cleared", 13, SOFT, 1, false, h.semi)
-	var goal: int = (g.best / 5 + 1) * 5; h.label(h, b + Vector2(180, 62), "Next goal", 13, AMB); h.label(h, b + Vector2(180, 83), "Clear wave %d" % goal, 19); h.label(h, b + Vector2(180, 101), "Boss: " + boss_of(goal), 14, SOFT, 0, false, h.semi); Kit.track(h, b + Vector2(18, 156 + more * 0.3), 372, g.best, false)
-	Kit.rule(h, b + Vector2(18, 172 + more * 0.6), 372); h.para(b + Vector2(18, 194 + more * 0.6), "A boss comes every five waves, then the street changes. Your levels and armour count, and everything you find comes home, even if you fall.", 14, 372, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 3)
-	Kit.big(h, b + Vector2(76, tall - 70), 256, "watchgo", "Stand watch", func(): Story.leave(); h.start(p[0]))
 static func swap_mark(h, c: Vector2) -> void:
 	for s in [-1, 1]: var y: float = 5.0 * s; h.draw_line(c + Vector2(-9, y), c + Vector2(9, y), BONE, 2.2, true); h.draw_polyline(PackedVector2Array([c + Vector2(4 * s, y - 4), c + Vector2(9 * s, y), c + Vector2(4 * s, y + 4)]), BONE, 2.2, true)
 # ---------------------------------------------------------------- after a mission

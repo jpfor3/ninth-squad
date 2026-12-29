@@ -25,7 +25,7 @@ func _process(_d) -> bool:
 	m.trap_kind = "snap"; var f := rat("runner", Vector2(4, 0)); for i in 80: m.tick_traps(0.02)
 	t("a frost mousetrap freezes", Elements.has(f, "frost") or f.slow > 0)
 	fresh("blood"); var p0: float = m.power(m.me); m.me.hp = m.me.max_hp * 0.1; t("ribbon +40%", is_equal_approx(m.power(m.me) / p0, 1.4))
-	fresh("bell"); m.wave = 11; m.next_wave(); t("bell doubles elites: %d" % m.queue.count("elite"), m.queue.count("elite") == 6)
+	fresh("bell"); m.wave = 11; m.next_wave(); t("bell doubles elites: %d" % m.queue.count("elite"), m.queue.count("elite") == (14 if m.shape == "quiet" else 6))
 	fresh("gold"); var got := 0; for i in 100: m.pouch.scrap = 0; m.collect({"node": Node2D.new(), "k": "scrap"}); got += m.pouch.scrap
 	t("gold scrap", got == 500); var ar: int = m.me.st.armour; fresh(); t("gold armour", absi(ar - int(m.me.st.armour * 0.75)) <= 1)
 	for q in [["", false], ["magnet", true]]: fresh(q[0]); m.drop("scrap", m.me.position + Vector2(150, 0)); m.drops[0].v = Vector2.ZERO; for i in 100: m.tick_drops(0.02)

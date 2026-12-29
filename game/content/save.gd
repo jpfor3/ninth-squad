@@ -28,7 +28,7 @@ static var d := {}
 static var mute := false      # simulations never write
 static func fresh() -> Dictionary:
 	return {"done": {}, "heroes": ["rook"], "guns": ["shotgun"], "traps": ["snap"], "els": [], "slots": [], "spells": false, "bag": 0, "hard": false, "xp": {}, "eq": {}, "gun": {}, "trap": "snap", "core": "", "spell": "",
-		"stash": [], "bank": {"scrap": 0, "leather": 0, "powder": 0, "plate": 0}, "pair": ["rook", "boulder"], "taught": [], "stock": {}, "collars": [], "collar": {}}
+		"stash": [], "bank": {"scrap": 0, "leather": 0, "powder": 0, "plate": 0}, "pair": ["rook", "boulder"], "taught": [], "stock": {}, "collars": [], "collar": {}, "run": {}, "marks": {}}
 static func open(cf: ConfigFile) -> void:
 	d = fresh(); var s: Dictionary = cf.get_value("story", "data", {})
 	for k in s: if d.has(k) and typeof(s[k]) == typeof(d[k]): d[k] = s[k]
@@ -47,6 +47,7 @@ static func sets(h: String) -> Dictionary:
 ## all bonuses of a hero as numbers; missing keys count as 0
 static func stats(h: String) -> Dictionary:
 	var s := {"armour": 0, "hp": 0.0, "dmg": 0.03 * (level(h) - 1), "crit": 0.08, "critd": 0.0, "speed": 0.0, "reload": 0.0, "dash": 0.0, "build": 0.0, "ult": 0.0, "mag": 0.0, "nopush": 0.0, "two": [], "four": [], "collar": d.collar.get(h, "")}
+	if Watch.lent: s.armour = 110; s.hp = 30.0; s.dmg = 0.12; s.collar = ""; return s      # the Night Order is the same for everyone
 	s.hp += 4.0 * (level(h) - 1)
 	for k in worn(h):
 		var it: Dictionary = worn(h)[k]; var p: Array = SETS[it.set][it.slot]; s.armour += armour(it); s[p[2]] += p[3] * (1.0 if p[2] == "nopush" else 1 + 0.2 * it.rar)

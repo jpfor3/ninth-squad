@@ -48,7 +48,13 @@ func plan() -> void:
 		jobs.append(func(): m.finish(true); m.state = "won")
 		if Story.CH[c].missions[k].has("last"): jobs.append(func(): Station.line = 0; m.state = "after")
 		jobs.append(func(): m.banked = false; m.finish(false); m.state = "over")
-	jobs.append(func(): Story.leave(); m.start_run("rook"))
+	for mode in ["", "day", "week"]:
+		for w in 4 if mode == "week" else 1:
+			jobs.append(func(): Watch.shift = w * 7; Save.d.run = {}; Station.enter(m); Station.set_tab("watch"); Watch.set_side(mode)); jobs.append(func(): Watch.start(m.hud, mode)); jobs.append(func(): m.wave = 5; m.cleared = 5; m.open_break()); jobs.append(func(): m.hud.pick(0)); jobs.append(func(): m.hud.next())
+			jobs.append(func(): Watch.stop(m)); jobs.append(func(): Watch.set_side("")); jobs.append(func(): Watch.set_side("day")); jobs.append(func(): Watch.set_side("week")); jobs.append(func(): Watch.set_side(mode); Watch.sure = true); jobs.append(func(): Watch.resume(m)); jobs.append(func(): Watch.take(m, Watch.cards(m)[1])); jobs.append(func(): m.paused = true)
+			jobs.append(func(): m.paused = false; Station.enter(m); Station.set_tab("watch"); Watch.set_side(mode); Watch.sure = true; Watch.give_up(m)); jobs.append(func(): Station.enter(m); Station.set_tab("watch"))
+			for i in 9: jobs.append(func(): m.mode = ""; m.wave = 5 * i + 5; m.run_seed = i * 77; m.street = {"map": 0, "rule": "", "gift": "", "boss": 0}; m.state = "street")
+	jobs.append(func(): Story.leave(); m.mode = ""; m.start_run("rook"))
 	for w in [1, 4, 5, 9, 14, 23, 38]:
 		jobs.append(func(): m.wave = w; m.open_break())
 		jobs.append(func(): m.hud.pick(1))
