@@ -4,7 +4,7 @@ class_name Purse
 ## While they fight, Save.d is a save made of all cards, the same on every device; the player's own save waits in Purse.own and is never touched.
 ## Each player gets their own finds and a full share of the material, as after a run alone. After every wave the share so far is noted in the
 ## player's own save (key "team"), so a closed page loses nothing; what was paid once is never paid again.
-const MARKS := ["1-6", "2-6", "5-1", "5-6"]      # finished missions that change what may appear
+const MARKS := ["1-6", "2-6", "5-1", "5-6", "2-3", "3-3", "4-3", "5-3"]      # finished missions that change what may appear
 static var own := {}
 static var run := ""        # the run this share belongs to
 static var last := {}       # the share for the result page
@@ -52,7 +52,7 @@ static func shared(list: Array) -> Dictionary:
 	for k in list[0].card.done: d.done[k] = 1
 	return d
 # ---------------------------------------------------------------- finds
-static func kinds(c: Dictionary) -> Array: return Save.SETS.keys().filter(func(k): return {"rift": c.spells, "trapper": "1-6" in c.done, "handler": "2-6" in c.done}.get(k, true))
+static func kinds(c: Dictionary) -> Array: return Save.SETS.keys().filter(func(k): return {"rift": c.spells, "trapper": "1-6" in c.done, "handler": "2-6" in c.done}.get(k, Sets.is_open(k, c.done)))
 ## a piece of armour lies there: everybody finds one of this quality, made for what they have opened
 static func find(g, it: Dictionary, p: Vector2) -> void:
 	for i in Team.seats.size():

@@ -16,7 +16,7 @@ const RIFT := Color("7ff5e6")
 const RANGE := 150.0       # the turret
 static var hooks: Array[Dictionary] = []
 static var tracers: Array[Dictionary] = []
-static func reset() -> void: hooks.clear(); tracers.clear(); echoes.clear()
+static func reset() -> void: hooks.clear(); tracers.clear(); echoes.clear(); Sets.reset()
 static func has(c, id: String) -> bool: return is_instance_valid(c) and c.st.get("collar", "") == id
 static func any(g, id: String) -> bool: return g.cats.any(func(c): return has(c, id))
 static func alive(a) -> bool: return is_instance_valid(a) and not a.dead
@@ -40,7 +40,7 @@ static func oath(g, c: Actor) -> float: return 1.15 if has(c, "oath") and g.cats
 static func bell(g) -> void:      # as many elites again, at least one
 	if not any(g, "bell") or g.queue.size() < 4: return
 	for i in maxi(1, g.queue.count("elite")): g.queue.insert(randi() % g.queue.size(), "elite"); g.total += 1
-static func pull(c: Actor) -> float: return 200.0 if has(c, "magnet") else 78.0
+static func pull(c: Actor) -> float: return (200.0 if has(c, "magnet") else 78.0) * Sets.pull(c)
 # ---------------------------------------------------------------- Trapper and Handler
 static func springs(t: Dictionary) -> float: return 1 + t.by.st.get("trap", 0.0) if is_instance_valid(t.by) else 1.0
 ## Trapper: dashing over your own trap sets it off, half as strong again

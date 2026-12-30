@@ -278,6 +278,7 @@ static func finish(g) -> void:
 	fresh.clear(); var first: bool = not Save.d.done.has(now.id); Save.d.done[now.id] = 2 if hard else maxi(1, Save.d.done.get(now.id, 0))
 	if first: for o in now.opens: unlock(o)
 	var it := Save.loot(now.level, 1 if now.has("boss") or hard else 0)
+	Sets.news = Sets.opened(now.id) if first else ""; if Sets.news and it: it.set = Sets.news      # the first piece of a new set
 	if it: g.bag.push_front(it)
 	if first: for o in now.opens: if o[0] == "piece" and Save.d.slots: g.bag.push_front(Nights.piece(o[1]))
 	Save.gain({"scrap": 60 + 15 * now.level}); Stall.roll()
