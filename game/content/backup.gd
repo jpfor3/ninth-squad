@@ -363,7 +363,7 @@ static func draw(h) -> void:
 			at = {"copy": Rect2(l + Vector2(200, y + 1), Vector2(88, 44)), "share": Rect2(l + Vector2(296, y + 1), Vector2(88, 44))} if share else {"copy": Rect2(l + Vector2(258, y + 1), Vector2(126, 44))}
 			for k in at: Kit.act(h, at[k], k, "Copy text" if k == "copy" else "Share", copy, "steel", 16); list.append([k, at[k]])
 		else: Kit.big(h, l + Vector2(20, y), 364, "copy", "Copy my progress", copy)
-		var up := 128.0 if back else tall; Kit.plate(h, Rect2(r, Vector2(408, up))); Kit.head(h, r + Vector2(18, 30), "From another phone or browser"); h.para(r + Vector2(20, 52), "Open a saved file or paste a code. You see what is in it before anything changes." if web() else "Paste a code. You see what is in it before anything changes.", 14, 368, Kit.SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2)
+		var up := 128.0 if back else tall; Kit.plate(h, Rect2(r, Vector2(408, up))); Kit.head(h, r + Vector2(18, 30), "Get progress back" if web() else "From another phone or browser"); h.para(r + Vector2(20, 52), "You see what is in it before anything changes." if web() else "Paste a code. You see what is in it before anything changes.", 14, 368, Kit.SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2)
 		if web(): var f := Rect2(r + Vector2(20, 72), Vector2(180, 44)); Kit.act(h, f, "load", "Open a file", file.bind("load"), "green", 17); list.append(["load", f]); Kit.act(h, Rect2(r + Vector2(208, 72), Vector2(180, 44)), "restore", "Paste a code", ask.bind(g), "steel", 17)
 		else: Kit.act(h, Rect2(r + Vector2(20, 68), Vector2(368, 44)), "restore", "Put progress back", ask.bind(g), "green", 17)
 		lids(h, list)
