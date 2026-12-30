@@ -156,7 +156,7 @@ static func draw_top(g, c: CanvasItem) -> void:
 	for b in g.bullets:
 		if not b.has("sig"): continue
 		var big: bool = b.sig != "throw"; var col: Color = COL[{"throw": "last_word", "nine": "number_nine", "split": "eleven_days"}[b.sig]]
-		c.draw_line(b.p - b.v.normalized() * (18 if big else 12), b.p, Color(col, 0.85), 4.5 if big else 3.2, true); if big: c.draw_circle(b.p, 7, Color(col, 0.35)); c.draw_circle(b.p, 3.6, Color.WHITE.lerp(col, 0.3))
+		c.draw_line(b.p - b.v.normalized() * (18 if big else 12), b.p, Color(col, 0.85), 4.5 if big else 3.2, true); if big: c.draw_circle(b.p, 10, Color(col, 0.3))      # the shot itself: content/ammo.gd
 	for s in small:
 		var u: float = clampf(s.t / s.l, 0, 1); var p: Vector2 = s.a.lerp(s.b, u) + Vector2(0, -sin(u * PI) * 46 - 4); var v: Vector2 = (s.b - s.a) / s.l + Vector2(0, -cos(u * PI) * 46 * PI / s.l); var n := v.normalized()
-		c.draw_line(p - n * 13, p, Color(1, 0.9, 0.75, 0.45), 4); c.draw_line(p - n * 6, p, Color("c8432a"), 4.5); c.draw_circle(p, 2.6, COL.eleven_days)
+		Ammo.small(g, c, p, n)

@@ -106,7 +106,7 @@ static func howl(g, c: Actor, m: Vector2, k: float) -> void:
 	charge(g, m + Vector2(0, 14), m + c.aim * 130 + Vector2(0, 14))
 static func acid(g, c: Actor, m: Vector2, k: float) -> int:      # how many it hit
 	var hits := 0; Street.beam(g, c, m + Vector2(0, 14), m + c.aim * 100 + Vector2(0, 14), 9)
-	for i in 2: if spray.size() < 70: spray.append({"p": m, "v": c.aim.rotated(randf_range(-0.36, 0.36)) * randf_range(250, 340), "t": randf_range(0.26, 0.38)})
+	for i in 2: if spray.size() < 70: spray.append({"p": m, "v": c.aim.rotated(randf_range(-0.36, 0.36)) * randf_range(250, 340), "t": randf_range(0.26, 0.38), "cure": c.gun == "house_call"})
 	for r in g.rats.duplicate():
 		var d: Vector2 = r.position + Vector2(0, -12) - m; var w: float = 26.0 if r is Boss else r.radius
 		if d.length() - w > 108 or (d.length() > w + 8 and absf(c.aim.angle_to(d)) > 0.4 + w / d.length()): continue
@@ -287,7 +287,7 @@ static func draw_top(g, c: CanvasItem) -> void:
 			if u > 0 and u < 1: c.draw_arc(w.p, 24 + 126 * u, w.a - 0.55, w.a + 0.55, 14, Color(1, 0.9, 0.62, 0.85 * (1 - u)), 5.0 - 3.0 * u, true)
 	for b in beams:
 		var a: float = b.t / 0.22; c.draw_line(b.a, b.b, Color(RIFT, 0.35 * a), 12 * a + 2); c.draw_line(b.a, b.b, Color(1, 1, 1, a), 3)
-	for s in spray: var a: float = clampf(s.t / 0.3, 0, 1); c.draw_circle(s.p, 3.0 + 7.0 * (1 - a), Color(0.62, 0.86, 0.26, 0.6 * a + 0.1))
+	for s in spray: var a: float = clampf(s.t / 0.3, 0, 1); c.draw_circle(s.p, 3.0 + 7.0 * (1 - a), Color(0.4, 0.86, 0.6, 0.45 * a + 0.05) if s.get("cure", false) else Color(0.62, 0.86, 0.26, 0.45 * a + 0.05)); Ammo.put(c, "am_cure" if s.get("cure", false) else "am_acid", s.p, s.v.normalized(), 0.45 + 0.4 * (1 - a), Color(1, 1, 1, minf(1, a * 1.6)))
 	for i in dots:
 		var q: Dictionary = dots[i]
 		if is_instance_valid(q.r): c.draw_circle(q.r.position + Vector2(5 * sin(g.run_time * 7 + i % 7), -6 - fmod(g.run_time * 14, 9)), 1.8, Color("d8352a") if q.trap else Color("a6e04a"))

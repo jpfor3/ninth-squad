@@ -71,6 +71,7 @@
 | `content/orders.gd` | orders for the partner in a fight, and the habits of each cat in the station |
 | `content/feel.gd` | hit effects, slow motion, vibration and the danger sign; never changes a rule |
 | `content/rank.gd` | the ten ranks of the endless mode |
+| `content/ammo.gd` | the pictures of everything that is shot: rockets with flame and smoke, shot, rounds, nails, acid, the bullets of the rats. Only looks, no rule. `python3 bake/pack_ammo.py` draws them (`SHEET=1` for a large sheet), `./bake/tests.sh ammo` checks them |
 | `content/heat.gd` | difficulty (Calm, Normal, Fierce, Brutal) for missions and the endless mode: number and health of rats, what hits cost, pace, pay. The host chooses for everybody. Bots take `--heat=0` to `3`, `./bake/tests.sh heat` checks it |
 | `content/book.gd` | the field book: pages, counts and rewards |
 | `content/stall.gd` | Tick's stall: stock, prices, buying, selling and swapping |

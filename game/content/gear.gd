@@ -142,8 +142,8 @@ static func turret(g, t: Dictionary, dt: float) -> void:
 	if b.dead: Arsenal.refund(g, t)
 # ---------------------------------------------------------------- drawing
 static func draw_top(g, c: CanvasItem) -> void:
-	for q in tracers: c.draw_line(q.a, q.b, Color(1, 0.95, 0.75, 0.75), 1.8, true); c.draw_circle(q.a, 3.5, Color(1, 0.9, 0.6, 0.9))
+	for q in tracers: c.draw_line(q.a, q.b, Color(1, 0.95, 0.75, 0.75), 1.8, true); c.draw_circle(q.a, 3.5, Color(1, 0.9, 0.6, 0.9)); Ammo.put(c, "am_smg", q.a.lerp(q.b, clampf(1 - q.t / 0.07, 0.15, 0.9)), (q.b - q.a).normalized())
 	for h in hooks:
 		if not is_instance_valid(h.by): continue
 		var m: Vector2 = g.muzzle(h.by) + h.by.aim * 6; c.draw_line(m, h.p, Color("0a1012"), 3.4, true); c.draw_line(m, h.p, Color("d8c48a"), 1.6, true)
-		c.draw_set_transform(h.p, h.v.angle() if h.do == "fly" else (h.p - m).angle(), Vector2.ONE); Art.blit(c, "t_hook", Vector2.ZERO, 0.8); c.draw_set_transform(Vector2.ZERO)
+		c.draw_set_transform(h.p, h.v.angle() if h.do == "fly" else (h.p - m).angle(), Vector2.ONE); Art.blit(c, "am_hook_sunday" if h.by.gun == "slow_sunday" else "t_hook", Vector2.ZERO, 0.8); c.draw_set_transform(Vector2.ZERO)
