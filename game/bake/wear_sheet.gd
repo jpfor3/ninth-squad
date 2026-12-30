@@ -7,8 +7,8 @@ func _init() -> void:
 	var kind: String = o.get("kind", "art"); var z := float(o.get("z", "1")); var cs: Array = Gear.COLLARS.keys(); var c := Vector2i(282, 282) if kind == "art" else Vector2i(210, 216) if kind == "fight" else Vector2i(1470, 216)
 	c = Vector2i(Vector2(c) * z); var out := Image.create(c.x * sets.size(), c.y * cats.size(), false, Image.FORMAT_RGBA8); out.fill(Color("565b57")); var tt := 0; var n := 0
 	if kind == "guns":
-		var gs: Array = Wear.read().guns.keys(); out = Image.create(9 * 240, gs.size() * 126, false, Image.FORMAT_RGBA8); out.fill(Color("565b57"))
-		for y in gs.size(): for x in 9: var im := Wear.draw_gun(gs[y], {} if x == 0 else {"paws": Save.SETS.keys()[x - 1], "body": Save.SETS.keys()[x - 1]}); out.blend_rect(im, Rect2i(Vector2i.ZERO, im.get_size()), Vector2i(x * 240, y * 126))
+		var gs: Array = Wear.read().guns.keys(); out = Image.create(sets.size() * 240, gs.size() * 126, false, Image.FORMAT_RGBA8); out.fill(Color("565b57"))
+		for y in gs.size(): for x in sets.size(): var im := Wear.draw_gun(gs[y], {} if sets[x] == "" else {"paws": sets[x], "body": sets[x]}); out.blend_rect(im, Rect2i(Vector2i.ZERO, im.get_size()), Vector2i(x * 240, y * 126))
 		out.save_png("res://bake/new/wear_guns.png"); quit(); return
 	for y in cats.size(): for x in sets.size():
 		var l := {} if sets[x] == "" else {"head": sets[x], "body": sets[x], "paws": sets[x], "feet": sets[x]}; if o.has("collar") and l: l["collar"] = cs[(x + y) % cs.size()]
