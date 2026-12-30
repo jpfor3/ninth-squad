@@ -62,7 +62,7 @@ window.AudioContext=class extends A{constructor(o){super(o);all.push(this)}};
 window.nsSession=m=>{try{if(navigator.audioSession)navigator.audioSession.type=m?'playback':'ambient'}catch(e){}};nsSession(1);
 document.addEventListener('visibilitychange',set);addEventListener('pageshow',set);for(const e of ['touchend','pointerup','keydown'])addEventListener(e,set,true)})();</script><script>// Offline play. Every file has its content hash in its address, so files of two versions never mix and an unchanged one is never loaded again.
 // The page stores what it downloads anyway; when all files are there it stores itself, and only then the files of older versions go. See page/sw.js.
-const FILES={"index.wasm":["ff9a6dd128625680",32012415],"index.pck":["65c84be00d44f74a",9532852],"index.more.pck":["87b5455481288ad5",9237972],"index.js":["c430d0e8fbfdbb75",282807],"index.audio.worklet.js":["5b476a9c9ce642c0",7298],"index.audio.position.worklet.js":["9563a71ccf01e408",2968],"load-title.ttf":["781496fdaf8e04cf",109944],"load-text.ttf":["30f8ed4d07821100",96028],"app.webmanifest":["7c5645072966e931",356],"index.icon.png":["689fce82b34c61fc",54401],"link.js":["19994a37584593d7",27234],"jsqr.js":["d919ff56bda053a8",268390]},BUILD='70b5939aebc27582';
+const FILES={"index.wasm":["ff9a6dd128625680",32012415],"index.pck":["209745d5fde1d7e8",9723332],"index.more.pck":["87b5455481288ad5",9237972],"index.js":["c430d0e8fbfdbb75",282807],"index.audio.worklet.js":["5b476a9c9ce642c0",7298],"index.audio.position.worklet.js":["9563a71ccf01e408",2968],"load-title.ttf":["781496fdaf8e04cf",109944],"load-text.ttf":["30f8ed4d07821100",96028],"app.webmanifest":["7c5645072966e931",356],"index.icon.png":["689fce82b34c61fc",54401],"link.js":["19994a37584593d7",27234],"jsqr.js":["d919ff56bda053a8",268390]},BUILD='d53d452c8866b91b';
 window.NSO=(()=>{
 const BIG=['index.wasm','index.pck','index.more.pck'],HOME=new URL('./',location.href).href,PAGE=HOME+'index.html',net=window.fetch.bind(window),jobs=[];
 const at=n=>HOME+n+'?v='+FILES[n][0];
@@ -144,6 +144,15 @@ function old(t){ // the way of older browsers and of pages without https
 function copy(){const done=()=>{if(box)note('Copied. Paste it into a note or a message to yourself.');say('copied')},no=()=>{if(old(code))done();else if(box){field.focus();field.select();note('Hold the text and choose Copy.')}else show()};
  if(!code)return;if(navigator.clipboard&&navigator.clipboard.writeText)try{navigator.clipboard.writeText(code).then(done,no)}catch(e){no()}else no()}
 function share(){if(!code||!navigator.share)return;navigator.share({title:'Ninth Squad progress',text:code}).then(()=>say('shared'),e=>{if(!e||e.name!=='AbortError')show()})}
+// the same code as a real file. A phone offers its share sheet, there it is 'Save to Files'; a computer simply downloads it
+const touch=()=>matchMedia('(pointer:coarse)').matches;
+function file(){if(!code)return;const n='ninth-squad-'+new Date().toLocaleDateString('sv')+'.txt';
+ const down=()=>{const u=URL.createObjectURL(new Blob([code],{type:'text/plain'})),a=tag('a','display:none','',document.body);a.href=u;a.download=n;a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);say('filed',n)};
+ try{const f=new File([code],n,{type:'text/plain'});if(touch()&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).then(()=>say('filed',n),e=>{if(!e||e.name!=='AbortError')down()});return}}catch(e){}down()}
+// picks a file and hands its text to the game, which checks it like a pasted code
+let chooser=null;
+function load(){if(chooser)chooser.remove();const i=chooser=tag('input','position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0','',document.body);i.type='file';i.accept='.txt,text/plain';
+ i.onchange=()=>{const f=i.files&&i.files[0];i.remove();if(!f)return;if(f.size>2e6){say('text','too big');return}f.text().then(t=>say('text',t||' '),()=>say('text','unreadable'))};i.click()}
 function note(t,warn){if(line){line.textContent=t;line.style.color=warn?'#ff9c86':'#7ff5e6'}}
 function button(t,f,red){const b=tag('button','flex:1 1 auto;min-width:92px;min-height:46px;padding:0 16px;border:1.5px solid '+(red?'#f08a68':'#7d8d91')+';border-radius:5px;background:'+(red?'#a83c26':'#35464b')+';color:#efe6d2;font:'+font+';touch-action:manipulation',t);b.type='button';b.onclick=f;return b}
 function panel(head,buttons,ro){
@@ -167,10 +176,10 @@ function ask(){const b=[];if(navigator.clipboard&&navigator.clipboard.readText)b
  panel('Put progress back',b);field.placeholder='The code goes here. It starts with NS1.';field.addEventListener('paste',()=>setTimeout(check,50));if(!matchMedia('(pointer:coarse)').matches)field.focus()}
 // lids: [[name, x, y, w, h], ...] as shares of the page; what is not in the list goes
 function lay(list,text){code=text;const keep={};for(const [n,x,y,w,h] of list){keep[n]=1;let b=lids[n];
-  if(!b){b=lids[n]=tag('button','position:fixed;z-index:5;margin:0;padding:0;border:0;border-radius:5px;background:transparent;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:#ffffff30','',document.body);b.type='button';b.setAttribute('aria-label',n==='share'?'Share my progress':'Copy my progress');b.onclick=()=>{if(innerWidth>innerHeight)n==='share'?share():copy()}}
+  if(!b){b=lids[n]=tag('button','position:fixed;z-index:5;margin:0;padding:0;border:0;border-radius:5px;background:transparent;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:#ffffff30','',document.body);b.type='button';b.setAttribute('aria-label',{share:'Share my progress',copy:'Copy my progress',file:'Save my progress as a file',load:'Open a saved file'}[n]);b.onclick=()=>{if(innerWidth>innerHeight)({share,copy,file,load})[n]()}}
   Object.assign(b.style,{left:x*100+'%',top:y*100+'%',width:w*100+'%',height:h*100+'%'})}
  for(const n in lids)if(!keep[n]){lids[n].remove();delete lids[n]}}
-return{parts:{tag,button,panel,close,note,old,field:()=>field},lay,show,ask,close,say:note,canShare:()=>!!navigator.share,next:()=>news.length?JSON.stringify(news.shift()):''}
+return{file,load,parts:{tag,button,panel,close,note,old,field:()=>field},lay,show,ask,close,say:note,canShare:()=>!!navigator.share,next:()=>news.length?JSON.stringify(news.shift()):''}
 })();
 </script><script>// width of the camera cut-out as a share of the page, read by hud.gd
 const edge=document.createElement('div');edge.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)';document.body.append(edge);
@@ -180,7 +189,7 @@ function fullTip(){if(!/iPhone/.test(navigator.userAgent)||navigator.standalone|
 const b=document.createElement('button');b.textContent='For full screen: tap Share, then Add to Home Screen';
 b.style.cssText='position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:90vw;padding:12px 18px;border:2px solid #f0b13c;border-radius:6px;background:#0b1519;color:#efe6d2;font:600 16px/1.2 NS2,sans-serif;z-index:9';
 b.onclick=()=>b.remove();document.body.append(b);setTimeout(()=>b.remove(),10000)}
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9532852,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9723332,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 (function(){
 const lost=e=>fail(e.reason);
