@@ -12,6 +12,7 @@
 - `bake/test_menus.gd` walks through every menu and presses the buttons, run it like `test_save.gd`.
 - `bake/test_gear.gd` checks every collar, the harpoon, the turret, Riftwalker and what drops, run it like `test_save.gd`.
 - `bake/pack_gear.py` makes the icons of the harpoon and the Riftwalker, Handler and Trapper sets; the page it writes is rendered with `concept/shoot.mjs`.
+- `python3 concept/art/items5.py`, then `python3 bake/pack_sets.py` make the icons of the Scavenger, Siege Gunner, Field Medic and Cinder Guard sets (`art/pack_sets.*`), rendered with `concept/shoot.mjs` like the others; `SHEET=1` writes a page that shows them beside old ones.
 - `WITH=harpoon,turret,twin ./bake/missions.sh` lets the bots play with chosen gear; test links take it too: `#mission-3-4-harpoon-turret`.
 - `bake/test_stall.gd` checks the stall's prices and stock, the full backpack and experience in the endless mode, run it like `test_save.gd`.
 - `bake/test_watch.gd` checks the endless mode: streets, rules, saved runs, Night Order and weekly rules, run it like `test_save.gd`.

@@ -126,7 +126,7 @@ func _ready() -> void:
 		if a.begins_with("--hero="): hero = a.substr(7)
 		Orders.arg(a); Team.arg(a)
 		if a.begins_with("--seed="): seed(int(a.substr(7)))
-	for q in ["pack_arsenal", "pack_elements", "pack_story", "pack_detail", "pack_gear", "pack_crew", "pack_rooms", "pack_street", "pack_guests", "pack_night"]: Art.load_pack(q)
+	for q in ["pack_arsenal", "pack_elements", "pack_story", "pack_detail", "pack_gear", "pack_crew", "pack_rooms", "pack_street", "pack_guests", "pack_night", "pack_sets"]: Art.load_pack(q)
 	ground = Sprite2D.new(); ground.centered = false; ground.scale = Vector2(0.5, 0.5); ground.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR; ground.region_enabled = true; ground.region_rect = Rect2(-500, -400, 4200, 2800); ground.position = Vector2(-250, -200); add_child(ground)
 	decal = Node2D.new(); add_child(decal); decal.draw.connect(draw_decals)
 	world = Node2D.new(); world.y_sort_enabled = true; add_child(world)

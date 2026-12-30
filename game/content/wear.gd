@@ -9,7 +9,7 @@ static var book := {}        # art/wear.json.gz
 static var made := {}        # name of a fight picture -> texture
 static var arms := {}        # the same for guns
 static var big := {}         # and for portraits
-const SLEEVES := ["storm", "plague", "rift", "trapper", "handler"]      # vests that are coats
+const SLEEVES := ["storm", "plague", "rift", "trapper", "handler", "scavenger", "medic", "ember"]      # vests that are coats
 ## as bake/detail.py does it with filters: a dark line around everything and a warm light from the upper right
 const FRAME := '<g transform="translate(%s %s) scale(%s) translate(%s %s)"><g fill="#0a1012" stroke="#0a1012" stroke-width="%s">%s</g><g transform="translate(%s %s)" fill="#84745f" stroke="#84745f">%s</g>%s</g>'
 static func read() -> Dictionary:

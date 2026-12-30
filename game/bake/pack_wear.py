@@ -11,10 +11,12 @@ H = os.path.dirname(os.path.abspath(__file__)); sys.dont_write_bytecode = True; 
 import chars as C
 from chars import T, b, p, s, e, be, limb, bolt, dark, lite, mix, K, GUNM, STEEL, MAT, OUT
 from contextlib import contextmanager
-SETS = ["runner", "bulwark", "storm", "plague", "night", "rift", "trapper", "handler"]
-MAIN = {"runner": "#c8583a", "bulwark": "#6f8a5c", "storm": "#4a9ab8", "plague": "#8a9a3c", "night": "#5a5a80", "rift": "#34444d", "trapper": "#8f7f45", "handler": "#7a4245"}
+SETS = ["runner", "bulwark", "storm", "plague", "night", "rift", "trapper", "handler", "scavenger", "siege", "medic", "ember"]
+MAIN = {"runner": "#c8583a", "bulwark": "#6f8a5c", "storm": "#4a9ab8", "plague": "#8a9a3c", "night": "#5a5a80", "rift": "#34444d", "trapper": "#8f7f45", "handler": "#7a4245", "scavenger": "#b08a3e", "siege": "#7c6a58", "medic": "#d9d4c4", "ember": "#d9622b"}
 CREAM, HIDE, RUB, COP, GOO, ARC, LILA, INK, RIFT, ORA, YEL, WIRE, AMB, BRASS = "#dccfae", "#7f5032", "#2b3539", "#c26a35", "#c4f04e", "#7fe3ff", "#b79bff", "#34344e", "#3fd0be", "#e07b2a", "#e8bd3c", "#e2505c", "#e3a531", "#d99a2c"
 CLO, ROSE = "#27474b", "#b8505a"
+COAL, GREEN, ROPE, GLOW, BANDY, GAUZE = "#4b322d", "#3f9a5a", "#c9a566", "#ff8a2a", "#e6d25a", "#efe8d4"
+CLOTH = {"rift": CLO, "ember": COAL}      # the cloth of a coat, where it is not the main colour
 CATS = ["rook", "boulder", "sonjimon", "ash", "sable", "flint", "vesper"]
 
 # ---------------------------------------------------------------- recording
@@ -105,6 +107,37 @@ def h_handler(c):
     b("M4 -28L29 -25L30 -13L5 -15Z", GUNM, 3, 2.6); be(20, -20, 7.5, 7, RUB, 2, lw=2.2); e(20, -20, 4.6, 4.2, "#ff4a4a"); e(21.5, -21.5, 1.3, f="#fff"); p("M7 -24H12V-20H7Z", "#ff4a4a")
     b("M-34 15Q-26 26 -12 23L-10 29Q-26 34 -36 23Z", STEEL, 3, 2.4, lt="#c5cfcd"); tag(-28, -21, -16, 1.1)
 
+def cap(x, y, c, k=1, r=0):      # a bottle cap with its teeth
+    with T(x, y, k, r): b("M" + "L".join(f"{math.cos(i*math.pi/8)*(5.6 if i % 2 else 4.4):.1f} {math.sin(i*math.pi/8)*(5.6 if i % 2 else 4.4):.1f}" for i in range(16)) + "Z", c, 0, 1.8); e(0, 0, 2.2, f=lite(c, .45))
+def rope(d, w=3): s(d, K, w + 3); s(d, ROPE, w)
+def crack(d, w=2): s(d, K, w + 2.2); s(d, GLOW, w); s(d, "#ffe08a", w * .4)
+def shell(x, y, r=0, k=1):
+    with T(x, y, k, r): b("M-2.800 -3Q-2.800 -9 0 -11Q2.800 -9 2.800 -3Z", COP, 0, 1.8); b("M-3.200 -3H3.200V6H-3.200Z", BRASS, 1.5, 1.8, lt="#ffd876")
+def cross(x, y, k=1, r=0):
+    with T(x, y, k, r): b("M-2.500 -7H2.500V-2.500H7V2.500H2.500V7H-2.500V2.500H-7V-2.500H-2.500Z", GREEN, 1.4, 1.9)
+def h_scavenger(c):
+    b("M-34 -12L-37 14Q-32 24 -22 21L-21 -8Z", dark(c, .2), 4, 2.6); rope("M-29 14Q-22 30 -8 27", 2.6)
+    b("M-25 -14L-21 -34Q-17 -41.500 -5 -38.500L2 -36L9 -39.500Q19 -41.500 20 -32L23 -17Z", c, 6); s("M1 -36Q-1 -31 1 -27", dark(c), 2); b("M-17 -37L-8 -37.500L-7 -29L-17 -28Z", "#6f7d58", 0, 1.6)
+    b("M-52 -3Q-48 -13 -27 -18Q0 -27 24 -21Q43 -18 48 -9Q43 -5 32 -9Q0 -20 -32 -5Q-46 2 -52 -3Z", c, 3.5); s("M-44 -5Q-4 -23 41 -11", "#f0dba8", 1.2)
+    b("M-26 -18Q0 -28 24 -22L23 -31Q0 -37 -25 -27Z", HIDE, 1.5, 2.2)
+    for x, y, q in ((-17, -25.500, "#c8432a"), (-3, -29, "#4aa0a8"), (11, -28.500, CREAM)): cap(x, y, q, 1.1)
+def h_siege(c):
+    b("M-32 -6L-22 -12L-22 8L-13 22L-20 31L-41 21Z", c, 4); bolt((-30, 10), (-28, 21), c="#dfe6e4")
+    b("M-35 -7Q-37 -36 -3 -37Q31 -38 33 -11Q2 -21 -35 -7Z", c, 6); b("M-10 -38.500L6 -39.500L9 -20L-6 -18.500Z", lite(c, .2), 2.5, 2.4); bolt((-1.5, -34), (.5, -26), c="#dfe6e4")
+    b("M-38 -3Q0 -20 38 -8L37 -16Q0 -28 -38 -11Z", GUNM, 2.5, 2.6); bolt((-14, -12.500), (15, -15.500), (30, -13), c="#dfe6e4")
+    shell(-31, -22.500, -10, 1.6); b("M-39 -15H-21V9Q-30 14 -39 9Z", GUNM, 3, 2.6); s("M-34 -9V5M-29 -9V6", "#71828a", 1.8)
+def h_medic(c):
+    b("M-34 -10L-37 12Q-34 25 -20 29L-11 24Q-21 12 -21 -9Z", c, 4); s("M-34 11Q-28 15 -20 13", GREEN, 2.4)
+    b("M-33 -18L-34 -42L-15 -32Z", c, 3, 2.6); b("M11 -34L29 -42L28 -20Z", c, 3, 2.6); p("M-28 -26L-29 -35L-20 -30Z", GREEN); p("M18 -32L25 -36L24 -27Z", GREEN)
+    b("M-38 -13Q-41 -31 -24 -35Q0 -42 22 -36Q38 -31 34 -15Q0 -29 -38 -13Z", c, 5); b("M-37 -6Q0 -22 33 -10L33 -17Q0 -30 -38 -14Z", GREEN, 2, 2.4)
+    be(3, -29, 11.5, 11, "#fbf7e8", 2, lw=2.4, dk="#b9b29c"); cross(3, -29, 1.05); be(25, -16, 5.4, 5.4, GUNM, 1, lw=2.2); e(25, -16, 2.9, f="#ffe08a")
+def h_ember(c):
+    b("M-31 -8L-46 20L-33 31L-18 25L-22 4Z", COAL, 4); crack("M-32 2L-36 12L-30 22")
+    b("M-33 -9Q-35 -33 -3 -34Q29 -34 30 -13Q0 -22 -33 -9Z", c, 6); p("M-31 -12Q-32 -24 -24 -28L-20 -22L-25 -19L-18 -14Z", "#3a2622")
+    b("M-24 -24L-29 -35L-19 -34L-15 -41L-7 -37L0 -42L6 -37L16 -40L17 -26Q-2 -33 -24 -24Z", COAL, 3, 2.6); crack("M-17 -31L-18 -34M-5 -33L-5.500 -37M8 -32L8.500 -36", 1.6)
+    b("M-50 7Q-46 -8 -28 -13Q0 -25 28 -19Q42 -15 47 -6Q38 -5 29 -9Q0 -18 -30 -3Q-40 9 -50 7Z", COAL, 3); crack("M-41 0Q-6 -20 37 -11", 1.7)
+    b("M2 -35L19 -34L20 -22Q17 -13.500 10 -10.500Q3 -14.500 1 -22Z", BRASS, 2.5, 2.4, lt="#ffd876"); p("M10 -32.500Q12 -27 16 -24Q17 -16 10 -16Q4 -17 5 -23Q7 -24 7 -27Q10 -28 10 -32.500Z", "#e2461e"); p("M10 -25Q14 -20 10 -17.500Q6 -19 10 -25Z", "#fff0b0")
+
 # ---------------------------------------------------------------- vests and coats: Rook's body, 54..107 wide, 66..115 high, its front is at 88
 COAT = "M58 67Q80 61 102 67L107 88L104 104L112 125L97 127L91 114L82 129L62 130L46 126L56 104L53 88Z"
 def belt(c, k): b("M54 103L105 101L106 108L54 111Z", c, 0, 2.2); b("M83 100H93V111H83Z", k, 2, 2)
@@ -144,13 +177,36 @@ def v_trapper(c):
 def v_handler(c):
     coat(c, ROSE); lapel(ROSE); b("M62 63Q82 72 101 62L102 70Q82 80 61 71Z", STEEL, 2.5, 2.4, lt="#c5cfcd"); e(86, 71.5, 2.2, f="#ff4a4a")
     belt(HIDE, STEEL); s("M58 82Q80 101 105 82", K, 5); s("M58 82Q80 101 105 82", WIRE, 2.2); tag(70, 92, 8, 1.05); tag(84, 95, 0, 1.05); tag(98, 90, -10, 1.05)
-SLEEVE = {"storm": COP, "plague": RUB, "trapper": ORA, "handler": ROSE, "rift": MAIN["rift"]}      # coats have sleeves: the colour of the cuff
+def pocket(x, y, w, h, c=HIDE): b(f"M{x} {y}H{x+w}V{y+h}H{x}Z", c, 2.5, 2.2); b(f"M{x-1} {y-1}H{x+w+1}V{y+h*.45:.1f}H{x-1}Z", lite(c, .16), 1, 1.9); e(x + w / 2, y + h * .4, 1.5, f=BRASS)
+def v_scavenger(c):
+    coat(c, None, "M58 67Q80 61 102 67L107 88L104 104L113 121L104 119L99 129L91 114L83 130L73 124L64 132L56 124L45 127L56 104L53 88Z"); b("M95 72L104 71L105 82L96 83Z", "#6f7d58", 0, 1.7)
+    b("M60 63Q82 73 102 62L104 73Q82 85 58 74Z", "#a4553a", 2.5, 2.4); s("M100 78L62 101", K, 8); s("M100 78L62 101", HIDE, 4.6)
+    for x, y, q in ((92, 83, "#c8432a"), (81, 89.500, "#4aa0a8"), (70, 96, CREAM)): cap(x, y, q, 1.05)
+    rope("M54 103Q80 109 106 101", 3.4); rope("M84 106Q81 114 84 121M85 106Q91 112 89 118", 2.2); pocket(56, 105, 17, 17); pocket(92, 101, 15, 16)
+def v_siege(c):
+    b("M56 68Q80 60 104 68L109 88L105 118H56L52 92Z", RUB, 4); b("M57 70L74 68L84 74L98 68L105 71L109 86L104 103H60L55 88Z", c, 6)
+    for d, P in (("M62 70L103 101", [(66 + i * 7.6, 74 + i * 5.8, 52) for i in range(5)]), ("M104 70L61 101", [(100 - i * 7.6, 73.5 + i * 5.6, -52) for i in range(5)])):
+        s(d, K, 11.5); s(d, HIDE, 7.6)
+        for x, y, r in P: shell(x, y, r, .8)
+    belt(HIDE, STEEL); b("M57 110H75L73 126H55Z", c, 3, 2.4); b("M89 110H106L109 125H91Z", c, 3, 2.4); bolt((65, 118), (99, 118), c="#dfe6e4")
+def v_medic(c):
+    coat(c, GREEN); lapel(GREEN); s("M101 72L62 100", K, 7); s("M101 72L62 100", HIDE, 3.8); belt("#a28c66", STEEL); cross(97, 90, .98)
+    b("M52 97H77V119H52Z", "#b9b29c", 3.5, 2.4); b("M51 96H78V105H51Z", "#cbc5b2", 1.5, 2.1); cross(64.5, 110, .85); be(101, 108, 6, 6, GAUZE, 2, lw=2.2); s("M101 105Q104.500 108 101 110.500", "#a89f88", 1.3)
+def v_ember(c):
+    coat(COAL, None, "M58 67Q80 61 102 67L107 88L104 104L114 122L106 121L103 129L97 123L91 114L85 130L78 123L71 132L64 123L56 131L53 122L44 126L56 104L53 88Z")
+    b("M54 104L105 102L108 110L51 112Z", BANDY, 0, 2); s("M54 108L105 106", "#fff8c0", 1.6); crack("M66 114L62 122M98 113L102 119M76 113L77 120M62 86L68 92L63 99M101 84L97 91L101 98")
+    b("M57 68L74 64L87 76L98 64L104 68L108 82L97 85L88 80L70 88L54 84Z", c, 4, 2.6); p("M56 82L62 76L68 80L72 86L69 87L55 83ZM106 80L101 75L97 83Z", "#3a2622")
+    b("M61 61Q82 71 102 60L103 69Q82 80 60 71Z", COAL, 2.5, 2.4); crack("M66 68Q82 74 98 67", 1.4); b("M82 88H96V94H82Z", STEEL, 1.5, 2)
+SLEEVE = {"storm": COP, "plague": RUB, "trapper": ORA, "handler": ROSE, "rift": MAIN["rift"], "scavenger": HIDE, "medic": GREEN, "ember": MAIN["ember"]}      # coats have sleeves: the colour of the cuff
 def pad_bulwark(c): b("M-14 0Q-10 -17 9 -14L15 4L4 14L-15 12Z", c, 5); p("M-10 -1L9 -8L11 -3L-11 5Z", AMB); bolt((-9, 8), (8, 4), c="#dfe6e4")
 def pad_night(c): b("M-14 22Q-16 -10 6 -14L13 2L10 14L2 10L-2 26L-8 19Z", c, 5)
 def pad_rift(c): shard(-10, -4, -38, 19, 5); shard(-3, -8, -18, 21, 5.5); b("M-14 1L-6 -13L9 -13L14 3L2 14L-13 11Z", c, 4, 2.6, lt="#8ba3ac"); s("M-8 3L6 -4", K, 3.2); s("M-8 3L6 -4", RIFT, 1.6)
-PAD = {"bulwark": pad_bulwark, "night": pad_night, "rift": pad_rift}
+def pad_siege(c): b("M-19 5Q-20 -17 6 -17Q17 -15 18 1L11 15L-14 17Z", c, 6); b("M-19 4L18 0L17 7L-18 11Z", GUNM, 1.5, 2); bolt((-9, -7), (8, -8), c="#dfe6e4")
+PAD = {"bulwark": pad_bulwark, "night": pad_night, "rift": pad_rift, "siege": pad_siege}
 def cape(k):
     if k == "night": b("M72 66L50 72L34 98L16 130L29 126L34 138L46 128L56 141L66 128L80 134L88 100Z", dark(MAIN[k], .3), 5)
+    elif k == "scavenger": b("M60 64L38 66Q32 68 32 76L34 104Q36 110 44 109L62 106Z", HIDE, 5); b("M33 82L54 80V97L34 99Z", lite(HIDE, .16), 2.5, 2.2); e(44, 91, 1.8, f=BRASS); b("M60 53H36Q27 53 27 60.500Q27 68 36 68H60Z", "#6f7d58", 4, 2.6); be(35, 60.500, 7.500, 7.500, "#8f9c74", 2, lw=2.2); s("M35 57Q39 60.500 35 63Q32 62 33.500 60", K, 1.3); rope("M48 53V68", 2.4)
+    elif k == "siege": s("M50 60L28 112", K, 10); s("M50 60L28 112", "#c3cdcb", 5); s("M47 62L36 88", K, 14); s("M47 62L36 88", GUNM, 9.4); s("M42 64L33 86", "#71828a", 2); b("M14 110L36 114L34 125L12 121Z", STEEL, 3, 2.6); b("M38 52H62V64H38Z", STEEL, 3, 2.6); s("M56 98L36 94", K, 8); s("M56 98L36 94", STEEL, 3.6)
 
 # ---------------------------------------------------------------- boots, 0,0 on the ground, toes right
 SHAFT = "M-8 -17L7 -18L8 -10Q18 -9 18 -1.500H-9Z"
@@ -164,9 +220,15 @@ def b_rift(c): shard(-7, -11, -52, 13, 3.6); b(SHAFT, CLO, 3.5, lt="#4a8580"); b
 def b_trapper(c): b(SHAFT, c, 3.5); b("M-10 -21L9 -22V-15L-10 -14Z", HIDE, 2, 2); s("M-7 -11L8 -8.500M-8 -6L8 -11.500", ORA, 1.9); sole("#cfc8ae", "M-10 -4H19V0H-10Z")
 def b_handler(c): b("M-8 -13L6 -16L8 -10Q18 -9 18 -1.500H-9Z", c, 3.5); b("M0 -20L7 -20L9 -9H3Z", ROSE, 1.5, 1.8); s("M-8 -9Q-16 -14 -17 -8", K, 3.6); s("M-8 -9Q-16 -14 -17 -8", WIRE, 1.7); b("M-20 -8H-14V-1H-20Z", YEL, 1, 1.6); sole("#925a34", "M-10 -4H19V0H-10Z")
 
+def b_scavenger(c): b(SHAFT, c, 3.5); b("M-11 -23L-6 -20L-1 -23L4 -20L9 -23V-15H-10Z", "#a4553a", 1.5, 2); rope("M-8 -11L8 -12.500", 2.2); b("M8 -9L15 -7.500L16 -3H9Z", "#6f7d58", 0, 1.5); sole(RUB, "M-10 -3.500H19V0H-10Z")
+def b_siege(c): s("M-8 -20L-14 -3", K, 5.4); s("M-8 -20L-14 -3", "#c3cdcb", 2.4); b("M-9 -20L8 -21L9 -12Q21 -11 21 -1H-10Z", c, 3.5); b("M-11 -24H10V-18H-11Z", GUNM, 1.5, 2); b("M-6 -16H6V-7L0 -4L-6 -7Z", STEEL, 2, 1.9); bolt((14, -6), c="#dfe6e4"); sole(GUNM, "M-19 -4H22V.5H-19Z")
+def b_medic(c):
+    b("M-8 -17L-18 -22L-16 -15L-21 -11L-8 -11Z", GAUZE, 1.5, 1.8); b(SHAFT, GAUZE, 3); s("M-7 -13L7 -15M-8 -8.500L9 -11M-8 -4.500L14 -8.500", "#978e76", 1.5); cross(0, -12, .62); sole(GREEN, "M-10 -3.500H19V0H-10Z")
+def b_ember(c): b(SHAFT, COAL, 3.5); b("M-11 -22L-5 -20L0 -22L5 -20L9 -22V-15H-10Z", c, 1.5, 2); p("M-7 -13H6.500V-10.500H-7Z", BANDY); crack("M2 -8L6 -5L12 -6", 1.4); sole(GLOW, "M-11 -4H20V0H-11Z", lt="#ffe08a")
+
 # ---------------------------------------------------------------- gloves in the portrait: over the paw at 0,0
 def glove(k, arm=True):
-    c = {"runner": HIDE, "bulwark": GUNM, "rift": CLO}.get(k, MAIN[k]); cuff = {"runner": CREAM, "bulwark": MAIN[k], "storm": COP, "plague": RUB, "night": INK, "rift": MAIN["rift"], "trapper": ORA, "handler": ROSE}[k]
+    c = {"runner": HIDE, "bulwark": GUNM, "rift": CLO, "scavenger": HIDE, "medic": GAUZE, "ember": COAL}.get(k, MAIN[k]); cuff = {"runner": CREAM, "bulwark": MAIN[k], "storm": COP, "plague": RUB, "night": INK, "rift": MAIN["rift"], "trapper": ORA, "handler": ROSE, "scavenger": MAIN["scavenger"], "siege": GUNM, "medic": GREEN, "ember": MAIN["ember"]}[k]
     if arm: b("M-13 -7L-5 -7.500V7.500L-13 7Z", cuff, 2, 2.2)
     b("M-6.500 -5Q-5 -8 1 -8Q8 -7.500 8.500 0Q8 7 1 7.500Q-6.500 8 -7 1Z", c, 3, 2.5); s("M3.500 -3L8 -3M3.500 1.200L8 1.500", dark(c, .6), 1.3)
     if k == "runner": s("M-2 -7L-3 7M1.500 -7.500L.5 7", CREAM, 1.9)
@@ -177,6 +239,10 @@ def glove(k, arm=True):
     elif k == "night": p("M-1.500 -3L1.500 0L-1.500 3L-4.500 0Z", LILA)
     elif k == "rift": b("M-1 -5L4 0L-1 5L-5 0Z", RIFT, 1, 1.5, lt="#d6fff6")
     elif k == "trapper": arm and s("M-11.500 -3L-7 -1M-11.500 1L-7 3", "#dfe6e4", 1.5)
+    elif k == "scavenger": arm and s("M-9 -7V7", ROPE, 2.2); b("M-4 -4.500L2 -5L2.500 1L-3.500 1.500Z", "#6f7d58", 0, 1.3)
+    elif k == "siege": b("M-5 -7L5 -7.500V-1L-5 0Z", STEEL, 1.2, 1.6); bolt((-1, 4), c="#dfe6e4")
+    elif k == "medic": s("M-4 -7L-1 7M0 -7.500L3 7", "#978e76", 1.4); arm and p("M-10 -3H-8V-1H-6V1H-8V3H-10V1H-12V-1H-10Z", "#fff")
+    elif k == "ember": arm and s("M-9 -7V7", BANDY, 2.2); s("M-4 -3L0 0L-2 4M0 0L4 -4", GLOW, 1.7); s("M6 -5Q8 -3 8 0", GLOW, 2)
     else: arm and s("M-9 -7V7", WIRE, 1.8); e(-1, 0, 1.7, f="#ff4a4a")
 
 # ---------------------------------------------------------------- collars: a band low on the scarf, its tag hangs at the front
@@ -251,7 +317,7 @@ def hooks():
     boot, arm, paw = C.boot, C.arm, C.paw
     def boot2(x, c="#3a3532", y=146, sc_=1, sole="#1b2326"): piece("feet", lambda: flat_piece(boot, 0, c, 0, 1, sole), lambda k: flat_piece(globals()["b_" + k], MAIN[k]), round(x, 1), round(y, 1), sc_)
     def arm2(P, c, F, cuff=None, r=1, rot=0, glove=None, hand=True):
-        piece("body", lambda: arm(P, c, F, cuff, r, rot, glove, False), lambda k: arm(P, CLO if k == "rift" else MAIN[k], F, SLEEVE[k], r, rot, glove, False) if k in SLEEVE else arm(P, c, F, cuff, r, rot, glove, False))
+        piece("body", lambda: arm(P, c, F, cuff, r, rot, glove, False), lambda k: arm(P, CLOTH.get(k, MAIN[k]), F, SLEEVE[k], r, rot, glove, False) if k in SLEEVE else arm(P, c, F, cuff, r, rot, glove, False))
         if hand: (ax, ay, _), (x, y, w) = P[-2], P[-1]; L = math.dist((ax, ay), (x, y)); C.paw(x + (x-ax)/L*5, y + (y-ay)/L*5, F, r, rot, glove)
     def paw2(x, y, F, r=1, rot=0, c=None):
         def worn(k):
@@ -285,7 +351,7 @@ def hold(x, y, r=1.0, rot=0):
     piece("paws", lambda: hold0(x, y, r, rot), worn)
 def sleeve(x, y):
     near[0] = True
-    piece("body", lambda: sleeve0(x, y), lambda k: (limb0([(x - 17, y - 2, 13), (x - 4, y, 12)], CLO if k == "rift" else MAIN[k], 3.5, cap=True), limb0([(x - 8, y - .6, 14), (x - 4, y, 13.5)], SLEEVE[k], 2, lw=2.4)) if k in SLEEVE else sleeve0(x, y))
+    piece("body", lambda: sleeve0(x, y), lambda k: (limb0([(x - 17, y - 2, 13), (x - 4, y, 12)], CLOTH.get(k, MAIN[k]), 3.5, cap=True), limb0([(x - 8, y - .6, 14), (x - 4, y, 13.5)], SLEEVE[k], 2, lw=2.4)) if k in SLEEVE else sleeve0(x, y))
 for q in (G, J): q["hold"], q["sleeve"] = hold, sleeve
 GUNS = {}
 for n, w, h, ax, ay, svg in list(G["S"]):
