@@ -310,6 +310,7 @@ static func say(s: String, bad := false) -> void: note = s; warn = bad
 static func copy() -> void:      # on the web only if the tap missed the clear button above it
 	if web(): js("nsBack.show()"); return
 	DisplayServer.clipboard_set(text); say("Copied. Paste it into a note or a message to yourself.")
+static func file(k: String) -> void: js("nsBack.%s()" % k)      # only if the tap missed the clear button above it
 static func ask(g) -> void:
 	if web(): js("nsBack.ask()")
 	else: got(g, DisplayServer.clipboard_get())
@@ -326,6 +327,7 @@ static func hear(g) -> void:      # what happened in the HTML parts
 		var q = JSON.parse_string(s); if not q is Array or q.size() < 2: return
 		match q[0]:
 			"copied": say("Copied. Paste it into a note or a message to yourself.")
+			"filed": say("Saved as %s. Open it here to get your progress back." % str(q[1]).left(60))
 			"shared": say("Sent. Keep that message.")
 			"text": got(g, str(q[1]))
 static func lids(h, list: Array) -> void:
@@ -354,13 +356,18 @@ static func draw(h) -> void:
 	else:
 		h.label(h, o + Vector2(828, 30), "Without a copy, your progress is only in this browser." if web() else "Without a copy, your progress is only on this device.", 14, Kit.SOFT, 2, false, h.semi)
 		var tall := 292 + more; Kit.plate(h, Rect2(l, Vector2(404, tall))); Kit.head(h, l + Vector2(18, 30), "Your progress", "saved " + date(when) if when else ""); table(h, l + Vector2(20, 58), 364, rows(Save.d, g.best))
-		h.para(l + Vector2(20, 190 + more * 0.5), "Copies it as a text code. Keep the code in a note or send it to yourself.", 14, 364, Kit.SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2)
-		var w := 236.0 if share else 364.0; var y := tall - 70; Kit.big(h, l + Vector2(20, y), w, "copy", "Copy my progress", copy); var list := [["copy", Rect2(l + Vector2(20, y), Vector2(w, 48))]]
-		if share: Kit.act(h, Rect2(l + Vector2(264, y + 1), Vector2(120, 44)), "share", "Share", copy, "steel", 17); list.append(["share", Rect2(l + Vector2(264, y + 1), Vector2(120, 44))])
+		h.para(l + Vector2(20, 190 + more * 0.5), "Save it as a file on this device, or copy it as text and send it to yourself." if web() else "Copies it as a text code. Keep the code in a note or send it to yourself.", 14, 364, Kit.SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2)
+		var y := tall - 70; var list := []; var at := {}
+		if web():
+			Kit.big(h, l + Vector2(20, y), 172 if share else 230, "file", "Save as file", file.bind("file")); list.append(["file", Rect2(l + Vector2(20, y), Vector2(172 if share else 230, 48))])
+			at = {"copy": Rect2(l + Vector2(200, y + 1), Vector2(88, 44)), "share": Rect2(l + Vector2(296, y + 1), Vector2(88, 44))} if share else {"copy": Rect2(l + Vector2(258, y + 1), Vector2(126, 44))}
+			for k in at: Kit.act(h, at[k], k, "Copy text" if k == "copy" else "Share", copy, "steel", 16); list.append([k, at[k]])
+		else: Kit.big(h, l + Vector2(20, y), 364, "copy", "Copy my progress", copy)
+		var up := 128.0 if back else tall; Kit.plate(h, Rect2(r, Vector2(408, up))); Kit.head(h, r + Vector2(18, 30), "From another phone or browser"); h.para(r + Vector2(20, 52), "Open a saved file or paste a code. You see what is in it before anything changes." if web() else "Paste a code. You see what is in it before anything changes.", 14, 368, Kit.SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2)
+		if web(): var f := Rect2(r + Vector2(20, 72), Vector2(180, 44)); Kit.act(h, f, "load", "Open a file", file.bind("load"), "green", 17); list.append(["load", f]); Kit.act(h, Rect2(r + Vector2(208, 72), Vector2(180, 44)), "restore", "Paste a code", ask.bind(g), "steel", 17)
+		else: Kit.act(h, Rect2(r + Vector2(20, 68), Vector2(368, 44)), "restore", "Put progress back", ask.bind(g), "green", 17)
 		lids(h, list)
-		var up := 128.0 if back else tall; Kit.plate(h, Rect2(r, Vector2(408, up))); Kit.head(h, r + Vector2(18, 30), "From another phone or browser"); h.para(r + Vector2(20, 52), "Paste a code. You see what is in it before anything changes.", 14, 368, Kit.SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2)
-		Kit.act(h, Rect2(r + Vector2(20, 68), Vector2(368, 44)), "restore", "Put progress back", ask.bind(g), "green", 17)
-		if not back: h.para(r + Vector2(20, 146), "Sound, music and shake are not part of a code. What a code replaces is kept, so you can bring it back.", 14, 368, Kit.SOFT, HORIZONTAL_ALIGNMENT_LEFT, 4)
+		if not back: h.para(r + Vector2(20, 146), "Sound, music and shake are not part of a copy. What a copy replaces is kept, so you can bring it back.", 14, 368, Kit.SOFT, HORIZONTAL_ALIGNMENT_LEFT, 4)
 		else:
 			var q := r + Vector2(0, 136); var d: Dictionary = back.get_value("story", "data", {}); Kit.plate(h, Rect2(q, Vector2(408, tall - 136))); Kit.head(h, q + Vector2(18, 30), "Replaced progress", "saved " + date(back.get_value("run", "when", 0)) if back.get_value("run", "when", 0) else "")
 			h.para(q + Vector2(20, 54), "%d missions, %d of %d cats, best watch: %s. Bringing it back swaps it with what you have now." % [among(d, missions()) if d.get("done") is Dictionary else 0, d.get("heroes", ["rook"]).size(), Save.HEROES.size(), wave_of(back.get_value("run", "best", 0))], 14, 368, Kit.SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2); Kit.act(h, Rect2(q + Vector2(20, tall - 136 - 62), Vector2(368, 44)), "undo", "Bring it back", revert.bind(g), "steel", 17)
@@ -369,11 +376,11 @@ static func draw(h) -> void:
 static func compare(h, l: Vector2, r: Vector2, more: float) -> void:
 	var g = h.g; var a := rows(Save.d, g.best); var b := rows(found.d, found.best); var tall := 194 + more
 	Kit.plate(h, Rect2(l, Vector2(404, tall))); Kit.head(h, l + Vector2(18, 30), "Here now", "saved " + date(when) if when else ""); table(h, l + Vector2(20, 62), 364, a)
-	Kit.plate(h, Rect2(r, Vector2(408, tall))); Kit.head(h, r + Vector2(18, 30), "In the code", "copied " + date(found.at) if found.at else ""); table(h, r + Vector2(20, 62), 368, b, a)
-	var y := l.y + tall + 24; var few: bool = found.d.done.size() < Save.d.done.size(); var s := "The code has fewer missions than you have here." if few else "The code takes the place of what is here. You can undo it."
+	Kit.plate(h, Rect2(r, Vector2(408, tall))); Kit.head(h, r + Vector2(18, 30), "In the copy", "made " + date(found.at) if found.at else ""); table(h, r + Vector2(20, 62), 368, b, a)
+	var y := l.y + tall + 24; var few: bool = found.d.done.size() < Save.d.done.size(); var s := "The copy has fewer missions than you have here." if few else "The copy takes the place of what is here. You can undo it."
 	if found.lost: s += " Some things in it are unknown and stay out."
 	h.label(h, Vector2(l.x + 410, y), s, 15, Kit.AMB if few or found.lost else Kit.SOFT, 1, true)
-	Kit.act(h, Rect2(Vector2(l.x, y + 16), Vector2(404, 46)), "keep", "Keep what is here", leave, "steel", 17); Kit.big(h, Vector2(r.x, y + 14), 408, "use", "Use the code", use.bind(g))
+	Kit.act(h, Rect2(Vector2(l.x, y + 16), Vector2(404, 46)), "keep", "Keep what is here", leave, "steel", 17); Kit.big(h, Vector2(r.x, y + 14), 408, "use", "Use this copy", use.bind(g))
 ## the button on the title screen, and one quiet line beside it
 static func button(h) -> void:
 	Kit.act(h, Rect2(h.size.x - 98, 52, 86, 34), "backup", "Backup", enter.bind(h.g), "steel", 14, true, 6); var now := Time.get_ticks_msec()

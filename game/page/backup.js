@@ -12,6 +12,15 @@ function old(t){ // the way of older browsers and of pages without https
 function copy(){const done=()=>{if(box)note('Copied. Paste it into a note or a message to yourself.');say('copied')},no=()=>{if(old(code))done();else if(box){field.focus();field.select();note('Hold the text and choose Copy.')}else show()};
  if(!code)return;if(navigator.clipboard&&navigator.clipboard.writeText)try{navigator.clipboard.writeText(code).then(done,no)}catch(e){no()}else no()}
 function share(){if(!code||!navigator.share)return;navigator.share({title:'Ninth Squad progress',text:code}).then(()=>say('shared'),e=>{if(!e||e.name!=='AbortError')show()})}
+// the same code as a real file. A phone offers its share sheet, there it is 'Save to Files'; a computer simply downloads it
+const touch=()=>matchMedia('(pointer:coarse)').matches;
+function file(){if(!code)return;const n='ninth-squad-'+new Date().toLocaleDateString('sv')+'.txt';
+ const down=()=>{const u=URL.createObjectURL(new Blob([code],{type:'text/plain'})),a=tag('a','display:none','',document.body);a.href=u;a.download=n;a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);say('filed',n)};
+ try{const f=new File([code],n,{type:'text/plain'});if(touch()&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).then(()=>say('filed',n),e=>{if(!e||e.name!=='AbortError')down()});return}}catch(e){}down()}
+// picks a file and hands its text to the game, which checks it like a pasted code
+let chooser=null;
+function load(){if(chooser)chooser.remove();const i=chooser=tag('input','position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0','',document.body);i.type='file';i.accept='.txt,text/plain';
+ i.onchange=()=>{const f=i.files&&i.files[0];i.remove();if(!f)return;if(f.size>2e6){say('text','too big');return}f.text().then(t=>say('text',t||' '),()=>say('text','unreadable'))};i.click()}
 function note(t,warn){if(line){line.textContent=t;line.style.color=warn?'#ff9c86':'#7ff5e6'}}
 function button(t,f,red){const b=tag('button','flex:1 1 auto;min-width:92px;min-height:46px;padding:0 16px;border:1.5px solid '+(red?'#f08a68':'#7d8d91')+';border-radius:5px;background:'+(red?'#a83c26':'#35464b')+';color:#efe6d2;font:'+font+';touch-action:manipulation',t);b.type='button';b.onclick=f;return b}
 function panel(head,buttons,ro){
@@ -35,8 +44,8 @@ function ask(){const b=[];if(navigator.clipboard&&navigator.clipboard.readText)b
  panel('Put progress back',b);field.placeholder='The code goes here. It starts with NS1.';field.addEventListener('paste',()=>setTimeout(check,50));if(!matchMedia('(pointer:coarse)').matches)field.focus()}
 // lids: [[name, x, y, w, h], ...] as shares of the page; what is not in the list goes
 function lay(list,text){code=text;const keep={};for(const [n,x,y,w,h] of list){keep[n]=1;let b=lids[n];
-  if(!b){b=lids[n]=tag('button','position:fixed;z-index:5;margin:0;padding:0;border:0;border-radius:5px;background:transparent;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:#ffffff30','',document.body);b.type='button';b.setAttribute('aria-label',n==='share'?'Share my progress':'Copy my progress');b.onclick=()=>{if(innerWidth>innerHeight)n==='share'?share():copy()}}
+  if(!b){b=lids[n]=tag('button','position:fixed;z-index:5;margin:0;padding:0;border:0;border-radius:5px;background:transparent;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:#ffffff30','',document.body);b.type='button';b.setAttribute('aria-label',{share:'Share my progress',copy:'Copy my progress',file:'Save my progress as a file',load:'Open a saved file'}[n]);b.onclick=()=>{if(innerWidth>innerHeight)({share,copy,file,load})[n]()}}
   Object.assign(b.style,{left:x*100+'%',top:y*100+'%',width:w*100+'%',height:h*100+'%'})}
  for(const n in lids)if(!keep[n]){lids[n].remove();delete lids[n]}}
-return{parts:{tag,button,panel,close,note,old,field:()=>field},lay,show,ask,close,say:note,canShare:()=>!!navigator.share,next:()=>news.length?JSON.stringify(news.shift()):''}
+return{file,load,parts:{tag,button,panel,close,note,old,field:()=>field},lay,show,ask,close,say:note,canShare:()=>!!navigator.share,next:()=>news.length?JSON.stringify(news.shift()):''}
 })();
