@@ -293,6 +293,8 @@ for n, w, h, ax, ay, svg in list(G["S"]):
     k = float(re.search(r"scale\(([\d.]+)\)", svg)[1])
     for m in [n] + ["hand_" + a for a, o in BASE.items() if o == n]:
         near[0] = False; fn = J["h_" + m[5:]] if m[5:] in BASE else G["g_" + {"rook_gun": "shotgun", "boulder_gun": "launcher"}.get(m, m[5:])]; GUNS[m] = [w, ax, k, take(fn)]
+N = {"__file__": H + "/pack_arms.py", "__name__": "arms"}; exec(open(H + "/pack_arms.py").read(), N); N["hold"], N["sleeve"] = hold, sleeve      # flare gun, saw thrower
+for m, fn, k, w, ax in N["HAND"]: near[0] = False; GUNS[m] = [w, ax, k, take(fn)]
 if __name__ == "__main__":
     small = {int(i) for v in [*(p_ for c in RES.values() for p_ in c["fight"]), *(g[3] for g in GUNS.values())] for q in v for i in (q[1].values() if isinstance(q, list) else [q])}
     f = H + "/../art/wear.json.gz"; d = json.dumps({"t": TXT, "o": [o if i in small else "" for i, o in enumerate(SIL)], "cats": RES, "guns": GUNS}, separators=(",", ":")).encode()

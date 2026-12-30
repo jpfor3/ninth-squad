@@ -8,6 +8,8 @@ const GUNS := {"shotgun": {"name": "Shotgun", "dps": 144.0, "mag": 8, "reload": 
 	"railgun": {"name": "Railgun", "dps": 60.0, "mag": 5, "reload": 1.5, "reach": 380.0, "keep": 135.0, "icon": "gun_railgun", "text": "One beam through everything in its line.", "art": "hand_railgun"},
 	"harpoon": {"name": "Harpoon", "dps": 108.0, "mag": 3, "reload": 1.4, "reach": 250.0, "keep": 100.0, "icon": "gun_harpoon", "text": "Pulls small rats to you, big ones pull you.", "art": "hand_harpoon"},
 	"siren": {"name": "Siren", "dps": 63.0, "mag": 9, "reload": 1.3, "reach": 150.0, "keep": 80.0, "icon": "gun_siren", "text": "Hits all in front, stops bullets and shields.", "art": "hand_siren"},
+	"flare": {"name": "Flare gun", "dps": 88.0, "mag": 5, "reload": 1.3, "reach": 270.0, "keep": 110.0, "icon": "gun_flare", "text": "Lit rats take 30% more from everybody.", "art": "hand_flare"},
+	"saws": {"name": "Saw thrower", "dps": 97.0, "mag": 6, "reload": 1.4, "reach": 235.0, "keep": 98.0, "icon": "gun_saws", "text": "Blades jump from rat to rat.", "art": "hand_saws"},
 	"last_word": {"name": "Last Word", "dps": 162.0, "mag": 8, "reload": 1.25, "reach": 175.0, "keep": 78.0, "icon": "gun_last_word", "text": "The last shell hits twice as wide.", "art": "hand_last_word", "own": "rook", "base": "shotgun"},
 	"eleven_days": {"name": "Eleven Days", "dps": 78.0, "mag": 4, "reload": 1.7, "reach": 340.0, "keep": 125.0, "icon": "gun_eleven_days", "text": "Every third rocket splits into three.", "art": "hand_eleven_days", "own": "boulder", "base": "launcher"},
 	"slow_sunday": {"name": "Slow Sunday", "dps": 108.0, "mag": 3, "reload": 1.4, "reach": 250.0, "keep": 100.0, "icon": "gun_slow_sunday", "text": "Rats fall asleep and take more damage.", "art": "hand_slow_sunday", "own": "sonjimon", "base": "harpoon"},
@@ -38,7 +40,7 @@ const TRAPS := {"snap": {"name": "Mousetrap mine", "charges": 6, "icon": "trap_s
 const LIFE := {"glue": 12.0, "nails": 14.0, "cheese": 5.0, "shock": 16.0, "saw": 6.0, "cage": 40.0, "turret": 10.0}
 const TINT := {"fire": Color("ff9a3c"), "frost": Color("a8e8ff"), "storm": Color("ffe45a"), "venom": Color("8edc4a"), "gravity": Color("b48cff"), "light": Color("fff3c4")}
 const RIFT := Color("7ff5e6")
-const GUN_ORDER := ["pistols", "smg", "nailer", "sprayer", "railgun", "harpoon", "siren"]
+const GUN_ORDER := ["pistols", "smg", "nailer", "sprayer", "railgun", "harpoon", "siren", "saws", "flare"]
 const TRAP_ORDER := ["glue", "nails", "cheese", "saw", "shock", "cage", "turret"]
 const LINK := 135.0        # how far apart two shock posts still connect
 static var own: Array[Dictionary] = []     # traps on the ground
@@ -51,7 +53,7 @@ static var wave := 0
 static var pulse := 0.0
 static func reset(g) -> void:
 	for t in own.duplicate(): remove(g, t)
-	own.clear(); dots.clear(); beams.clear(); howls.clear(); spray.clear(); links.clear(); wave = g.wave; Gear.reset(); Signature.reset()
+	own.clear(); dots.clear(); beams.clear(); howls.clear(); spray.clear(); links.clear(); wave = g.wave; Gear.reset(); Signature.reset(); Arms.reset()
 static func remove(g, t: Dictionary) -> void:
 	own.erase(t)
 	if t.node != null and is_instance_valid(t.node):
@@ -78,6 +80,7 @@ static func fire(g, c: Actor, m: Vector2, k: float, haste: float) -> bool:
 		"sprayer": Signature.care(g, c, acid(g, c, m, k)); c.cool = 0.07 / haste; g.play("sprayer", -16, 0.13); c.kick = 1
 		"harpoon": Gear.shoot(g, c, m, k); c.cool = 0.9 / haste; g.play("harpoon", -7, 0.05); c.push -= c.aim * 20
 		"siren": howl(g, c, m, k); c.cool = 0.55 / haste; g.play("siren", -12, 0.2); c.push -= c.aim * 22
+		"flare", "saws": Arms.shoot(g, c, m, k, haste)
 		_: return false
 	return true
 ## 1, or the factor of a critical hit; guns without bullets roll it here
@@ -153,7 +156,7 @@ static func place(g, c: Actor, to: Vector2, thrown: bool) -> void:
 	own.append(t)
 static func step(g, dt: float) -> void:
 	if wave != g.wave: reset(g)
-	Signature.step(g, dt); if g.state != "play": return
+	Signature.step(g, dt); Arms.step(g, dt); if g.state != "play": return
 	for b in beams: b.t -= dt
 	for w in howls: w.t += dt
 	howls = howls.filter(func(w): return w.t < 0.4)
@@ -258,7 +261,7 @@ static func shock(g) -> void:
 			if g.state != "play": return
 # ---------------------------------------------------------------- drawing
 static func draw_ground(g, c: CanvasItem) -> void:
-	Signature.draw_ground(g, c)
+	Signature.draw_ground(g, c); Arms.draw_ground(g, c)
 	for t in own:
 		var col: Color = TINT.get(t.el, RIFT); var a := 0.95 if t.arm <= 0 else 0.35
 		if t.fly > 0: g.oval(c, t.p, 16, Color(RIFT, 0.5), 1.5); continue
@@ -274,7 +277,7 @@ static func draw_ground(g, c: CanvasItem) -> void:
 			"turret": g.oval(c, t.p, 19, Color(col, 0.18)); g.oval(c, t.p, 19, Color(col, 0.3), 2.0); g.oval(c, t.p, 19, Color(col, a), 2.4, -PI / 2, -PI / 2 + TAU * t.t / 10.0); g.oval(c, t.p, Gear.RANGE, Color(col, 0.16), 1.2)
 			"cage": g.oval(c, t.p, 23, Color(col, 0.18)); g.oval(c, t.p, 23, Color(col, a), 1.8)
 static func draw_top(g, c: CanvasItem) -> void:
-	Signature.draw_top(g, c)
+	Signature.draw_top(g, c); Arms.draw_top(g, c)
 	for l in links:
 		if l.a == l.b: g.oval(c, l.a, 34, Color(RIFT, 0.25 + 0.2 * randf()), 1.5); continue
 		var col: Color = TINT.get(l.t.el, RIFT); var up := Vector2(0, -34); var last: Vector2 = l.a + up; var n: Vector2 = (l.b - l.a).orthogonal().normalized()
