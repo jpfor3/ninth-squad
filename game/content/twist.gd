@@ -58,6 +58,7 @@ static func on_hurt(g, r: Actor, dmg: float, trap: bool) -> float:
 static func pace(r: Actor) -> float: return (1.3 if fast.has(r.get_instance_id()) else 1.0) * (1.5 if "rage" in r.traits and r.hp < r.max_hp * 0.5 else 1.0)
 static func on_kill(g, r: Actor, src) -> void:
 	if src != null and "split" in r.traits: for i in 3: births.append(r.position + Vector2.from_angle(TAU * i / 3.0) * 16)
+	if src != null and g.kills % 8 == 0 and Watch.on(g, "stubborn"): births.append(r.position); g.say(r.position + Vector2(0, -50), "Up again", TRAITS.rage[2], 14)
 	if ev == "wanted" and r.get_instance_id() == mark: bounty(g, r)
 	if not special(r): return
 	g.find(Save.loot(g.wave, 1), r.position); g.say(r.position + Vector2(0, -60), "Got him", Kit.RIFT, 18); g.play("win", -8)
@@ -128,7 +129,7 @@ static func tip(g, r: Actor, dt: float, d: float, dir: Vector2) -> Vector2:
 static func door(g, i: int) -> Vector2: return g.gates[i][0].clamp(Vector2(70, 70), g.MAP - Vector2(70, 70))
 static func step(g, dt: float) -> void:
 	for p in births: var r: Actor = g.spawn("runner", p); g.collide(r, false); g.total += 1
-	births.clear(); look -= dt
+	births.clear(); look -= dt; if Watch.on(g, "gulls"): gulls(g)
 	if look <= 0:
 		look = 0.25; fast.clear()
 		for c in g.rats: if "chief" in c.traits: for r in g.rats: if r != c and not r is Boss and g.dist(r.position, c.position) < AREA: fast[r.get_instance_id()] = 1
@@ -176,6 +177,11 @@ static func poster(g, dt: float) -> void:
 	if mark or mark_t > 0: return
 	var a: Array = g.rats.filter(func(r): return not r is Boss and not r.dead and not special(r) and r.position.clamp(Vector2(30, 30), g.MAP - Vector2(30, 30)) == r.position)
 	if a: mark = a.pick_random().get_instance_id(); mark_t = HUNT
+static func gulls(g) -> void:      # what lies around blinks, then it is gone
+	for d in g.drops.duplicate():
+		if d.k == "fire": continue
+		d.node.modulate.a = 0.35 if d.t > 5.5 and int(d.t * 6) % 2 else 1.0
+		if d.t > 8: g.drops.erase(d); d.node.queue_free()
 static func bounty(g, r: Actor) -> void:
 	mark = 0; mark_t = 1.0; paid += 1; g.drop("scrap", r.position, mini(2 * paid, 10)); g.say(r.position + Vector2(0, -60), "%d in a row" % paid if paid > 1 else "Got him", Story.GOAL, 17); g.play("win", -12)
 	if paid == 5: g.find(Save.loot(g.wave, 1), r.position)

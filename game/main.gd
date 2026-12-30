@@ -239,7 +239,7 @@ func start_run(h: String) -> void:
 	Bosses.asked(self)
 	if story: wave = Story.now.level - 1; Story.setup(self)
 	next_wave()
-func max_traps(c: Actor = null) -> int: return maxi(1, Arsenal.TRAPS[trap_kind].charges + (1 if up.get("trap", 0) >= 3 else 0) - (1 if Gear.has(c, "twin") else 0) + Skill.traps(c) + Rooms.traps())
+func max_traps(c: Actor = null) -> int: return maxi(1, Arsenal.TRAPS[trap_kind].charges + (1 if up.get("trap", 0) >= 3 else 0) - (1 if Gear.has(c, "twin") else 0) + Skill.traps(c) + Rooms.traps() + (2 if Watch.gift(self, "springs") else 0))
 func next_wave() -> void:
 	wave += 1
 	if Story.now: Story.part += 1
@@ -251,6 +251,7 @@ func next_wave() -> void:
 		decoys.clear()
 	Orders.wave(self); Twist.reset(); mist = 0; picked = ""; state = "play"; paused = false; clear_t = 0; intro_t = 2.6; spawn_t = 1.6; queue.clear()
 	for c in cats:
+		if Watch.gift(self, "early"): c.ult = minf(1.0, c.ult + 0.5)
 		Skill.wave(c); c.thick = "Thick Fur" in owned; c.tag = true; c.charged = false; c.traps = max_traps(c); c.ammo = c.mag; c.reload = 0; c.shield = 60.0 if "bulwark" in c.st.get("two", []) else 0.0
 	if Story.now:
 		Story.fill(self); queue.shuffle(); Gear.bell(self)
