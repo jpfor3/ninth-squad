@@ -6,6 +6,7 @@ static var folk: Array = []      # slot, key, hero, level, own. Only the host al
 static var keys := {}            # host: seat -> key, to know a phone that comes back
 static var names := {}           # slot -> what the player is called, if the page before this one asked
 static var bots := 0
+static var heat := 1             # guest: what the host has chosen
 static var me := ""              # the cat I would like
 static var said := ""
 static var busy := false         # the others are in a fight, wait here
@@ -64,7 +65,7 @@ static func left(s: int) -> void: folk = folk.filter(func(f): return f.slot != s
 static func tell() -> void:
 	if Link.role == "guest": return
 	folk.sort_custom(func(a, b): return a.slot < b.slot); bots = clampi(bots, 0, maxi(0, Team.MOST - folk.size()))
-	var v := {"folk": folk.map(func(f): return {"slot": f.slot, "hero": f.hero, "level": f.level, "own": f.own, "reads": f.get("reads", false), "look": Purse.worn(f.cards.get(f.hero, {}))}), "bots": bots, "busy": Team.stage == "fight"}
+	var v := {"folk": folk.map(func(f): return {"slot": f.slot, "hero": f.hero, "level": f.level, "own": f.own, "reads": f.get("reads", false), "look": Purse.worn(f.cards.get(f.hero, {}))}), "bots": bots, "busy": Team.stage == "fight", "heat": Heat.now()}
 	for f in folk: if f.slot > 0: Link.send(Team.pack(Team.FOLK, v), f.slot)
 static func can_start() -> bool: return folk.size() >= 2
 static func more_bots(n: int) -> void: bots = clampi(bots + n, 0, Team.MOST - folk.size()); tell()
@@ -77,7 +78,7 @@ static func go() -> void:
 # ---------------------------------------------------------------- a guest
 static func folk_in(v) -> void:
 	if not v is Dictionary or not v.get("folk") is Array: return
-	folk = v.folk.filter(func(f): return f is Dictionary and f.get("slot") is int and f.get("hero") is String and Save.HEROES.has(f.hero) and f.get("level") is int).slice(0, Team.MOST); bots = Backup.whole(v.get("bots"), 0, 2); busy = Purse.yes(v.get("busy"))
+	folk = v.folk.filter(func(f): return f is Dictionary and f.get("slot") is int and f.get("hero") is String and Save.HEROES.has(f.hero) and f.get("level") is int).slice(0, Team.MOST); bots = Backup.whole(v.get("bots"), 0, 2); busy = Purse.yes(v.get("busy")); heat = Backup.whole(v.get("heat"), 0, Heat.LIST.size() - 1, 1)
 static func lost() -> void: said = "The line to the other phone is gone."; Link.close(); folk = []
 static func refused(s: String) -> void: said = s.left(120); Link.close(); folk = []
 static func pick(h: String) -> void:
@@ -102,6 +103,8 @@ static func draw(h) -> void:
 	if folk.is_empty():
 		Kit.plate(h, Rect2(o + Vector2(172, 110), Vector2(500, 150))); h.para(o + Vector2(196, 160), said if said else "Waiting for the other phone", 18, 452, Kit.BONE, HORIZONTAL_ALIGNMENT_CENTER, 3)
 		Kit.act(h, Rect2(o + Vector2(12, 326 + more), Vector2(150, 46)), "home", "Leave", Team.leave.bind(g), "steel", 17); h.draw_set_transform(Vector2.ZERO); return
+	var kr := Rect2(o + Vector2(364, 4), Vector2(116, 38)); if Link.role == "guest": Kit.well(h, kr); Heat.face(h, kr, heat)
+	else: Heat.knob(h, kr)
 	for i in Team.MOST:
 		var r := Rect2(o + Vector2(12 + i * 207, 56), Vector2(199, tall)); var f: Dictionary = folk[i] if i < folk.size() else {}; var bot := f.is_empty() and i < folk.size() + bots; var c := TeamHud.COL[i] as Color; var mid := r.position.x + 99
 		if f.is_empty() and not bot:

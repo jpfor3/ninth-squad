@@ -62,6 +62,7 @@ static var fresh: Array = []      # slots of new friends who come in at the next
 static var orders: Array = []     # go into the next bundle
 static var stuck := 0.0
 static var told := -1
+static var heat := 1              # difficulty, chosen by the host
 static var mended := 0
 static var mend_at := -1
 # tests
@@ -247,13 +248,13 @@ static func from_host(m: Dictionary) -> void:
 static func call_start(list: Array, s := randi()) -> void:
 	acks.clear(); got.clear(); press.clear(); off.clear(); back.clear(); fresh.clear(); orders.clear(); marks.clear(); stuck = 0; told = -1; mended = 0; mend_at = -1
 	for q in list: if q.slot > 0: acks[q.slot] = 0
-	var v := letter(list, s, 0); Link.send(pack(START, v)); start(v)
-static func letter(list: Array, s: int, t: int) -> Dictionary: return {"seats": list.map(func(q): return {"slot": q.slot, "hero": q.hero, "card": q.card, "bot": q.bot, "had": q.get("had", {})}), "seed": s, "tick": t, "want": want}
+	heat = Heat.now(); var v := letter(list, s, 0); Link.send(pack(START, v)); start(v)
+static func letter(list: Array, s: int, t: int) -> Dictionary: return {"seats": list.map(func(q): return {"slot": q.slot, "hero": q.hero, "card": q.card, "bot": q.bot, "had": q.get("had", {})}), "seed": s, "tick": t, "want": want, "heat": heat}
 static func start(v) -> void:
 	if not v is Dictionary or not v.get("seats") is Array or not v.get("seed") is int or not v.get("tick") is int: return
 	var list := Purse.seats(v.seats); if list.size() < 2: return
 	if not on: Purse.own = Save.d
-	seats = list; seed0 = v.seed; tick = v.tick; mine = 0; want = Purse.wishes(v.get("want")) if args else {}
+	seats = list; heat = Backup.whole(v.get("heat"), 0, Heat.LIST.size() - 1, 1); seed0 = v.seed; tick = v.tick; mine = 0; want = Purse.wishes(v.get("want")) if args else {}
 	for i in seats.size(): if seats[i].slot == (0 if Link.role != "guest" else Link.slot): mine = i
 	on = true; stage = "fight"; closing = false; why = ""; hold = false; todo.clear(); out.clear(); clock = 0; silent = 0; deep = 1; filling = true; marks.clear(); texts.clear(); line = {}
 	seed(hash([seed0, "start"])); inside = true; begin(); inside = false; Purse.start(g); remember()

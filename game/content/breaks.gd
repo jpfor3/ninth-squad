@@ -80,6 +80,7 @@ static func restore(g, v, next: bool) -> void:
 		if not r.has(k): continue
 		var x = str(r[k]) if k in TEXTS else r[k]
 		if typeof(x) == typeof(g.get(k)): g.set(k, x)
+	g.heat = Team.heat
 	for q in g.pouch: g.pouch[q] = int(g.pouch[q])
 	if not Maps.LIST.size() > int(g.street.get("map", 99)): g.street = {"map": 0, "rule": "", "gift": "", "boss": 0}
 	g.load_map(g.street.map); blank(ROAD if r.get("at") == "street" else LONG)

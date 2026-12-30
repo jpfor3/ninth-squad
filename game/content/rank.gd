@@ -20,7 +20,7 @@ static func now() -> int: return clampi(Save.d.at, 1, top())
 static func choose(g, n: int) -> void: if n >= 1 and n <= top(): Save.d.at = n; g.save()
 ## called when an endless wave is cleared
 static func climb(g) -> void:
-	if g.mode != "" or g.wave != WAVE or g.rank < top() or top() >= LIST.size(): return
+	if g.mode != "" or g.heat < Heat.FREE or g.wave != WAVE or g.rank < top() or top() >= LIST.size(): return
 	Save.d.rank = g.rank + 1; var n: int = 100 * g.rank; Save.gain({"scrap": n}); g.prize = "Rank %d is open, %d scrap" % [Save.d.rank, n]
 static func reward(n: int) -> String: return "%d%% more scrap and experience" % roundi(MORE * 100 * (n - 1)) if n > 1 else "No extra reward"
 ## the badge: a plate with the number
@@ -40,4 +40,4 @@ static func row(h, x: Vector2) -> void:
 	h.para(x + Vector2(0, 60), LIST[n - 1][1], 14, 232, Kit.SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2)
 static func text() -> String:
 	var n := now(); var s := "Rules of lower ranks stay. %s. " % reward(n) if n > 1 else "Levels and armour count, and everything you find comes home. "
-	return s + ("Clear wave %d to open rank %d." % [WAVE, n + 1] if n == top() and n < LIST.size() else "Rank %d is open too." % top() if n < top() else "This is the highest rank.")
+	return s + ("Calm opens no new rank." if Heat.now() < Heat.FREE and n == top() and n < LIST.size() else "Clear wave %d to open rank %d." % [WAVE, n + 1] if n == top() and n < LIST.size() else "Rank %d is open too." % top() if n < top() else "This is the highest rank.")

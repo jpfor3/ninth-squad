@@ -199,6 +199,7 @@ static func value(k: String, v, like, g):
 		"marks": return marks(v)
 		"rank", "at": return whole(v, 1, Rank.LIST.size())
 		"show": return whole(v, 0, 2)
+		"heat": return whole(v, 0, Heat.LIST.size() - 1, 1)
 		"book": return counts(v)
 		"found": return by(v, Save.SETS.keys(), func(x): return ids(x, slots) if x is Array else null)
 		"paid": return ids(v, Book.PAY.keys().reduce(func(a, s): return a + Book.pages(s).map(func(p): return p[0]), []))
@@ -250,6 +251,7 @@ static func run(v: Dictionary, g) -> Dictionary:
 			"mode", "wave": o[k] = x
 			"asked": o[k] = whole(x, 0, 300) / 5 * 5
 			"edition": o[k] = whole(x, 0, 1)
+			"heat": o[k] = whole(x, 0, Heat.LIST.size() - 1, 1)
 			"run_key": o[k] = whole(x, 0, 9999999)
 			"run_seed": o[k] = x
 			"street": o[k] = {"map": whole(s.get("map"), 0, Maps.LIST.size() - 1), "rule": pick(s.get("rule"), Watch.RULES.keys(), ""), "gift": pick(s.get("gift"), Watch.GIFTS.keys(), ""), "boss": whole(s.get("boss"), 0, Watch.NAMES.size() - 1)}

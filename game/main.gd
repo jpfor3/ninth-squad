@@ -73,6 +73,7 @@ var full := false          # all ten waves of the Night Order
 var prize := ""
 var asked := 0              # the wave after which the radio was asked for other streets
 var rank := 1              # Watch rank of this run
+var heat := 1              # difficulty of this run, see content/heat.gd
 var seen := {}             # rats beaten in this run by kind, for the field book
 var met := {}              # bosses met in this run
 var sim_rank := 1
@@ -118,6 +119,7 @@ func _ready() -> void:
 		if a.begins_with("--mode="): mode = a.substr(7)
 		if a.begins_with("--shift="): Watch.shift = int(a.substr(8))
 		if a.begins_with("--rank="): sim_rank = int(a.substr(7))
+		if a.begins_with("--heat="): Heat.sim = clampi(int(a.substr(7)), 0, Heat.LIST.size() - 1)
 		if a.begins_with("--rooms="): Rooms.sim_level = int(a.substr(8))
 		if a.begins_with("--meal="): Rooms.sim_meal = a.substr(7).split(",")
 		if a.begins_with("--skills="): sim_skill = int(a.substr(9))
@@ -281,6 +283,7 @@ func spawn(kind: String, at: Vector2) -> Actor:
 	if Rank.on(self, 3): r.max_hp *= 1.1; r.hp = r.max_hp
 	if Watch.on(self, "thick"): r.max_hp *= 1.3; r.hp = r.max_hp
 	if Team.on: r.max_hp *= Team.tough(); r.hp = r.max_hp
+	if heat != Heat.FREE: r.max_hp *= Heat.TOUGH[heat]; r.hp = r.max_hp
 	r.position = at; r.t = randf_range(0.2, 1.0); r.aim = Vector2.LEFT; world.add_child(r); rats.append(r); return r
 func call_help(n: int) -> void:
 	if rats.size() > CAP - n: return
@@ -345,6 +348,7 @@ func finish(win: bool) -> void:     # bring home what was found, once per run
 	if banked: return
 	if Team.on: banked = true; Team.finish(self); return
 	banked = true; Book.close(self); pouch.scrap = int(pouch.scrap * Rank.pay(self))
+	for m in pouch: pouch[m] = int(pouch[m] * Heat.pay(self))
 	if Story.now and win: Story.finish(self); Rooms.supplies(self, win)
 	var k := 1.0 if win or Story.now.is_empty() else 0.5; var g := {}
 	for m in pouch: g[m] = pouch[m] * k
@@ -353,7 +357,7 @@ func finish(win: bool) -> void:     # bring home what was found, once per run
 	if Story.now.is_empty(): Watch.done(self)
 	for it in bag: Save.keep(it)
 	if Story.now.is_empty() and cleared > 0:      # the Long Watch teaches too: 10 a wave, 30 a boss
-		var got := int(((cleared + xp_more) * 10 + (wave_done() / 5 - (wave_done() - cleared) / 5) * 30) * Rank.pay(self))
+		var got := int(((cleared + xp_more) * 10 + (wave_done() / 5 - (wave_done() - cleared) / 5) * 30) * Rank.pay(self) * Heat.pay(self))
 		for i in cats.size(): var h: String = cats[i].kind; if h in Save.d.heroes: Station.xp[h] = int(got * (1.0 if i == 0 else 0.6)); Save.d.xp[h] = Save.d.xp.get(h, 0) + Station.xp[h]
 		if cleared >= 5: Stall.roll()
 	Rooms.rest(self); save()
@@ -524,7 +528,7 @@ func hurt_cat(c: Actor, dmg: float, dir := Vector2.ZERO) -> void:
 	if c.thick: c.thick = false; say(c.position + Vector2(0, -58), "Thick Fur", Color("c98b55")); return
 	dmg = Perks.taken(self, c, dmg) * (1.3 if Watch.on(self, "glass") else 1.0) * (0.75 if Watch.weekly(self, "one") else 1.0) * (1.15 if Rank.on(self, 8) else 1.0)
 	if Skill.on(c, "root") and Skill.still(c): dmg *= 0.75
-	dmg *= Orders.risk(self, c) * Team.harsh()
+	dmg *= Orders.risk(self, c) * Team.harsh() * Heat.HITS[heat]
 	dmg *= pow(0.94, up.vest) * (1.0 + 0.04 * wave) * (1 - Save.soak(c.st.get("armour", 0)))
 	if c.shield > 0:
 		var cut := minf(c.shield, dmg); c.shield -= cut; dmg -= cut
@@ -914,7 +918,7 @@ func step(dt: float) -> void:
 		mate_field = fill(mate_field, [goal])
 	if not hud.wait_for_lesson(): spawn_t -= dt
 	if spawn_t <= 0 and queue and rats.size() < CAP:
-		var g := gate(); spawn_t = maxf(0.8, 1.9 - wave * 0.1) / Team.more()
+		var g := gate(); spawn_t = maxf(0.8, 1.9 - wave * 0.1) / (Team.more() * Heat.PACE[heat])
 		for i in mini(5 + wave / 2, queue.size()): if rats.size() < CAP: spawn(queue.pop_front(), g[0] + g[1] * randf_range(-1, 1))
 	for c in cats: tick_cat(c, dt)
 	for r in rats.duplicate():

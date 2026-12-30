@@ -102,6 +102,7 @@ static func story(h, o: Vector2, tall: float) -> void:
 	var q := Rect2(o + Vector2(576, 55), Vector2(256, tall)); var open := Story.is_open(ch, mi); Kit.plate(h, q); details(h, q, c.missions[mi], open, Story.is_done(ch, mi), "Start mission" if open else "Locked")
 ## normal or hard, on the picture of the street
 static func levels(h, a: Vector2) -> void:
+	Heat.knob(h, Rect2(a + Vector2(226, 6), Vector2(116, 38)))
 	if Save.d.hard: for i in 2: Kit.act(h, Rect2(a + Vector2(8 + i * 78, 7), Vector2(74, 34)), "hard%d" % i, ["Normal", "Hard"][i], set_hard.bind(i == 1), "on" if hard == (i == 1) else "steel", 14, true, 4)
 ## one mission: goal, threat, what it opens and earns, and the start button. prize draws the middle part of a side job
 static func details(h, q: Rect2, m: Dictionary, open: bool, done: bool, word: String, prize := Callable()) -> void:
@@ -115,8 +116,8 @@ static func details(h, q: Rect2, m: Dictionary, open: bool, done: bool, word: St
 			var u := Story.opens_text(m.opens[i]); var w: float = y + 40 + i * rh; if n > 2: w -= 7; Art.part(h, u[0], t + Vector2(24, w), 0.36, Color.WHITE if open else Color(0.45, 0.45, 0.45), true); h.label(h, t + Vector2(48, w + 5), u[1], 15); continue
 			Art.part(h, u[0], t + Vector2(24, w - 1), 0.5 if not u[0].begins_with("face") else 0.56, Color.WHITE if open else Color(0.45, 0.45, 0.45), true); h.label(h, t + Vector2(48, w - 2), u[1], 15); h.label(h, t + Vector2(48, w + 13), u[2], 13 if Kit.wide(h, u[2], 13, h.semi) < 172 else 11, SOFT, 0, false, h.semi)
 		y += 30 + n * rh
-	Kit.well(h, Rect2(t + Vector2(-2, y), Vector2(228, 40))); h.label(h, t + Vector2(7, y + 17), "You earn", 13, SOFT, 0, false, h.semi); var e := t + Vector2(9, y + 34); e.x += Kit.mat(h, e, "scrap", "%d" % (60 + 15 * lv), AMB) + 14
-	h.label(h, e, "%d experience" % (50 + 8 * lv), 14); if Save.d.slots: h.label(h, t + Vector2(219, y + 34), "Armour", 14, BONE, 2)
+	Kit.well(h, Rect2(t + Vector2(-2, y), Vector2(228, 40))); h.label(h, t + Vector2(7, y + 17), "You earn", 13, SOFT, 0, false, h.semi); var e := t + Vector2(9, y + 34); e.x += Kit.mat(h, e, "scrap", "%d" % int((60 + 15 * lv) * Heat.PAY[Heat.now()]), AMB) + 14
+	h.label(h, e, "%d experience" % int((50 + 8 * lv) * Heat.PAY[Heat.now()]), 14); if Save.d.slots: h.label(h, t + Vector2(219, y + 34), "Armour", 14, BONE, 2)
 	Kit.big(h, q.position + Vector2(14, tall - 68), 228, "fight", word, to_talk.bind(h.g), open)
 # ---------------------------------------------------------------- before a mission
 static func chosen() -> Dictionary: return JobPage.mission() if JobPage.on else Story.CH[ch].missions[mi]
@@ -380,7 +381,7 @@ static func swap_mark(h, c: Vector2) -> void:
 	for s in [-1, 1]: var y: float = 5.0 * s; h.draw_line(c + Vector2(-9, y), c + Vector2(9, y), BONE, 2.2, true); h.draw_polyline(PackedVector2Array([c + Vector2(4 * s, y - 4), c + Vector2(9 * s, y), c + Vector2(4 * s, y + 4)]), BONE, 2.2, true)
 # ---------------------------------------------------------------- after a mission
 static func loot(h, b: Vector2, w: float, tall: float, win: bool) -> void:
-	var g = h.g; Kit.plate(h, Rect2(b, Vector2(w, tall))); Kit.head(h, b + Vector2(18, 28), "Brought home", ("and %d scrap for the mission" % (60 + 15 * Story.now.level) if Story.now else "") if win else "half of it was lost"); var n := 0; var cw := (w - 32 - 15) / 4
+	var g = h.g; Kit.plate(h, Rect2(b, Vector2(w, tall))); Kit.head(h, b + Vector2(18, 28), "Brought home", ("and %d scrap for the mission" % int((60 + 15 * Story.now.level) * Heat.pay(g)) if Story.now else "") if win else "half of it was lost"); var n := 0; var cw := (w - 32 - 15) / 4
 	for m in ["scrap", "leather", "powder", "plate"]:
 		var r := Rect2(b + Vector2(16 + n * (cw + 5), 38), Vector2(cw, 36)); Kit.well(h, r); var all := int(Purse.last.get("mats", {}).get(m, 0)) if Team.stage == "after" else int(g.pouch[m]); var kept := all if win else int(all * 0.5); Art.part(h, "mat_" + m, r.position + Vector2(18, 18), 0.4, Color.WHITE, true)
 		h.label(h, r.position + Vector2(33, 24), str(int(kept * clampf(Kit.age() * 1.6, 0, 1))), 17, AMB if n == 0 else BONE); if not win and all: h.label(h, r.position + Vector2(cw - 6, 24), "-%d" % (all - kept), 13, Kit.DOWN, 2)

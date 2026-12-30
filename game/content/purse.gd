@@ -71,8 +71,8 @@ static func find(g, it: Dictionary, p: Vector2) -> void:
 static func start(_g) -> void:
 	var h: Dictionary = Team.seats[Team.mine].get("had", {}); run = "%x" % Team.seed0 + ("-%x" % hash(h) if h else ""); last = {}
 static func share(g) -> Dictionary:
-	var h: Dictionary = Team.seats[Team.mine].get("had", {}); var before: Dictionary = h.get("mats", {}); var m := {}; for k in g.pouch: m[k] = maxi(0, int((g.pouch[k] - before.get(k, 0)) / Team.more()))      # more cats meet more rats, so everyone still gets what a run brings
-	var n: int = g.cleared - h.get("cleared", 0); var w := Breaks.done; var xp: int = (n + g.xp_more) * 10 + (w / 5 - (w - n) / 5) * 30
+	var h: Dictionary = Team.seats[Team.mine].get("had", {}); var before: Dictionary = h.get("mats", {}); var m := {}; for k in g.pouch: m[k] = maxi(0, int((g.pouch[k] - before.get(k, 0)) / Team.more() * Heat.pay(g)))      # more cats meet more rats, so everyone still gets what a run brings
+	var n: int = g.cleared - h.get("cleared", 0); var w := Breaks.done; var xp := int(((n + g.xp_more) * 10 + (w / 5 - (w - n) / 5) * 30) * Heat.pay(g))
 	var seen: Dictionary = g.seen.duplicate(); for k in h.get("seen", {}): seen[k] = maxi(0, seen.get(k, 0) - h.seen[k])
 	return {"run": run, "hero": Team.seats[Team.mine].hero, "mats": m, "bag": Breaks.bags[Team.mine].duplicate(true), "xp": xp, "seen": seen, "cleared": n}
 ## after every wave, into the player's own save

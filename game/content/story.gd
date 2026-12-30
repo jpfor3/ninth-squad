@@ -8,18 +8,18 @@ const S := Vector2(800, 770)
 const GOAL := Color("d9a0ff")      # only goals use this colour
 const CH := [
 	{"title": "Station Nine", "map": 0, "after": "The first district is quiet. The Foreman had blankets in his cab, enough for forty. Nobody at command wants to talk about it.", "plot": "Rook is the last of the Eighth Squad. Marshal Ivory gives him an empty fire station, a district to win back and no reinforcements.", "missions": [
-		{"name": "First Night", "type": "Hold", "kind": "hold", "parts": 2, "level": 1, "goal": "Survive two waves outside the fire station.", "talk": [["ivory", "Eight squads went down there. You are what is left of them. Hold the station, Rook."], ["rook", "With what?"], ["ivory", "With whatever you find."]], "opens": [["bag", 4]]},
+		{"name": "First Night", "type": "Hold", "kind": "hold", "parts": 3, "more": 5, "level": 1, "goal": "Survive three waves outside the fire station.", "talk": [["ivory", "Eight squads went down there. You are what is left of them. Hold the station, Rook."], ["rook", "With what?"], ["ivory", "With whatever you find."]], "opens": [["bag", 4]]},
 		{"name": "Empty Shelves", "type": "Salvage", "kind": "carry", "pts": [Vector2(620, 500), E, S], "home": Vector2(226, 285), "to": "station door", "level": 2, "goal": "Bring three supply crates back to the station.", "talk": [["rook", "Three crates on the street. I can carry one at a time, and I will be slow with it."]], "opens": [["slot", "body"]]},
-		{"name": "Eleven Days", "type": "Rescue", "kind": "points", "pts": [E], "time": 7.0, "friend": "boulder", "level": 2, "goal": "Reach Boulder and break his wall open.", "talk": [["boulder", "Eleven days I held this street. Nobody told me it was empty."], ["rook", "It is not empty now. Stay down, I am coming."]], "opens": [["hero", "boulder"]]},
+		{"name": "Eleven Days", "type": "Rescue", "kind": "points", "pts": [E], "time": 11.0, "friend": "boulder", "level": 2, "goal": "Reach Boulder and break his wall open.", "talk": [["boulder", "Eleven days I held this street. Nobody told me it was empty."], ["rook", "It is not empty now. Stay down, I am coming."]], "opens": [["hero", "boulder"]]},
 		{"name": "The Butcher's Corner", "type": "Siege", "kind": "points", "pts": [N, E, S], "time": 6.0, "level": 3, "goal": "Take three barricades from the Shield rats.", "talk": [["boulder", "Shields. Bullets hardly scratch them from the front. A mousetrap does not care."]], "opens": [["gun", "launcher"]]},
-		{"name": "Water for the Station", "type": "Escort", "kind": "escort", "pts": [W, E], "level": 3, "goal": "Walk the water cart across the district.", "talk": [["rook", "The cart only moves while one of us walks beside it."], ["boulder", "Then I will walk slowly."], ["sonjimon", "Mm? Oh, hey. I was napping behind the barrels. Are we going somewhere?"]], "last": [["rook", "You pulled a whole pack off the cart with a fishing line."], ["sonjimon", "They came to me. I just sat there."], ["boulder", "Can she stay?"], ["sonjimon", "Sure. You have a roof with sun on it."]], "opens": [["hero", "sonjimon"], ["core", "fire"]]},
-		{"name": "Wrecking Day", "type": "Boss", "kind": "boss", "boss": 0, "level": 5, "goal": "Stop The Foreman before he reaches the station.", "talk": [["boulder", "Hear that? That is a wrecking ball."], ["rook", "When it gets stuck, shoot the chain."]], "last": [["boulder", "He is down. There are blankets in his cab. Forty of them."], ["rook", "Who brings blankets to a war?"], ["ivory", "Good work. Do not look inside the machines. That is an order."]], "opens": [["slot", "feet"], ["trap", "glue"]]}]},
+		{"name": "Water for the Station", "type": "Escort", "kind": "escort", "pts": [W, E], "pace": 18.0, "level": 3, "goal": "Walk the water cart across the district.", "talk": [["rook", "The cart only moves while one of us walks beside it."], ["boulder", "Then I will walk slowly."], ["sonjimon", "Mm? Oh, hey. I was napping behind the barrels. Are we going somewhere?"]], "last": [["rook", "You pulled a whole pack off the cart with a fishing line."], ["sonjimon", "They came to me. I just sat there."], ["boulder", "Can she stay?"], ["sonjimon", "Sure. You have a roof with sun on it."]], "opens": [["hero", "sonjimon"], ["core", "fire"]]},
+		{"name": "Wrecking Day", "type": "Boss", "kind": "boss", "boss": 0, "tough": 1.5, "level": 5, "goal": "Stop The Foreman before he reaches the station.", "talk": [["boulder", "Hear that? That is a wrecking ball."], ["rook", "When it gets stuck, shoot the chain."]], "last": [["boulder", "He is down. There are blankets in his cab. Forty of them."], ["rook", "Who brings blankets to a war?"], ["ivory", "Good work. Do not look inside the machines. That is an order."]], "opens": [["slot", "feet"], ["trap", "glue"]]}]},
 	{"title": "Night Freight", "map": 1, "after": "The trains have stopped. Sable carried the last eggs out herself and sent them north, away from the noise below.", "plot": "Trains without drivers run every night. Ash has counted them from the signal tower, and the numbers do not fit an army: most wagons carry nests and young.", "missions": [
-		{"name": "Dead Timetable", "type": "Hold", "kind": "hold", "parts": 3, "level": 4, "goal": "Survive three waves in the rail yard.", "talk": [["ivory", "Their supplies come by rail. Break the line."], ["rook", "Who is driving the trains?"], ["ivory", "That is not your question to ask."]], "opens": [["gun", "smg"]]},
+		{"name": "Dead Timetable", "type": "Hold", "kind": "hold", "parts": 3, "more": 10, "level": 4, "goal": "Survive three waves in the rail yard.", "talk": [["ivory", "Their supplies come by rail. Break the line."], ["rook", "Who is driving the trains?"], ["ivory", "That is not your question to ask."]], "opens": [["gun", "smg"]]},
 		{"name": "Loose Couplings", "type": "Sabotage", "kind": "points", "pts": [W, N, E, S], "time": 4.0, "level": 5, "goal": "Cut the couplings at four places.", "talk": [["boulder", "Four couplings. You cut, I keep them off you."]], "opens": [["trap", "nails"], ["collar", "ninth"]]},
-		{"name": "Signal Tower", "type": "Rescue", "kind": "points", "pts": [N], "time": 10.0, "friend": "ash", "level": 6, "goal": "Reach Ash before the tower is overrun.", "talk": [["ash", "Tower to anyone. I have counted ninety-one trains and I am out of tea."], ["rook", "Ninth Squad. Keep counting."]], "opens": [["hero", "ash"]]},
+		{"name": "Signal Tower", "type": "Rescue", "kind": "points", "pts": [N], "time": 18.0, "friend": "ash", "level": 6, "goal": "Reach Ash before the tower is overrun.", "talk": [["ash", "Tower to anyone. I have counted ninety-one trains and I am out of tea."], ["rook", "Ninth Squad. Keep counting."]], "opens": [["hero", "ash"]]},
 		{"name": "Lines Down", "type": "Relay", "kind": "points", "pts": [S, W, E], "time": 7.0, "level": 6, "goal": "Power the three masts of the radio line.", "talk": [["ash", "Get the masts running and I can listen to them. The rats, I mean. They talk on our old frequency."]], "opens": [["core", "storm"], ["spells", ""]]},
-		{"name": "Sticky Fingers", "type": "Hunt", "kind": "hunt", "target": "brute", "level": 7, "goal": "Catch the brute who took your supplies.", "talk": [["tick", "Wasn't me! Well. It was me. But he has it now, the big one!"], ["rook", "Point at him and start running."]], "opens": [["bag", 6], ["trap", "cheese"], ["stall", ""]]},
+		{"name": "Sticky Fingers", "type": "Hunt", "kind": "hunt", "target": "brute", "tough": 1.5, "level": 7, "goal": "Catch the brute who took your supplies.", "talk": [["tick", "Wasn't me! Well. It was me. But he has it now, the big one!"], ["rook", "Point at him and start running."]], "opens": [["bag", 6], ["trap", "cheese"], ["stall", ""]]},
 		{"name": "The Nursery", "type": "Boss", "kind": "boss", "boss": 2, "level": 8, "goal": "Face the Brood Mother in the yard.", "talk": [["sable", "I have treated cats and rats in this yard. In their fever they all say the same: the floor is gone."], ["rook", "And her?"], ["sable", "She is guarding children. So she will not stop."]], "last": [["sable", "She only wanted them to live. I will take the eggs north."], ["ash", "I translated their radio. It is one sentence, again and again: the floor is gone."], ["rook", "Then we find out what is under the floor."]], "opens": [["hero", "sable"], ["gun", "sprayer"], ["collar", "magnet"]]}]},
 	{"title": "Black Water", "map": 2, "after": "The ships still float. Flint made sure of it, whatever the report to Ivory says.", "plot": "The rats are building ships. Flint was forced to weld for them. The cargo lists show food, blankets and no weapons, and Ivory still orders the ships sunk.", "missions": [
 		{"name": "Low Tide", "type": "Siege", "kind": "points", "pts": [W, S, E], "time": 7.0, "level": 8, "goal": "Take the three piers.", "talk": [["ivory", "Sink everything that floats."], ["sable", "Has she seen what is on board?"]], "opens": [["slot", "head"], ["gun", "harpoon"]]},
@@ -113,9 +113,9 @@ static func freight(k: String) -> Sprite2D: var s := Art.sprite(k); s.scale = Ve
 static func fill(g) -> void:
 	var n: int = g.wave; g.queue.clear()
 	if now.kind == "drill": g.total = 0; return
-	if boss_now(): mix(g, 8 + n)
-	elif now.kind == "hold": mix(g, 8 + n * 2 if g.cats.size() < 2 else mini(12 + n * 4, 64))
-	else: mix(g, 6 if g.cats.size() < 2 else mini(10 + n, 18) if now.kind == "hunt" else 10 + n)
+	if boss_now(): mix(g, Heat.count(g, 8 + n))
+	elif now.kind == "hold": mix(g, Heat.count(g, now.get("more", 0) + (8 + n * 2 if g.cats.size() < 2 else mini(12 + n * 4, 64))))
+	else: mix(g, Heat.count(g, 6 if g.cats.size() < 2 else mini(10 + n, 18) if now.kind == "hunt" else 10 + n))
 	if now.kind == "hold" and n > 5 and not boss_now(): for i in 1 + n / 5: g.queue.insert(randi() % g.queue.size(), "elite")
 	g.total = g.queue.size() + (1 if boss_now() else 0)
 ## a boss comes with this part: in a boss mission, or with the last wave of a hold mission that names one
@@ -128,14 +128,14 @@ static func mix(g, n: int) -> void:
 	for i in n: g.queue.append(bag.pick_random())
 	Nights.join(g, n)
 static func boss(g) -> Boss:
-	var k: float = (1.25 if now.boss >= 0 else 1.05) * (0.95 + now.level * 0.08)
+	var k: float = (1.25 if now.boss >= 0 else 1.05) * (0.95 + now.level * 0.08) * Heat.TOUGH[g.heat]
 	if now.boss < 0: return King.new().start(k)
 	return Bosses.create(now.boss).start(k * now.get("tough", 1.0))
 static func goal_mode() -> bool: return now and now.kind in ["points", "carry", "escort", "hunt", "guard"]
 static func step(g, dt: float) -> void:
 	if now.is_empty() or g.state != "play": return
 	if not goal_mode() or done < 0: return
-	if g.queue.size() < (1 if now.has("alone") else 4) and g.rats.size() < (4 if now.has("alone") else 6 if g.cats.size() < 2 else (10 + now.level / 3 if now.kind == "hunt" else 12 + mini(now.level, 11))): mix(g, 2 if now.has("alone") else 3 if g.cats.size() < 2 else 6)
+	if g.queue.size() < (1 if now.has("alone") else 4) and g.rats.size() < Heat.count(g, 4 if now.has("alone") else 6 if g.cats.size() < 2 else (10 + now.level / 3 if now.kind == "hunt" else 12 + mini(now.level, 11))): mix(g, 2 if now.has("alone") else 3 if g.cats.size() < 2 else 6)
 	match now.kind:
 		"points":
 			for s in spots:
@@ -162,7 +162,7 @@ static func step(g, dt: float) -> void:
 			if not is_instance_valid(cart) or cart.hp <= 0: g.lose(); return
 			var near: bool = g.cats.any(func(c): return not c.down and g.dist(c.position, cart.position) < 120)
 			cart.vel = Vector2.ZERO; cart_near = near; if cart.flash > 0: cart_hit = g.run_time + 1.2
-			if near: cart.vel = g.steer(cart, home, path(g, "cart", home)) * 25; cart.position += cart.vel * dt; g.collide(cart, true)
+			if near: cart.vel = g.steer(cart, home, path(g, "cart", home)) * now.get("pace", 25.0); cart.position += cart.vel * dt; g.collide(cart, true)
 			if g.dist(cart.position, home) < 45: done = 1
 		"guard":
 			if not is_instance_valid(cart) or cart.hp <= 0:
@@ -173,7 +173,7 @@ static func step(g, dt: float) -> void:
 			if left <= 0: done = 1
 		"hunt":
 			if mark == null and g.run_time > Nights.due():
-				var q: Array = g.gates[1]; mark = g.spawn(Nights.target(), q[0]); mark.max_hp = (2000.0 + 130 * now.level) * Nights.tough(); mark.hp = mark.max_hp; mark.elite = true; g.play("horn"); g.say(g.cats[0].position + Vector2(0, -70), "There he is", Color("ff9a5a"), 20)
+				var q: Array = g.gates[1]; mark = g.spawn(Nights.target(), q[0]); mark.max_hp = (2000.0 + 130 * now.level) * Nights.tough() * Heat.TOUGH[g.heat]; mark.hp = mark.max_hp; mark.elite = true; g.play("horn"); g.say(g.cats[0].position + Vector2(0, -70), "There he is", Color("ff9a5a"), 20)
 			elif mark != null and (not is_instance_valid(mark) or mark.dead):
 				if Nights.more(g): mark = null
 				else: done = 1
@@ -280,11 +280,11 @@ static func finish(g) -> void:
 	var it := Save.loot(now.level, 1 if now.has("boss") or hard else 0)
 	if it: g.bag.push_front(it)
 	if first: for o in now.opens: if o[0] == "piece" and Save.d.slots: g.bag.push_front(Nights.piece(o[1]))
-	Save.gain({"scrap": 60 + 15 * now.level}); Stall.roll()
+	Save.gain({"scrap": int((60 + 15 * now.level) * Heat.pay(g))}); Stall.roll()
 	Station.xp.clear()
 	for i in g.cats.size():
 		var h: String = g.cats[i].kind
-		if h in Save.d.heroes: Station.xp[h] = int((50 + 8 * now.level) * (1.0 if i == 0 else 0.6)); Save.d.xp[h] = Save.d.xp.get(h, 0) + Station.xp[h]
+		if h in Save.d.heroes: Station.xp[h] = int((50 + 8 * now.level) * Heat.pay(g) * (1.0 if i == 0 else 0.6)); Save.d.xp[h] = Save.d.xp.get(h, 0) + Station.xp[h]
 ## a save from before an update gets what its finished missions open now
 static func catch_up() -> void:
 	for k in Save.d.done:

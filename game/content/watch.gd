@@ -43,7 +43,7 @@ static func start(h, mode: String) -> void: h.g.mode = mode; Story.leave(); sure
 static func prepare(g) -> void:
 	if Story.now: g.mode = ""
 	g.run_key = day() if g.mode == "day" else week() if g.mode == "week" else 0; g.run_seed = hash([g.mode, g.run_key]) if g.mode else randi()
-	g.street = {} if Story.now else {"map": 0, "rule": "", "gift": "", "boss": 0}; g.shape = ""; g.one_gate = -1; g.xp_more = 0; g.full = false; g.rank = maxi(1, g.sim_rank) if g.sim else Rank.now() if g.mode == "" and Story.now.is_empty() else 1; g.met = {}; g.asked = 0; g.edition = 1; g.prize = ""; lent = g.mode == "day"
+	g.street = {} if Story.now else {"map": 0, "rule": "", "gift": "", "boss": 0}; g.shape = ""; g.one_gate = -1; g.xp_more = 0; g.full = false; g.rank = maxi(1, g.sim_rank) if g.sim else Rank.now() if g.mode == "" and Story.now.is_empty() else 1; g.heat = Heat.pick(g); g.met = {}; g.asked = 0; g.edition = 1; g.prize = ""; lent = g.mode == "day"
 	if lent: var o := order(g.run_key); g.street.map = o.map; g.core = o.core; g.spell = o.spell; g.trap_kind = o.trap
 static func team(g, t: Array) -> Array:
 	if force: return force.duplicate()
@@ -57,10 +57,10 @@ static func is_boss(g, n: int) -> bool: return n % 5 == 0 or weekly(g, "bosses")
 static func boss(g) -> Boss:
 	var i: int = g.wave / 5 - 1; var k := 1.0 + 1.1 * mini(i, 2) + 0.7 * maxi(0, i - 2)      # later ones grow more slowly
 	if weekly(g, "bosses"): k = 0.55 + 0.22 * (g.wave - 1)
-	var b := boss_type(g); return Bosses.create(b).start(k * Team.heavy() * (0.85 if b == 3 else 1.0) * (1.25 if Rank.on(g, 9) else 1.0))
+	var b := boss_type(g); return Bosses.create(b).start(k * Heat.TOUGH[g.heat] * Team.heavy() * (0.85 if b == 3 else 1.0) * (1.25 if Rank.on(g, 9) else 1.0))
 static func fill(g) -> void:
 	var n: int = g.wave; var r := dice(g.run_seed, n); var q: Array[String] = g.queue; var small := is_boss(g, n)
-	var runners := mini(14 + n * 6, 60) if n > 4 else 14 + n * 4; var troopers: int = {1: 0, 2: 5, 3: 6, 4: 8}.get(n, mini(3 + n * 2, 18)); var shields: int = {1: 0, 2: 0, 3: 3, 4: 4}.get(n, mini(n + 1, 16)); g.shape = ""; g.one_gate = -1
+	var runners := mini(14 + n * 6, 60) if n > 4 else 32 + n * 3; var troopers: int = {1: 3, 2: 8, 3: 10, 4: 12}.get(n, mini(3 + n * 2, 18)); var shields: int = {1: 0, 2: 0, 3: 4, 4: 5}.get(n, mini(n + 1, 16)); g.shape = ""; g.one_gate = -1
 	if small: runners = 6 + mini(n, 30); troopers = mini(n / 2, 14); shields = n / 5
 	if on(g, "wall") and not small: var more := mini(10, 4 + n / 3); shields += more; runners -= more
 	for i in runners: q.append("runner")
@@ -86,7 +86,7 @@ static func fill(g) -> void:
 	if weekly(g, "elites"): var c := maxi(4, q.size() / 3); q.clear(); for i in c: q.append("elite")
 	if weekly(g, "borrowed") and n > 1: g.arm(g.me, mix(r, Arsenal.common().filter(func(k): return k != Arsenal.base(g.me.gun)))[0])
 	if Rank.on(g, 2) and n >= 3 and not small: q.insert(r.randi_range(0, q.size()), "elite")
-	Team.swell(g, r); Twist.begin(g); g.total = q.size() + (1 if small else 0)
+	Team.swell(g, r); Heat.swell(g, r); Twist.begin(g); g.total = q.size() + (1 if small else 0)
 	if small: g.put_boss(boss(g))
 ## one line when a wave starts
 static func line(g) -> String:
@@ -120,11 +120,11 @@ static func keep(g) -> void:
 	var r := {"cats": c, "at": g.state, "day": lent}
 	for k in KEEP: r[k] = g.get(k).duplicate(true) if g.get(k) is Array or g.get(k) is Dictionary else g.get(k)
 	Save.d.run = r; g.save()
-const KEEP := ["mode", "run_key", "run_seed", "street", "wave", "pouch", "up", "owned", "core", "spell", "trap_kind", "bag", "kills", "trap_kills", "run_time", "cleared", "best_was", "crate", "offer", "picked", "won", "xp_more", "rank", "seen", "met", "prize", "asked", "edition"]
+const KEEP := ["mode", "run_key", "run_seed", "street", "wave", "pouch", "up", "owned", "core", "spell", "trap_kind", "bag", "kills", "trap_kills", "run_time", "cleared", "best_was", "crate", "offer", "picked", "won", "xp_more", "rank", "heat", "seen", "met", "prize", "asked", "edition"]
 static func resume(g) -> void:
 	var r: Dictionary = Save.d.run.duplicate(true); Story.leave(); g.mode = r.mode; force = r.cats.map(func(c): return c.kind); var key: int = r.run_key
 	g.start_run(force[0]); force = []; g.queue.clear(); if g.boss: drop_boss(g)
-	g.edition = 0
+	g.edition = 0; g.heat = Heat.FREE
 	for k in KEEP: if r.has(k): g.set(k, r[k])      # older runs know less
 	if g.owned.erase("Night Shift"): g.owned["Warm Blood"] = 1      # its old name
 	if "Night Shift" in g.offer: g.offer[g.offer.find("Night Shift")] = "Warm Blood"
@@ -190,7 +190,7 @@ static func draw(h, o: Vector2, tall: float) -> void:
 	var c := b + Vector2(16, 54); Kit.well(h, Rect2(c, Vector2(134, 88))); var n: int = g.best if side == "" else best(side); var x := c + Vector2(150, 0)
 	h.label(h, c + Vector2(67, 17), ["Best run", "Best tonight", "Best this week"][["", "day", "week"].find(side)] if n else "No run yet", 13, SOFT, 1, false, h.semi); h.label(h, c + Vector2(67, 60), str(n), 42, RIFT, 1, false, h.stencil); h.label(h, c + Vector2(67, 79), "wave cleared" if n == 1 else "waves cleared", 13, SOFT, 1, false, h.semi)
 	if side == "":
-		if here: h.label(h, x + Vector2(0, 17), "Watch rank", 13, AMB); h.label(h, x + Vector2(0, 38), "%d, %s" % [run.get("rank", 1), Rank.LIST[run.get("rank", 1) - 1][0]], 19); h.para(x + Vector2(0, 58), Rank.LIST[run.get("rank", 1) - 1][1], 14, 224, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2)
+		if here: h.label(h, x + Vector2(0, 17), "Watch rank", 13, AMB); h.label(h, x + Vector2(0, 38), "%d, %s, %s" % [run.get("rank", 1), Rank.LIST[run.get("rank", 1) - 1][0], Heat.LIST[run.get("heat", 1)]], 17); h.para(x + Vector2(0, 58), Rank.LIST[run.get("rank", 1) - 1][1], 14, 224, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2)
 		else: Rank.row(h, x)
 		Kit.track(h, b + Vector2(18, 164 + more * 0.3), 372, g.best, false)
 	else:
@@ -204,7 +204,8 @@ static func draw(h, o: Vector2, tall: float) -> void:
 	elif run:
 		h.para(b + Vector2(18, y), "You have a saved run in %s. Finish or end that one first." % {"": "Endless", "day": "the Night Order", "week": "the weekly watch"}[run.mode], 14, 372, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2); Kit.big(h, b + Vector2(76, tall - 70), 256, "watchgo", "To the saved run", set_side.bind(run.mode))
 	else:
-		h.para(b + Vector2(18, y), {"": Rank.text(), "day": "The cats are lent: your levels and armour do not count tonight. What you find is still yours.", "week": "Your own squad, your levels and armour. Play it as often as you like, each prize comes once."}[side], 14, 372, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 3); Kit.big(h, b + Vector2(76, tall - 70), 256, "watchgo", "Stand watch", start.bind(h, side))
+		h.para(b + Vector2(18, y), {"": Rank.text(), "day": "The cats are lent: your levels and armour do not count tonight. What you find is still yours.", "week": "Your own squad, your levels and armour. Play it as often as you like, each prize comes once."}[side], 14, 372, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 3); Kit.big(h, b + Vector2(76 if side else 136, tall - 70), 256, "watchgo", "Stand watch", start.bind(h, side))
+		if side == "": Heat.knob(h, Rect2(b + Vector2(14, tall - 66), Vector2(116, 46)))
 ## two cats side by side with what they carry
 static func pair(h, a: Vector2, more: float, cs: Array, tags: Array) -> void:
 	for i in cs.size():
