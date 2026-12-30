@@ -32,7 +32,7 @@ func _process(_d) -> bool:
 			var e := Twist.due(m, w); if e: per += 1; seen[e] = seen.get(e, 0) + 1; t("not with a boss", w % 5 != 0)
 			if w % 5 == 0: t("one a street, %d in wave %d" % [per, w], per == 1); per = 0
 		t("first is the tip", Twist.due(m, 4) == "tip")
-	t("all five: %s" % seen, seen.size() == 5)
+	t("all eight: %s" % seen, seen.size() == Twist.EVENTS.size())
 	for e in Twist.EVENTS: for w in [4, 8, 13, 29]: Twist.force = e; m.start_run("rook"); m.wave = w - 1; m.next_wave(); t("%s in %d counts right" % [e, w], Twist.ev == e and m.total == m.queue.size() and Watch.line(m) != "")
 	# Tick's tip: runs on every map, is caught, gets away
 	for mp in 5:

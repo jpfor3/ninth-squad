@@ -481,7 +481,7 @@ func hurt_rat(r: Actor, dmg: float, src: Actor, dir := Vector2.ZERO, knock := 0.
 	dmg = r.on_hurt(self, dmg, trap) if r is Boss else RatPack.on_hurt(self, r, dmg, src, dir, trap)
 	dmg = Elements.on_hurt(self, r, dmg, src)
 	dmg = Perks.damage(self, r, dmg, src, trap)
-	dmg = Skill.damage(self, r, dmg, src, trap) * Signature.dream(r)
+	dmg = Skill.damage(self, r, dmg, src, trap) * Twist.lit(self, r) * Signature.dream(r)
 	if dmg <= 0: return
 	if not r.was_hit and "Weak Knees" in owned: r.slow = 2.0
 	r.was_hit = true; r.hp -= dmg; r.flash = 0.07; Feel.hit(self, r, dmg, src, dir)
@@ -626,7 +626,7 @@ func tick_drops(dt: float) -> void:
 		if c and d.t > 0.35: s.position += (c.position - s.position).normalized() * (170 + d.t * 60) * dt
 		else: s.position += d.v * dt
 		if d.k == "fire": s.scale = Vector2.ONE * (0.17 + sin(d.t * 5) * 0.012)
-		if bd < 14 and d.t > 0.3: drops.erase(d); collect(d)
+		if bd < 14 and d.t > 0.3: drops.erase(d); collect(d); Perks.picked(self, c, d.k)
 # ---------------------------------------------------------------- cats
 func reach(c: Actor) -> float: return Arsenal.GUNS[c.gun].reach
 func muzzle(c: Actor) -> Vector2: return c.position + Vector2(5 * signf(c.aim.x + 0.001), -17) + c.aim * 18
@@ -634,6 +634,7 @@ func aim_at(c: Actor, p: Vector2) -> Vector2: return (p - (c.position + Vector2(
 func lock(c: Actor) -> Vector2:          # where auto aim points, or zero
 	if boss and dist(boss.position, c.position) < reach(c) and (boss.state == "stuck" or randf() < 0.0): return boss.aim_point(self)
 	var first := Orders.prey(self, c) if c.bot else Vector2.ZERO; if first != Vector2.ZERO: return first
+	first = Twist.prey(self, c); if first != Vector2.ZERO: return first
 	var keg := Street.mark(self, c); if keg != Vector2.ZERO: return keg
 	var r: Actor = null; var seen: Array = []; var far := reach(c) + 20
 	for a in rats:
@@ -647,7 +648,7 @@ func fire(c: Actor) -> void:
 	if c.down or c.cool > 0 or c.reload > 0: return
 	if c.ammo <= 0: start_reload(c); return
 	var was := c.cool; var last := c.ammo == 1 and Signature.last(self, c); if c.over <= 0: c.ammo -= 1
-	var k := power(c) * (3.0 if last and "Empty Chamber" in owned else 1.0); var haste := Skill.pace(self, c) * (1.5 if c.over > 0 else 1.0) * 1.25 if "Cornered" in owned and rats_in(c.position, 90) >= 5 else Skill.pace(self, c) * (1.5 if c.over > 0 else 1.0); var m := muzzle(c)
+	var k := power(c) * Perks.power(self, c) * (3.0 if last and "Empty Chamber" in owned else 1.0); var haste := Skill.pace(self, c) * (1.5 if c.over > 0 else 1.0) * 1.25 if "Cornered" in owned and rats_in(c.position, 90) >= 5 else Skill.pace(self, c) * (1.5 if c.over > 0 else 1.0); var m := muzzle(c)
 	parts.append({"p": m + c.aim * 15, "v": Vector2.ZERO, "t": 0.0, "l": 0.06, "n": "muzzle", "k": 1.0}); c.kick = 5
 	if Arsenal.fire(self, c, m, k, haste): pass
 	elif Arsenal.base(c.gun) == "shotgun":
@@ -776,6 +777,7 @@ func think(c: Actor) -> Vector2:      # the bot: stay with the squad, keep dista
 		if c.position.distance_to(aim) > 24: go = go * 0.45 + steer(c, aim, Story.path(self, "bot", aim)) * 1.1
 		else: go *= 0.3
 	elif lead == null and c.position.distance_to(Maps.LIST[here].centre) > 280: go += (Maps.LIST[here].centre - c.position).normalized() * 0.5
+	if lead == null: go += Twist.pull(self, c)
 	var crowd := rats_in(c.position, 70)
 	if (crowd >= Orders.crowd(self, c) or Recruits.held.has(c)) and c.dash_cd <= 0: dash(c, go if go != Vector2.ZERO else -c.aim)
 	if c.traps > 1 and rats_in(c.position, 130) >= 3 and randf() < 0.012 * Orders.traps(self, c): set_trap(c, c.position, false)
@@ -975,7 +977,7 @@ func draw_decals() -> void:
 	for r in rats: if r.state == "aim": var m := r.position + Vector2(16 * r.face, -16); var k := clampf(1 - r.t / 0.65, 0, 1); c.draw_line(m, m + r.aim * 230, Color(1, 0.25, 0.12, 0.45 + 0.5 * k), 1.4 + 2.4 * k * k); c.draw_line(m, m + r.aim * 230 * k, Color(1, 0.9, 0.82, 0.8 * k), 1.2)
 	if Story.now and state == "play": Story.draw_ground(self, c)
 	if boss: boss.draw_ground(self, c); boss.draw_waves(self, c)
-	Orders.draw_ground(self, c); Twist.draw_ground(self, c); RatPack.draw_ground(self, c); Arsenal.draw_ground(self, c); Elements.draw_ground(self, c); Feel.draw_ground(self, c)
+	Orders.draw_ground(self, c); Perks.draw_ground(self, c); Twist.draw_ground(self, c); RatPack.draw_ground(self, c); Arsenal.draw_ground(self, c); Elements.draw_ground(self, c); Feel.draw_ground(self, c)
 func draw_top() -> void:
 	var c := top
 	if boss and not boss.dead: boss.draw_top(self, c)

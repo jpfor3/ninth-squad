@@ -135,6 +135,7 @@ static func peril(g, p: Vector2) -> Vector2:
 	for q in RatPack.globs: if g.dist(p, q.p) < 46: return off(p, q.p)
 	for q in RatPack.acid: if g.dist(p, q.p) < q.r + 6: return off(p, q.p)
 	for q in Twist.shells: if g.dist(p, q.p) < Twist.SHELL + 8: return off(p, q.p)
+	for w in Twist.wires: if Twist.warns(w) and Feel.on_line(p, w.a, w.b, Twist.WIRE + 8): return beside(g, p, w.a, (w.b - w.a).normalized())
 	for r in g.rats:
 		match r.state:
 			"fuse": if g.dist(p, r.position) < RatPack.BLAST + 8: return off(p, r.position)
