@@ -88,14 +88,15 @@ static func fire(g, c: Actor, m: Vector2, k: float, haste: float) -> bool:
 static func crit(c: Actor) -> float: return 2.0 + c.st.get("critd", 0.0) if randf() < c.st.get("crit", 0.08) else 1.0
 static func night(c, k: float) -> void: if k > 1 and is_instance_valid(c) and "night" in c.st.get("four", []): c.safe = maxf(c.safe, 1.0)
 static func rail(g, c: Actor, m: Vector2, k: float) -> bool:      # did it kill
-	var got := false; var n := 0.0; var q := m
+	var got := false; var n := 0.0; var q := m; var past := 0
 	while n < 390 and not g.in_wall(q + Vector2(0, 14)): n += 8; q = m + c.aim * n
 	beams.append({"a": m, "b": q, "t": 0.22}); g.puff(q, 3, "smoke", 40, 0.6); Street.beam(g, c, m + Vector2(0, 14), q + Vector2(0, 14), 60)
-	for r in g.rats.duplicate():
+	var line: Array = g.rats.duplicate(); if Quirk.mode: line.sort_custom(func(x, y): return (x.position - m).dot(c.aim) < (y.position - m).dot(c.aim))
+	for r in line:
 		var big: bool = r is Boss; var at: Vector2 = r.position + Vector2(0, -40 if big else -12); var s: Vector2 = Geometry2D.get_closest_point_to_segment(at, m, q)
-		if s.distance_to(at) > (32.0 if big else r.radius + 7.0): continue
+		if s.distance_to(at) > (32.0 if big else r.radius + 7.0 + Quirk.wide(c)): continue
 		if g.core: Elements.apply(g, r, g.core, c, 1.0)
-		var cr := crit(c); Feel.hot = cr > 1; g.hurt_rat(r, 66.0 * k * cr, c, c.aim, 130); Feel.hot = false; if r.dead: got = true; night(c, cr)
+		var cr := crit(c); Feel.hot = cr > 1; g.hurt_rat(r, 66.0 * k * cr * Quirk.through(c, past), c, c.aim, 130); past += 1; Feel.hot = false; if r.dead: got = true; night(c, cr)
 	charge(g, m + Vector2(0, 14), q + Vector2(0, 14)); return got
 ## a wave of sound: everything in the cone, no matter what it hides behind
 static func howl(g, c: Actor, m: Vector2, k: float) -> void:

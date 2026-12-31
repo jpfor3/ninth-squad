@@ -52,6 +52,7 @@ var shield := 0.0
 var over := 0.0            # Overclock
 var plague := 0
 var rush := 0.0            # Adrenaline, see content/skill.gd
+var quirk := {}            # what a cat's habit remembers, see content/quirk.gd
 var eighth := false        # one deadly hit a wave
 var loaded: Actor          # whose bunker explodes
 var tag := true            # Ninth tag, once a wave

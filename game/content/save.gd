@@ -70,7 +70,7 @@ static func stats(h: String) -> Dictionary:
 		if n[k] >= 4: s.four.append(k)
 	if "night" in s.two: s.crit += 0.12
 	if s.collar == "gold": s.armour = int(s.armour * 0.75)
-	if h == "vesper": s.dmg += 0.12
+	if h == "vesper" and not Quirk.live("vesper"): s.dmg += 0.12
 	Skill.add(h, s)
 	return s
 static func soak(a: float) -> float: return a / (a + 260.0)      # share of damage that armour stops

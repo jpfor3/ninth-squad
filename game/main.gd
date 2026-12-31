@@ -128,7 +128,7 @@ func _ready() -> void:
 		if a.begins_with("--boss="): Bosses.want = a.substr(7)
 		if a.begins_with("--event="): Twist.force = a.substr(8)
 		if a.begins_with("--hero="): hero = a.substr(7)
-		Orders.arg(a); Team.arg(a)
+		Orders.arg(a); Team.arg(a); Quirk.arg(a)
 		if a.begins_with("--seed="): seed(int(a.substr(7)))
 	for q in ["pack_arsenal", "pack_elements", "pack_story", "pack_detail", "pack_gear", "pack_crew", "pack_rooms", "pack_street", "pack_guests", "pack_night", "pack_sets", "pack_ammo", "pack_arms"]: Art.load_pack(q)
 	Sets.pictures()
@@ -224,6 +224,7 @@ func play(n: String, db := 0.0, gap := 0.04) -> void:
 	for p in players:
 		if not p.playing: p.stream = sounds[n]; p.volume_db = db - 5.0; p.pitch_scale = 1.0 if n in Sound.TUNED else Team.looks.randf_range(0.94, 1.07) if Team.on else randf_range(0.94, 1.07); p.play(); return
 # ---------------------------------------------------------------- run
+func _exit_tree() -> void: if sim: print("QUIRK ", JSON.stringify(Quirk.n))
 func start_run(h: String) -> void:
 	hero = h
 	for a in cats + rats + decoys: a.queue_free()
@@ -234,7 +235,7 @@ func start_run(h: String) -> void:
 	best_was = best; cleared = 0; Watch.settle(self); Watch.cut = false; Station.xp.clear()
 	var story := not Story.now.is_empty(); bag = []; haven.bag = []; banked = false; did = {}; left = false; still_t = 0; naps.clear(); sim_t = 0
 	for s in Story.spots: if s.node: s.node.queue_free()
-	core = Save.d.core if story else ""; spell = Save.d.spell if story and Save.d.spells else ""; spell_cd = 0; crate = {}; trap_kind = Save.d.trap if story else "snap"; RatPack.reset(self); Arsenal.reset(self); Elements.reset(self); Feel.reset(); Orders.reset(); Watch.prepare(self); Rooms.begin(self); load_map(Story.now.map if story else street.map)
+	core = Save.d.core if story else ""; spell = Save.d.spell if story and Save.d.spells else ""; spell_cd = 0; crate = {}; trap_kind = Save.d.trap if story else "snap"; RatPack.reset(self); Arsenal.reset(self); Quirk.reset(); Elements.reset(self); Feel.reset(); Orders.reset(); Watch.prepare(self); Rooms.begin(self); load_map(Story.now.map if story else street.map)
 	var team: Array = Save.pair(not story); if h not in team: team = [h, team[0]]
 	team.erase(h); team.push_front(h)
 	if story and Story.now.get("friend", "") in team: team.erase(Story.now.friend)
@@ -508,12 +509,12 @@ func opened(n := 0.15) -> void: for c in cats: if not c.down: charge(c, n)      
 func kill(r: Actor, src: Actor, trap: bool) -> void:
 	r.dead = true; rats.erase(r); kills += 1; Book.count(self, r); play("squeak", -4); Feel.kill(self, r, src)
 	if trap: trap_kills += 1
-	Skill.on_kill(self, src, trap)
+	Skill.on_kill(self, src, trap); Quirk.on_kill(self, src, r, trap)
 	if Story.now: Beats.fell(self, r)
 	if "Red Mist" in owned and src and dist(src.position, r.position) < 95: mist += Habits.at(self, "Red Mist")
 	for c in cats: charge(c, 0.028 if c == src else 0.012)
 	if src and is_instance_valid(src) and src in cats:
-		if src.kind == "rook" and dist(src.position, r.position) < 95 and randf() < 0.3: drop("scrap", r.position)
+		if src.kind == "rook" and not Quirk.live("rook") and dist(src.position, r.position) < 95 and randf() < 0.3: drop("scrap", r.position)
 		if "plague" in src.st.get("two", []) and not src.down: src.hp = minf(src.max_hp, src.hp + 1)
 		if "plague" in src.st.get("four", []): for a in rats: if dist(a.position, r.position) < 70: Elements.apply(self, a, "venom", src, 0.5)
 	var fine := 1 if Watch.gift(self, "armour") else 0
@@ -548,6 +549,7 @@ func hurt_cat(c: Actor, dmg: float, dir := Vector2.ZERO) -> void:
 	Sets.hurt(c)
 	if c.shield > 0:
 		var cut := minf(c.shield, dmg); c.shield -= cut; dmg -= cut
+		if c.shield <= 0 and cut > 0: Quirk.broke(self, c)
 		if c.shield <= 0 and "bulwark" in c.st.get("four", []): boom(c.position, 105, 90 * power(c), c)
 	Feel.ouch(self, c, dmg, dir); c.hp -= dmg; c.flash = 0.1; if not c.st.get("nopush", 0.0): c.push += dir * 90
 	c.safe = 0.12
@@ -619,6 +621,7 @@ func tick_traps(dt: float) -> void:
 				if t.el: for a in rats.duplicate(): if dist(a.position, t.p) < 62: Elements.apply(self, a, t.el, t.by, 1.0)
 				boom(t.p, 56, 95 * trap_power(t), t.by, true, t.fire)
 				if trap_kills > k0 and "Spare Springs" in owned and is_instance_valid(t.by): t.by.traps = mini(max_traps(t.by), t.by.traps + 1); t.by.trap_t += Habits.at(self, "Spare Springs")
+				Quirk.chain(self, t)
 				if "Domino" in owned and randf() < Habits.at(self, "Domino"):
 					for o in traps: if o.st == "armed" and dist(o.p, t.p) < 120: spring(o, null); break
 # ---------------------------------------------------------------- drops
@@ -676,6 +679,7 @@ func fire(c: Actor) -> void:
 	if c.ammo <= 0: start_reload(c); return
 	var was := c.cool; var last := c.ammo == 1 and Signature.last(self, c); if c.over <= 0: c.ammo -= 1
 	var k := power(c) * Perks.power(self, c) * (Habits.at(self, "Empty Chamber") if last and "Empty Chamber" in owned else 1.0); var haste := Skill.pace(self, c) * (1.5 if c.over > 0 else 1.0) * Habits.at(self, "Cornered") if "Cornered" in owned and rats_in(c.position, 90) >= 5 else Skill.pace(self, c) * (1.5 if c.over > 0 else 1.0); if "Hair Trigger" in owned: haste *= 1.3
+	k *= Quirk.shot(self, c)
 	var m := muzzle(c); Sets.aimed(self, c, m, last and c.over <= 0)
 	parts.append({"p": m + c.aim * 15, "v": Vector2.ZERO, "t": 0.0, "l": 0.06, "n": "muzzle", "k": 1.0}); c.kick = 5
 	if Arsenal.fire(self, c, m, k, haste): pass
@@ -743,7 +747,7 @@ func cast(c: Actor) -> void:
 	play("horn", -6); Elements.cast(self, c, spell); if Gear.has(c, "echo"): Gear.echoes.append({"by": c, "el": spell, "t": 1.0})
 func tick_cat(c: Actor, dt: float) -> void:
 	c.spell_t -= dt; c.cool -= dt; c.dash_cd -= dt; c.safe -= dt; c.t += dt; c.over -= dt
-	Skill.tick(self, c, dt); Sets.tick(c, dt)
+	Skill.tick(self, c, dt); Quirk.tick(self, c, dt); Sets.tick(c, dt)
 	if c.kind == "boulder" and c.vel.length() < 14 and not c.down: c.shield = maxf(c.shield, minf(65.0 if Skill.on(c, "thick") else 40.0, c.shield + dt * 9))
 	if c.kind == "sable" and not c.down: Skill.heal(self, c, dt)
 	if c.reload > 0:
@@ -807,9 +811,11 @@ func think(c: Actor) -> Vector2:      # the bot: stay with the squad, keep dista
 		else: go *= 0.3
 	elif lead == null and c.position.distance_to(Maps.LIST[here].centre) > 280: go += (Maps.LIST[here].centre - c.position).normalized() * 0.5
 	if lead == null: go += Twist.pull(self, c)
+	go = Quirk.think(self, c, go)
 	var crowd := rats_in(c.position, 70)
 	if (crowd >= Orders.crowd(self, c) or Recruits.held.has(c)) and c.dash_cd <= 0: dash(c, go if go != Vector2.ZERO else -c.aim)
-	if c.traps > 1 and rats_in(c.position, 130) >= 3 and randf() < 0.012 * Orders.traps(self, c): set_trap(c, c.position, false)
+	if Quirk.eager(self, c): set_trap(c, Quirk.place(self, c), false)
+	if c.traps > 1 and rats_in(c.position, 130) >= 3 and randf() < 0.012 * Orders.traps(self, c): set_trap(c, Quirk.place(self, c), false)
 	if lead == null and spell and (c.spell_t if Team.on else spell_cd) <= 0 and rats_in(c.position, 140) > 3: cast(c)
 	if c.ult >= 1 and rats_in(c.position, 200) > 9 and Orders.may(self, c): ultimate(c)
 	return go.limit_length(1)
@@ -959,7 +965,7 @@ func step(dt: float) -> void:
 		d.t -= dt; d.animate(dt); if d.t <= 0 or d.hp <= 0: puff(d.position, 8); decoys.erase(d); Team.bury(d); if is_instance_valid(d.loaded): boom(d.position, 120, 160 * power(d.loaded), d.loaded)
 	Story.step(self, dt); Drill.step(self, dt); Orders.step(self, dt)
 	if state != "play": return
-	RatPack.step(self, dt); Arsenal.step(self, dt); Gear.step(self, dt); Sets.step(self, dt); Twist.step(self, dt); Street.step(self, dt); Elements.step(self, dt); Feel.step(self, dt); spread(); tick_bullets(dt); tick_traps(dt); tick_drops(dt)
+	Quirk.step(self, dt); RatPack.step(self, dt); Arsenal.step(self, dt); Gear.step(self, dt); Sets.step(self, dt); Twist.step(self, dt); Street.step(self, dt); Elements.step(self, dt); Feel.step(self, dt); spread(); tick_bullets(dt); tick_traps(dt); tick_drops(dt)
 	if state != "play": return
 	for p in pools:
 		p.t -= dt
