@@ -277,7 +277,7 @@ func battle() -> void:
 		for i in 4:
 			var q := Vector2(x - 88 + i * 44, 32); bar(q, 37, 7, maxf(0, b.plate_hp[i]) / b.plate_max, Color("c9d3d2")); if b.plate_hp[i] <= 0: for s in [-1, 1]: draw_line(q + Vector2(16, 3.5 - 3 * s), q + Vector2(25, 3.5 + 3 * s), RED, 2, true)
 		bar(Vector2(x - 89, 44.5), 172, 3, b.hp / b.max_hp, Color("8a3a30")); strip(Vector2(x, 68), "Break the plates: %d left" % b.left(), tz(14), VIO)
-	elif b: label(self, Vector2(x, 27), b.title, 19, BONE, 1, false, stencil); bar(Vector2(x - 90, 34), 172, 9, b.hp / b.max_hp, RED, 4)
+	elif b: label(self, Vector2(x, 27), b.title, 19, BONE, 1, false, stencil); bar(Vector2(x - 90, 34), 172, 9, b.hp / b.max_hp, RED, King.ACTS if b is King else 4)
 	elif boss_name: label(self, Vector2(x, 34), Story.now.name, 20, BONE, 1, false, stencil)
 	elif Drill.on():
 		label(self, Vector2(x, 27), Story.now.name, 17, BONE, 1, false, stencil); for i in 6: bar(Vector2(x - 90 + i * 30.2, 36), 25, 7, 1.0 if i < Drill.at else 0.0, RIFT)

@@ -14,3 +14,5 @@ Hard rules: work only inside cats-vs-rats/. Never write elsewhere (not /tmp). Ru
 - Maps: each has a shape of its own in content/maps.gd. After a change: `./bake/tests.sh beats jobs streets`, and `./gd.sh --headless --script bake/mapsheet.gd` draws them to bake/new/maps.png without a screen.
 - Instincts: eight places. A card with levels needs a line in WORTH and TELL of content/habits.gd, one with a price goes to DEALS.
 - On Linux put Godot_v4.8-stable_linux.x86_64 into ../tools/linux/, gd.sh finds it there.
+- Who comes in a mission: `mix` (kinds more likely than usual) and `squads` (lists that walk in together, three times out of four when three or more are due), both read in Story.mix. `most` is how many live at once. The bots print `hurt` (health bars lost) and `downs` at the end of a mission: compare these, not only the wins.
+- The Rat King has three acts of a third of his health each (content/king.gd): throne with sworn guards, breaking floor, alone. No act can be skipped. Whatever he does must use the dice of the game, so check `./bake/team.sh` with `--boss=king` after a change.

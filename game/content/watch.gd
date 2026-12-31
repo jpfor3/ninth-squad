@@ -59,7 +59,7 @@ static func is_boss(g, n: int) -> bool: return n % 5 == 0 or weekly(g, "bosses")
 static func boss(g) -> Boss:
 	var i: int = g.wave / 5 - 1; var k := 1.0 + 1.1 * mini(i, 2) + 0.7 * maxi(0, i - 2)      # later ones grow more slowly
 	if weekly(g, "bosses"): k = 0.55 + 0.22 * (g.wave - 1)
-	var b := boss_type(g); return Bosses.create(b).start(k * Heat.TOUGH[g.heat] * Team.heavy() * (0.85 if b == 3 else 1.0) * (1.25 if Rank.on(g, 9) else 1.0))
+	var b := boss_type(g); return Bosses.create(b).start(k * Heat.TOUGH[g.heat] * Team.heavy() * (0.7 if b == 3 else 1.0) * (1.25 if Rank.on(g, 9) else 1.0))
 static func fill(g) -> void:
 	var n: int = g.wave; var r := dice(g.run_seed, n); var q: Array[String] = g.queue; var small := is_boss(g, n)
 	var runners := mini(14 + n * 6, 60) if n > 4 else 32 + n * 3; var troopers: int = {1: 3, 2: 8, 3: 10, 4: 12}.get(n, mini(3 + n * 2, 18)); var shields: int = {1: 0, 2: 0, 3: 4, 4: 5}.get(n, mini(n + 1, 16)); g.shape = ""; g.one_gate = -1

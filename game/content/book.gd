@@ -28,7 +28,7 @@ const BOSSES := [
 	["foreman", "The Foreman", "foreman_1", 3, "When his ball is stuck, shoot the chain.", "The Foreman built half of this district. He knows which walls may fall.", "The stuck ball sends out a ring. Dash through it."],
 	["colossus", "Iron Colossus", "colossus_1", 3, "Break the four plates, then hit the core.", "Flint's welds, every ninth one bad. It walked for years and never lost a passenger.", "The beam comes back."],
 	["brood", "Brood Mother", "brood_1", 3, "Burst her eggs right beside her.", "She sings to the eggs in the pauses. That is why there are pauses.", "She leaps twice in a row."],
-	["king", "The Rat King", "king_1", 3, "Dash through the rings and leave the light.", "Twelve years with one hand on the door. He asked us what the weather is like.", "The rings come in pairs."],
+	["king", "The Rat King", "king_1", 3, "Beat his guards, stay off the holes, and hit him when he is worn out.", "Twelve years with one hand on the door. He asked us what the weather is like.", "The rings come in pairs."],
 	["conductor", "The Conductor", "conductor_1", 3, "Step off the beat. Hit him when he bows.", "He kept one train moving for twelve years, because nobody told him he could stop.", "A second express comes the other way."],
 	["piper", "The Piper", "piper_1", 3, "Hit him while he plays. The tune breaks and he is open.", "He taught music at the lower school. The night the Rift came he played, and everyone found the way out in the dark.", "The ring has no gap. Dash through it."],
 	["diver", "The Harbour Master", "diver_1", 3, "Break his air pump, then hit him while the helmet is open.", "Two families live behind the lower gate. He has kept it dry every night since the Rift, alone, by hand.", "The flood comes twice."],

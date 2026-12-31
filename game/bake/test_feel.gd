@@ -33,6 +33,7 @@ func _process(_d) -> bool:
 		elif b is King: b.pillars.append({"p": Vector2(800, 520), "t": 1.0})
 		else: b.beats.append({"a": Vector2(860, 520), "b": Vector2(400, 520), "t": 0.5})
 		t(b.kind + " strikes", Feel.danger(m, Vector2(800, 520)) and not Feel.danger(m, Vector2(800, 900)))
+		if b is King: b.act = King.ACTS - 1      # before that he cannot fall
 		b.dead = false; m.hurt_rat(b, 1e9, m.me); t(b.kind + " falls slowly", Feel.slow > 1); var s := 0.0
 		for i in 200: s += Feel.pace(0.016)
 		t("back to normal speed", Feel.slow <= 0 and s > 100 and Feel.pace(0.016) == 1.0); b.queue_free()
