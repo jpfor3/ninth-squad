@@ -201,15 +201,18 @@ func load_map(i: int) -> void:
 	here = i % Maps.LIST.size(); var q: Dictionary = Maps.LIST[here]; ground.texture = load(q.image); gates = q.gates; start_at = q.start
 	for s in prop_nodes: s.queue_free()
 	prop_nodes.clear(); rects.assign(q.rects); field = PackedInt32Array(); mate_field = PackedInt32Array(); field_t = 0
-	for p in q.props:
+	for p in Maps.props(here):
 		var s := Art.sprite(p[0]); s.position = Vector2(p[1], p[2]); world.add_child(s); prop_nodes.append(s)
-		var f: Vector2 = Maps.FOOT[p[0]]; rects.append(Rect2(p[1], p[2] - f.y, f.x, f.y))
+		var f: Vector2 = Maps.FOOT[p[0]]; rects.append(Rect2(p[1], p[2] - f.y, f.x, f.y)); s.set_meta("tall", f.x >= 130); s.set_meta("wide", f.x)
+	block(); Street.build(self); Nights.build(self)
+## a prop that is gone leaves free ground
+func open_prop(i: int, r := Rect2(-9000, -9000, 1, 1)) -> void: rects[Maps.LIST[here].rects.size() + i] = r; block(); field_t = 0; hunt_field = PackedInt32Array(); Story.lanes.clear()
+func block() -> void:
 	blocked.resize(GW * GH); blocked.fill(0)
 	for k in GW * GH:
 		var c := Vector2(k % GW + 0.5, k / GW + 0.5) * CELL
 		for r in rects:
 			if r.grow(9).has_point(c): blocked[k] = 1
-	Street.build(self); Nights.build(self)
 func save() -> void:
 	if Team.on: Purse.store(self); return
 	if sim or Save.mute: return
@@ -271,6 +274,7 @@ func put_boss(b: Boss) -> void:
 		boss = b; boss.position = gates[1][0] + Vector2(-110, 0); boss.ball = boss.position; world.add_child(boss); if boss.ball_spr: world.add_child(boss.ball_spr)
 		rats.append(boss); play("boss_in")
 func gate() -> Array:
+	if Story.now: var q := Beats.gate(self); if q: return q
 	return gates[one_gate] if one_gate >= 0 and Story.now.is_empty() else Street.open(self).pick_random()
 func spawn(kind: String, at: Vector2) -> Actor:
 	var k := 1.0 + 0.08 * (wave - 1); var e := kind in ["core", "elite"]; var base := kind
@@ -278,7 +282,7 @@ func spawn(kind: String, at: Vector2) -> Actor:
 	if e: base = "shield" if kind == "core" else ["runner", "trooper", "shield"].pick_random()
 	var s: Array = {"runner": [38.0, 92.0, 8.0], "trooper": [52.0, 60.0, 8.0], "shield": [88.0, 48.0, 9.0]}.get(base, [])
 	if s.is_empty(): var q: Dictionary = RatPack.KINDS.get(base, Recruits.KINDS.get(base, {})); s = [q.hp, q.speed, q.radius]
-	var r := Actor.new().setup(base, s[0] * k * (4.0 if e else 1.0), s[1] * randf_range(0.9, 1.1), s[2]); r.art_face = -1.0; r.elite = e
+	var r := Actor.new().setup(base, s[0] * k * (4.0 if e else 1.0), s[1] * randf_range(0.9, 1.1), s[2]); r.art_face = -1.0; r.elite = e; r.size = Team.looks.randf_range(0.9, 1.12); r.shine = Team.looks.randf_range(0.84, 1.16)
 	if kind == "core": r.state = "core"
 	elif e: Twist.grow(self, r)
 	elif kind != base: Twist.dress(self, r, kind)
@@ -459,7 +463,7 @@ func near_rat(p: Vector2, r: float) -> Actor:
 	var b: Actor = null; var bd := r
 	for a in rats:
 		var d := dist(a.position, p) - (25.0 if a is Boss else 0.0)
-		if d < bd and not Bosses.shut(a) and a.position.x > 4 and a.position.x < MAP.x - 4: bd = d; b = a
+		if d < bd and not Bosses.shut(a) and not Beats.asleep(a) and a.position.x > 4 and a.position.x < MAP.x - 4: bd = d; b = a
 	return b
 func rats_in(p: Vector2, r: float) -> int:
 	var n := 0
@@ -505,6 +509,7 @@ func kill(r: Actor, src: Actor, trap: bool) -> void:
 	r.dead = true; rats.erase(r); kills += 1; Book.count(self, r); play("squeak", -4); Feel.kill(self, r, src)
 	if trap: trap_kills += 1
 	Skill.on_kill(self, src, trap)
+	if Story.now: Beats.fell(self, r)
 	if "Red Mist" in owned and src and dist(src.position, r.position) < 95: mist += Habits.at(self, "Red Mist")
 	for c in cats: charge(c, 0.028 if c == src else 0.012)
 	if src and is_instance_valid(src) and src in cats:
@@ -661,7 +666,7 @@ func lock(c: Actor) -> Vector2:          # where auto aim points, or zero
 	var r: Actor = null; var seen: Array = []; var far := reach(c) + 20
 	for a in rats:
 		var d := dist(a.position, c.position)
-		if d < far and a.position.x > 4 and a.position.x < MAP.x - 4 and a.position.y > 4 and not Recruits.skip(c, a) and not Bosses.shut(a): seen.append([d + Signature.later(c, a), a])
+		if d < far and a.position.x > 4 and a.position.x < MAP.x - 4 and a.position.y > 4 and not Recruits.skip(c, a) and not Bosses.shut(a) and not Beats.asleep(a): seen.append([d + Signature.later(c, a), a])
 	seen.sort_custom(func(a, b): return a[0] < b[0])
 	for i in mini(5, seen.size()):
 		if clear_shot(c.position, seen[i][1].position): r = seen[i][1]; break
@@ -851,6 +856,7 @@ func tick_rat(r: Actor, dt: float) -> void:
 		elif Recruits.KINDS.has(r.kind): want = Recruits.tick(self, r, dt, tg, d, dir)
 		if r.dead: return
 		r.face = signf(tg.position.x - r.position.x) if r.kind != "shield" else signf(r.aim.x + 0.001)
+	if Story.now: want = Beats.drive(self, r, want)
 	r.vel = r.vel.lerp(want * r.speed * Twist.pace(r) * Recruits.pace(r) * calm(r) * (0.55 if r.slow > 0 else 1.0), 1 - exp(-9 * dt)) if r.stun <= 0 else Vector2.ZERO
 	var p := r.push.length(); r.position += (r.vel * Vector2(1, 0.86) + r.push) * dt; r.push *= exp(-8 * dt)
 	if not Recruits.flies(r) and collide(r, false) and p > 130 and "Slam the Door" in owned: r.stun = Habits.at(self, "Slam the Door"); r.push = Vector2.ZERO; say(r.position + Vector2(0, -40), "Slam", Color("e8875a"), 13)
@@ -860,7 +866,7 @@ func spread() -> void:
 	for i in n:
 		var a := rats[i]
 		for j in range(i + 1, n):
-			var b := rats[j]; var dx := b.position.x - a.position.x; var dy := (b.position.y - a.position.y) * 1.3; var m := a.radius + b.radius
+			var b := rats[j]; var dx := b.position.x - a.position.x; var dy := (b.position.y - a.position.y) * 1.3; var m := a.radius + b.radius + (0.0 if a is Boss or b is Boss else 3.0)      # room between them, so a crowd stays readable
 			if absf(dx) < m and absf(dy) < m:
 				var d := sqrt(dx * dx + dy * dy)
 				if d < m:
@@ -963,7 +969,7 @@ func step(dt: float) -> void:
 	parts = parts.filter(func(p): return p.t < p.l)
 	for w in words: w.t += dt; w.p.y -= 26 * dt
 	words = words.filter(func(w): return w.t < 0.8)
-	if rats.is_empty() and queue.is_empty() and not Drill.on() and not (Story.goal_mode() and Story.done >= 0) and Twist.births.is_empty() and not Twist.waits():
+	if rats.is_empty() and queue.is_empty() and not Drill.on() and not (Story.goal_mode() and Story.done >= 0) and Twist.births.is_empty() and Beats.births.is_empty() and not Twist.waits():
 		clear_t += dt
 		if clear_t > 1.3: end_wave()
 	if sim and run_time > (600 if Story.now else 1500): print("TIMEOUT wave ", wave, " rats ", rats.map(func(r): return [r.kind, r.position])); get_tree().quit()
@@ -1001,10 +1007,12 @@ func draw_decals() -> void:
 		var to: Vector2 = landing(me, hud.throw_point()); oval(c, to, 16, Color(rift, 0.3)); oval(c, to, 16, rift, 2); oval(c, me.position, 170 , Color(rift, 0.25), 1)
 	for r in rats: if r.state == "aim": var m := r.position + Vector2(16 * r.face, -16); var k := clampf(1 - r.t / 0.65, 0, 1); c.draw_line(m, m + r.aim * 230, Color(1, 0.25, 0.12, 0.45 + 0.5 * k), 1.4 + 2.4 * k * k); c.draw_line(m, m + r.aim * 230 * k, Color(1, 0.9, 0.82, 0.8 * k), 1.2)
 	if Story.now and state == "play": Story.draw_ground(self, c)
+	if Story.now: Beats.draw_ground(self, c)
 	if boss: boss.draw_ground(self, c); boss.draw_waves(self, c)
 	Orders.draw_ground(self, c); Perks.draw_ground(self, c); Twist.draw_ground(self, c); RatPack.draw_ground(self, c); Arsenal.draw_ground(self, c); Elements.draw_ground(self, c); Feel.draw_ground(self, c)
 func draw_top() -> void:
-	var c := top
+	for s in prop_nodes: if s.get_meta("tall", false): s.modulate.a = move_toward(s.modulate.a, 0.45 if cats.any(func(a): return a.position.y < s.position.y - 8 and a.position.y > s.position.y - 74 and a.position.x > s.position.x - 14 and a.position.x < s.position.x + s.get_meta("wide", 0.0) + 14) else 1.0, 0.06)
+	var c := top; if Story.now: Beats.draw_top(self, c)
 	if boss and not boss.dead: boss.draw_top(self, c)
 	for r in rats: if r.nap > 0: for i in 2:
 		var u := fmod(r.nap * 0.7 + i * 0.5 + r.position.x * 0.01, 1.0); var z := 2.5 + 2.5 * (1 - u); var q: Vector2 = r.position + Vector2(6 + 12 * (1 - u), -30 - r.radius - 20 * (1 - u))

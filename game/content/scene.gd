@@ -6,7 +6,7 @@ const RED := RatPack.RED
 const EDGE := RatPack.EDGE
 const VOLT := Color("ffe45a")
 const KEGS := [[Vector2(585, 428), Vector2(1012, 440), Vector2(690, 690), Vector2(920, 338), Vector2(190, 600), Vector2(1425, 440)], [], [], [], []]
-const LEVERS := [[], [["train", Vector2(932, 520)]], [["volt", Vector2(680, 592)]], [["gate", Vector2(922, 268)], ["gate", Vector2(938, 806)]], [["rail", Vector2(908, 534)]]]
+const LEVERS := [[], [["train", Vector2(932, 520)]], [["volt", Vector2(806, 560)], ["crane", Vector2(1000, 330)]], [["gate", Vector2(922, 268)], ["gate", Vector2(938, 806)]], [["rail", Vector2(908, 534)]]]
 const POOLS := [[Vector2(548, 500), 95.0], [Vector2(1040, 500), 95.0], [Vector2(806, 372), 75.0], [Vector2(806, 676), 75.0]]
 const GATES := [[2, 690.0, 910.0, 196.0], [3, 640.0, 960.0, 966.0]]      # which entrance, from x to x, y
 const GRATES := [[Vector2(515, 394), 0.0], [Vector2(1095, 602), 0.0], [Vector2(515, 602), 2.8], [Vector2(1095, 394), 2.8]]
@@ -18,7 +18,7 @@ const LONG := 812.0
 const WARN := 2.4          # before the train
 const BANG := 82.0
 const FUSE := 1.1
-const REST := {"train": 28.0, "volt": 16.0, "gate": 24.0, "rail": 26.0}
+const REST := {"train": 28.0, "volt": 16.0, "gate": 24.0, "rail": 26.0, "crane": 9.0}
 const SHUT := 8.0          # seconds a gate stays shut
 const LIVE := 4.0          # seconds the rails stay live
 const BEAT := 5.6          # the rhythm of the spikes: quiet, 1 s warning, 0.8 s up
@@ -30,6 +30,7 @@ const TEACH := {
 	"spark": ["Charged water", "A Sparker charges his puddle. Leave it, or stop him first."],
 	"ice": ["Ice", "Frost freezes a puddle. Rats slip on it."],
 	"lever_gate": ["Gate lever", "Stand beside it or shoot it to shut this entrance for a while."],
+	"lever_crane": ["Crane lever", "Stand beside it or shoot it. The crane moves two containers."],
 	"spikes": ["Floor spikes", "They rise in a steady rhythm. Red plates are next."],
 	"lever_rail": ["Breaker", "Stand beside it or shoot it. Both tracks go live, so stay off them."]}
 static var kegs: Array[Dictionary] = []
@@ -47,13 +48,14 @@ static var runs := 0
 static var wave := -1
 static var look := 0.0
 static var force := false      # test links
+static var hook := {"t": 0.0, "down": false}      # the crane in the harbour
 static var glow := 0.0      # the cables of the fuse box
 # ---------------------------------------------------------------- build
 static func add(g, n: Node2D, p: Vector2) -> Node2D: n.position = p; g.world.add_child(n); nodes.append(n); return n
 ## called when a map is loaded
 static func build(g) -> void:
 	for n in nodes: if is_instance_valid(n): n.queue_free()
-	nodes.clear(); kegs.clear(); levers.clear(); pools.clear(); gates.clear(); grates.clear(); lights.clear(); train = {}; rail = {}; clock = 0; next = 0; runs = 0; wave = -1; glow = 0
+	nodes.clear(); kegs.clear(); levers.clear(); pools.clear(); gates.clear(); grates.clear(); lights.clear(); train = {}; rail = {}; clock = 0; next = 0; runs = 0; wave = -1; glow = 0; hook = {"t": 0.0, "down": false}
 	if Story.now.get("kind", "") == "drill" or not Art.man.has("keg_0"): return
 	for p in KEGS[g.here]: kegs.append({"p": p, "hp": 45.0, "lit": 0.0, "max": FUSE, "gone": 0.0, "by": null, "node": add(g, Art.sprite("keg_0"), p)})
 	for q in LEVERS[g.here]: levers.append({"k": q[0], "p": q[1], "cd": 0.0, "hold": 0.0, "hurt": 0.0, "left": true, "i": levers.size(), "pic": "", "node": add(g, Art.sprite("lever_%s_0" % pic(q[0])), q[1])})
@@ -66,7 +68,7 @@ static func build(g) -> void:
 			n.visible = false; gates.append({"at": q[0], "a": q[1], "b": q[2], "y": q[3], "warn": 0.0, "shut": 0.0, "up": 0.0, "by": null, "rect": Rect2(q[1], q[3] - 16, w, 20), "cells": [], "node": add(g, n, Vector2(q[1], q[3]))})
 		for q in GRATES: grates.append({"p": q[0], "at": q[1], "hit": []})
 	if g.here == 4: rail = {"warn": 0.0, "live": 0.0, "tick": 0.0, "by": null}
-static func pic(k: String) -> String: return "volt" if k == "rail" else k
+static func pic(k: String) -> String: return {"rail": "volt", "crane": "gate"}.get(k, k)
 static func power(g) -> float: return 1.0 + 0.08 * (g.wave - 1)      # as much stronger as the rats
 static func who(a) -> Actor: return a if is_instance_valid(a) else null
 static func inside(g, p: Vector2, q: Dictionary) -> bool: return g.dist(p, q.p) < q.r
@@ -115,7 +117,7 @@ static func away(g, p: Vector2, m := 0.0) -> Vector2:
 static func step(g, dt: float) -> void:
 	clear_signs(g, dt)
 	if g.wave != wave:
-		wave = g.wave; next = Watch.dice(g.run_seed, 4100 + wave).randf_range(8.0, 18.0)
+		wave = g.wave; next = Watch.dice(g.run_seed, 4100 + wave).randf_range(8.0, 18.0); if Story.now.has("train"): next = 7.0
 		if train: stop()
 		if rail: rail.warn = 0; rail.live = 0
 	glow -= dt; look -= dt
@@ -123,6 +125,7 @@ static func step(g, dt: float) -> void:
 	if kegs or levers: bullets(g, dt)
 	if kegs: tick_kegs(g, dt)
 	for l in levers: tick_lever(g, l, dt)
+	if hook.t > 0: carry(g, dt)
 	if g.state == "play" and g.here == 1: tick_train(g, dt)
 	if g.state == "play" and pools: tick_pools(g, dt)
 	if g.state == "play" and gates: tick_gates(g, dt)
@@ -163,6 +166,20 @@ static func burst(g, k: Dictionary) -> void:
 	k.lit = 0.0; k.gone = 45.0; k.node.visible = false
 	for c in g.cats: if not c.down and g.dist(c.position, k.p) < BANG: g.hurt_cat(c, 20, (c.position - k.p).normalized() * 2.5)
 	if g.state == "play": g.boom(k.p, BANG, 80.0 * power(g), who(k.by), false, true)
+# ---------------------------------------------------------------- the crane
+static func crane_box(i: int, down: bool) -> Rect2: var p: Array = Maps.LIST[2].props[Maps.CRANE[0][i]]; var f: Vector2 = Maps.FOOT[p[0]]; return Rect2(p[1], p[2] - f.y, f.x, f.y + 1).grow(12) if not down else Rect2(Vector2(p[1], p[2] - f.y) + Maps.CRANE[1], f).grow(12)
+## up in the air for a moment, then they stand in the other place; whoever is below is pushed out
+static func carry(g, dt: float) -> void:
+	hook.t -= dt; var u := clampf(1 - hook.t / 1.6, 0, 1); var i := 0
+	for n in Maps.CRANE[0]:
+		var p: Array = Maps.LIST[2].props[n]; var a := Vector2(p[1], p[2]); var b: Vector2 = a + Maps.CRANE[1]; var s: Node2D = g.prop_nodes[n]; var from := a if hook.down else b; var to := b if hook.down else a
+		s.position = from.lerp(to, smoothstep(0.2, 0.9, u)); s.position.y -= sin(u * PI) * 46
+		if u >= 0.2 and not s.get_meta("up", false): s.set_meta("up", true); g.open_prop(n)
+		if hook.t <= 0:
+			s.position = to; s.set_meta("up", false); var f: Vector2 = Maps.FOOT[p[0]]; g.open_prop(n, Rect2(to.x, to.y - f.y, f.x, f.y)); g.play("boom", -8); g.shake(5); g.puff(to + Vector2(f.x / 2, 0), 6)
+			for r in g.rats.duplicate(): if not r is Boss and crane_box(i, hook.down).has_point(r.position): g.hurt_rat(r, 200.0 * power(g), null)
+			if g.state != "play": return
+		i += 1
 # ---------------------------------------------------------------- levers
 static func ready(g, l: Dictionary) -> bool:
 	if l.cd > 0: return false
@@ -170,6 +187,7 @@ static func ready(g, l: Dictionary) -> bool:
 		"train": return train.is_empty() and not busy(g)
 		"gate": return gates[l.i].up <= 0 and gates[l.i].warn <= 0
 		"rail": return not g.boss is Conductor
+		"crane": return hook.t <= 0
 	return true
 static func counts(g, c) -> bool: return is_instance_valid(c) and c in g.cats and not c.down and (g.sim or not c.bot)      # the partner leaves them alone
 static func knock(g, l: Dictionary, dmg: float, by) -> void:      # one stray pellet is not enough
@@ -193,6 +211,7 @@ static func pull(g, l: Dictionary, by) -> void:
 		"train": call_train(g, by)
 		"volt": glow = 0.6; for q in pools: if q.warn <= 0: q.want = "storm"; q.by = by
 		"gate": gates[l.i].warn = 0.9; gates[l.i].by = by
+		"crane": hook.t = 1.6; hook.down = not hook.down; g.play("freight", -10)
 		"rail": rail.warn = 1.4; rail.by = by; g.play("fuse", -9)
 # ---------------------------------------------------------------- the freight train
 ## the train stays away while something of the mission is on its track, and leaves the rails to the Conductor
@@ -203,7 +222,7 @@ static func busy(g) -> bool:
 	if Story.now.kind in ["carry", "escort"] and absf(Story.home.y - ROW) < 62: return true
 	return Story.spots.any(func(s): return not s.ok and absf(s.p.y - ROW) < 62)
 static func call_train(g, by) -> void:
-	runs += 1; var dir := 1.0 if (runs + hash(g.run_seed)) % 2 else -1.0; g.play("crossing", -5); next = 36.0
+	runs += 1; var dir := 1.0 if (runs + hash(g.run_seed)) % 2 else -1.0; g.play("crossing", -5); next = Story.now.get("train", 36.0)
 	train = {"dir": dir, "t": WARN, "x": -70.0 if dir > 0 else 1670.0, "hit": [], "by": by, "node": null, "said": false}
 static func stop() -> void:
 	if train.node: nodes.erase(train.node); train.node.queue_free()
@@ -338,6 +357,7 @@ static func draw_ground(g, c: CanvasItem) -> void:
 		if q.zap > 0: g.oval(c, q.p, q.r, Color(VOLT, 0.3 * q.zap / 0.7)); g.oval(c, q.p, q.r, Color(VOLT, q.zap / 0.7), 2.4)
 		if q.warn > 0: circle(g, c, q.p, q.r, 1 - q.warn / 1.2)
 	for k in kegs: if k.lit > 0: circle(g, c, k.p, BANG, 1 - k.lit / k.max)
+	if hook.t > 0: for i in 2: strip(c, crane_box(i, hook.down), 1 - hook.t / 1.6)
 	for q in gates: if q.warn > 0: strip(c, q.rect.grow(6), 1 - q.warn / 0.9)
 	for q in grates:
 		var u := phase(q)

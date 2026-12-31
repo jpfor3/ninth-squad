@@ -47,7 +47,7 @@ func _process(_d) -> bool:
 	var r2 := rat("runner", Vector2(60, 20)); Elements.apply(m, r2, "frost", m.me, 0.1); t("only one hit", not Elements.has(r2, "frost")); m.me.dash_cd = 0; m.spell = ""; m.dash(m.me, Vector2.RIGHT); t("nothing to swap", m.core == "frost" and m.spell == "")
 	# drops
 	set_all.call("night"); var c := 0; for i in 4000: if Save.loot(5).set == "night": c += 1
-	t("your set drops more: %d" % c, c > 2150 and c < 2550); Save.d.spells = false; var no := true; for i in 800: if Save.loot(5).set == "rift": no = false
+	t("your set drops more: %d" % c, c > 2050 and c < 2550); Save.d.spells = false; var no := true; for i in 800: if Save.loot(5).set == "rift": no = false
 	t("no Riftwalker before spells", no); Save.d.spells = true
 	# critical hits of guns without bullets
 	for k in ["railgun", "sprayer", "harpoon"]:

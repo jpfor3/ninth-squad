@@ -10,3 +10,7 @@ Hard rules: work only inside cats-vs-rats/. Never write elsewhere (not /tmp). Ru
 - concept/data/design.json, expansion.json, traps.json hold the approved design: use its names and behaviour.
 - Performance: phones. No per-frame allocation storms, no O(n^2) beyond what is there.
 - Deadline 22:59 local time (`date`). A smaller finished set beats a large broken one. Leave your files compiling at every moment you save them.
+- Missions: every key a mission may have beyond its kind is listed at the top of content/beats.gd (further parts, falling ground, rifts, doors, tide, sleeping rats, hunting tricks) and content/nights.gd (dark, flood, sleepwalkers). Give a new mission at least one of them, or a second part with "then".
+- Maps: each has a shape of its own in content/maps.gd. After a change: `./bake/tests.sh beats jobs streets`, and `./gd.sh --headless --script bake/mapsheet.gd` draws them to bake/new/maps.png without a screen.
+- Instincts: eight places. A card with levels needs a line in WORTH and TELL of content/habits.gd, one with a price goes to DEALS.
+- On Linux put Godot_v4.8-stable_linux.x86_64 into ../tools/linux/, gd.sh finds it there.
