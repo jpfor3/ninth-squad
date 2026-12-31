@@ -92,11 +92,14 @@ func choose(g, d: Vector2) -> void:
 func tire(g, s: float) -> void: state = "spent"; phase_t = s; g.say(position + Vector2(0, -126), "Worn out", RIFT, 18)
 func ring(g) -> void: rings.append({"p": position, "r": 30.0, "hit": []}); g.shake(6); g.play("boom", -4)
 # ---------------------------------------------------------------- the throne
+## they stand in front of him: whoever is behind him cannot be seen
 func call_guard(g) -> void:
 	var n := 3 if Story.now or g.cats.size() > 2 else 2      # an endless wave brings enough of its own
 	for i in n:
 		if g.rats.size() >= g.CAP: break
-		var p := seat + Vector2.from_angle(PI / 2 + i * TAU / n) * Vector2(92, 64); var r: Actor = g.spawn("shield" if i else "trooper", p if not g.solid(p, 12) else seat + Vector2(0, 30)); r.traits = []; sworn.append(r); g.total += 1; g.puff(r.position, 5)
+		var p := seat + Vector2.from_angle(lerpf(0.88, 0.12, i / float(n - 1)) * PI) * Vector2(104, 64); var q := seat + Vector2((i - (n - 1) / 2.0) * 58, 48)
+		if g.solid(p, 12): p = q if not g.solid(q, 12) else seat + Vector2(0, 30)
+		var r: Actor = g.spawn("shield" if i else "trooper", p); r.traits = []; sworn.append(r); g.total += 1; g.puff(r.position, 5)
 	g.say(position + Vector2(0, -126), "Guards, to me", GOLD, 17)
 func oath(g, dt: float) -> void:
 	bare = maxf(0, bare - dt); if sworn.is_empty(): return
@@ -181,9 +184,9 @@ func draw_ground(g, c: CanvasItem) -> void:
 	if state == "shift":
 		var k := clampf(1 - phase_t / TURN, 0, 1)
 		if act == 0: g.oval(c, from, FALL, Color(RED, pulse)); g.oval(c, from, FALL * k, Color(RED, 0.28)); g.oval(c, from, FALL, PALE, 3)
-		else: g.oval(c, position, 34 + 50 * k, Color(GOLD, 0.8 * (1 - k)), 5); g.oval(c, position, 46, Color(RED, pulse))
+		else: for i in 2: var w := fmod(k * 1.5 + i * 0.5, 1.0); g.oval(c, position, 40 + 60 * w, Color(GOLD, 0.8 * (1 - w)), 5)      # nothing hits here, so nothing is red
 	if state == "wind_ring": g.oval(c, position, 60, Color(RED, pulse)); g.oval(c, position, 60 * (1 - clampf(phase_t / 0.8, 0, 1)), Color(RED, 0.28)); g.oval(c, position, 60, PALE, 2.5)
-	if state == "wind_light": g.oval(c, position, 48, Color(RIFT, 0.3)); g.oval(c, position, 48, RIFT, 2.5)
+	if state == "wind_light": g.oval(c, position, 60, Color(RED, pulse)); g.oval(c, position, 60, PALE, 2.5)      # turquoise only ever means: hit him now
 	if state == "wind_crack": g.oval(c, position, 52, Color("140d0b"), 6); g.oval(c, position, 52, RED, 2.5)
 	if state == "spent" or bare > 0: g.oval(c, position, 54, Color(RIFT, 0.25)); g.oval(c, position, 54, RIFT, 3)
 	if state in ["wind_lunge", "lunge"]:
@@ -191,18 +194,18 @@ func draw_ground(g, c: CanvasItem) -> void:
 		c.draw_colored_polygon(PackedVector2Array([from + n, e + n, e - n, from - n]), Color(RED, pulse)); c.draw_colored_polygon(PackedVector2Array([from + n, m + n, m - n, from - n]), Color(RED, 0.28)); c.draw_polyline(PackedVector2Array([from + n, e + n, e - n, from - n, from + n]), PALE, 2.5, true)
 	for r in sworn: if is_instance_valid(r) and not r.dead: g.oval(c, r.position, 22, Color(GOLD, 0.3)); g.oval(c, r.position, 22, GOLD, 2.5)
 	for r in rings: g.oval(c, r.p, r.r, Color(RED, 0.35), 18); g.oval(c, r.p, r.r, PALE, 3)
-	for p in pillars: g.oval(c, p.p, 50, Color(RED, pulse)); g.oval(c, p.p, 50, PALE, 2); g.oval(c, p.p, 50 * clampf(1 - p.t, 0, 1), Color(RIFT, 0.5))
-## two steps and a high back made of rails; it is gone when the floor breaks
+	for p in pillars: g.oval(c, p.p, 50, Color(RED, pulse)); g.oval(c, p.p, 50, PALE, 2); g.oval(c, p.p, 50 * clampf(1 - p.t, 0, 1), Color(RED, 0.4))
+## two steps and a high back made of rails, wide enough to be seen on both sides of him; it is gone when the floor breaks
 func throne(g, c: CanvasItem) -> void:
 	for q in [[74.0, "1b1716", 10.0], [72.0, "4a3b33", 6.0], [56.0, "2a2220", 2.0], [54.0, "65503f", -2.0]]: g.oval(c, seat + Vector2(0, q[2]), q[0], Color(q[1]))
 	var o := seat + Vector2(0, -6)
-	for x in [-34, -17, 0, 17, 34]: var h := 104.0 - absf(x) * 0.9; c.draw_line(o + Vector2(x, 0), o + Vector2(x * 1.15, -h), Color("14100f"), 13); c.draw_line(o + Vector2(x, 0), o + Vector2(x * 1.15, -h), Color("7d6047"), 7); c.draw_circle(o + Vector2(x * 1.15, -h), 5, GOLD if bare <= 0 else RIFT)
-	c.draw_line(o + Vector2(-38, -44), o + Vector2(38, -44), Color("14100f"), 13); c.draw_line(o + Vector2(-38, -44), o + Vector2(38, -44), Color("8f7052"), 7)
+	for x in [-62, -42, 0, 42, 62]: var h := 132.0 - absf(x) * 0.45; var e := o + Vector2(x * 1.45, -h); c.draw_line(o + Vector2(x, 0), e, Color("14100f"), 15); c.draw_line(o + Vector2(x, 0), e, Color("7d6047"), 8); c.draw_circle(e, 8, Color("14100f")); c.draw_circle(e, 5.5, GOLD if bare <= 0 else RIFT)
+	c.draw_line(o + Vector2(-80, -62), o + Vector2(80, -62), Color("14100f"), 15); c.draw_line(o + Vector2(-80, -62), o + Vector2(80, -62), Color("8f7052"), 8)
 func draw_top(g, c: CanvasItem) -> void:
 	for p in pillars: if p.t < 0.18: c.draw_line(p.p, p.p + Vector2(0, -260), Color(0.7, 1, 0.95, 0.8), 14)
 	for r in sworn: if is_instance_valid(r) and not r.dead: c.draw_line(position + Vector2(0, -78), r.position + Vector2(0, -16), Color(GOLD, 0.35), 5, true); c.draw_line(position + Vector2(0, -78), r.position + Vector2(0, -16), Color(1, 0.95, 0.75, 0.9), 1.6, true)
 	if act == 2 or state == "shift" and act == 1:      # what is left of the crown circles around him
-		for i in 5: var a: float = g.run_time * 2.2 + i * TAU / 5; var p := position + Vector2(cos(a) * 34, -92 + sin(a) * 10); c.draw_colored_polygon(PackedVector2Array([p + Vector2(-5, 4), p + Vector2(0, -8), p + Vector2(5, 4)]), GOLD)
+		for i in 5: var a: float = g.run_time * 2.2 + i * TAU / 5; var p := position + Vector2(cos(a) * 58, -116 + sin(a) * 12); for w in [[1.7, Color("14100f")], [1.0, GOLD]]: c.draw_colored_polygon(PackedVector2Array([p + Vector2(-5, 4) * w[0], p + Vector2(0, -8) * w[0], p + Vector2(5, 4) * w[0]]), w[1])
 func aim_point(_g) -> Vector2: return position + Vector2(0, -50)
 func on_boom(_g, _p: Vector2, _r: float, _dmg: float) -> void: pass
 func on_pellet(_g, _b: Dictionary) -> bool: return false

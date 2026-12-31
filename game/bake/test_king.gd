@@ -25,10 +25,15 @@ func _process(_d) -> bool:
 	print("king: %d fine, %d failed" % [ok, bad]); quit(); return true
 func throne() -> void:
 	go(); t("sits on a free place in the middle", b.position == b.seat and not m.solid(b.seat, 20) and b.seat.distance_to(Maps.LIST[0].centre) < 270); var p := b.position
-	t("first a warning", b.sworn.is_empty()); run(1.5); t("calls", b.state == "wind_call"); run(1.0); t("two guards", b.sworn.size() == 2 and b.sworn.all(func(r): return r in m.rats)); t("told", "2" in b.note())
+	t("first a warning", b.sworn.is_empty()); run(1.5); t("calls", b.state == "wind_call"); run(1.0); t("two guards", b.sworn.size() == 2 and b.sworn.all(func(r): return r in m.rats)); in_sight(); t("told", "2" in b.note())
 	t("guards take the hits", is_equal_approx(b.on_hurt(m, 100, false), 50)); guards_down(); run(0.04); t("open", b.bare > 5 and b.on_hurt(m, 100, false) > 130); run(4); t("he does not move", b.position == p); run(3.5); t("new guards", b.sworn.size() == 2)
 	m.kill(b.sworn[0], null, false); run(0.04); t("one is still enough", b.guarded() and b.sworn.size() == 1); Story.begin(m, 3, 5); m.step(0.02); b = m.boss; for c in m.cats: c.bot = false; c.max_hp = 1e6; c.hp = 1e6
-	m.rats.assign([b]); m.queue.clear(); run(3.7); t("three in the story", b.sworn.size() == 3 and b.seat.distance_to(m.start_at) > 150)
+	m.rats.assign([b]); m.queue.clear(); run(3.7); t("three in the story", b.sworn.size() == 3 and b.seat.distance_to(m.start_at) > 150); in_sight()
+func in_sight() -> void:      # nobody stands behind him or behind another guard
+	b.sworn.clear(); b.call_guard(m); t("guards are in front of him", b.sworn.all(func(r): return r.position.y > b.seat.y))
+	for r in b.sworn: for q in b.sworn: if r != q: t("guards stand apart: %d" % r.position.distance_to(q.position), r.position.distance_to(q.position) > 40)
+	for r in b.sworn: m.rats.erase(r); r.queue_free()
+	b.sworn.assign(m.rats.filter(func(r): return r != b))
 func floor_breaks() -> void:
 	go(); run(3); b.phase_t = 9; guards_down(); b.pillars.clear(); b.rings.clear(); b.sworn.clear(); m.cats[0].position = b.position + Vector2(100, 0); m.cats[1].position = b.position + Vector2(-400, 0)
 	for i in 60: m.hurt_rat(b, 1e9, m.me)

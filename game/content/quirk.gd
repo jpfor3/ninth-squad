@@ -125,10 +125,31 @@ static func place(g, c: Actor) -> Vector2:
 static func eager(g, c: Actor) -> bool: return clever(c, "flint") and c.traps > 1 and g.rats_in(c.position, 170) >= 2 and randf() < 0.03
 # ---------------------------------------------------------------- signs on the ground
 static func draw(g, c: CanvasItem) -> void:
-	for s in strips: g.oval(c, s.p, WIDE, Color(0.66, 0.93, 0.52, 0.10 * minf(1, s.t))); g.oval(c, s.p, WIDE * 0.72, Color(0.66, 0.93, 0.52, 0.10 * minf(1, s.t)))
+	clean(c)
 	for a in g.cats:
 		if a.down: continue
-		if on(a, "rook") and a.quirk.get("loaded", false): g.oval(c, a.position, 19, Color("ffb35a"), 2.5)
-		if on(a, "boulder") and a.quirk.get("full", false) and a.shield > 0: g.oval(c, a.position, 19, Color(1, 0.81, 0.48, 0.7), 2)
-		if held(a): g.oval(c, a.position, 19, Color("7ff5e6"), 2.5)
-		if on(a, "ash") and a.quirk.get("surge", 0) > 0: g.oval(c, a.position, 19, Color("ff7a3c"), 2.5, -PI / 2, -PI / 2 + TAU * a.quirk.surge / MOST)
+		if on(a, "rook") and a.quirk.get("loaded", false): halo(g, c, a, Color("ff9a3c"))
+		if on(a, "boulder") and a.quirk.get("full", false) and a.shield > 0: halo(g, c, a, Color("ffcf7a"))
+		if held(a): halo(g, c, a, Color("c79bff"))      # not turquoise, that is the ring everybody has
+		if on(a, "ash") and a.quirk.get("surge", 0) > 0: halo(g, c, a, Color("ff7a3c"), 1.0 if a.quirk.surge >= MOST else 0.13 * a.quirk.surge)      # up to four stay in front of her
+## the ring of a habit that is ready. A part of it grows from the front, the back is hidden by the cat
+static func halo(g, c: CanvasItem, a: Actor, col: Color, part := 1.0) -> void:
+	var w := PI * part; g.oval(c, a.position, 22, Color(col, 0.22)); g.oval(c, a.position, 22, Color(0.04, 0.07, 0.08, 0.75), 6); g.oval(c, a.position, 22, col, 3.5, PI / 2 - w, PI / 2 + w)
+## what one dash of Sable left is one piece of ground with an edge, not a row of discs
+static var shapes := {}       # number and place of the strips of a dash -> its outline
+static func clean(c: CanvasItem) -> void:
+	if strips.is_empty(): shapes.clear(); return
+	var row: Array[Dictionary] = []
+	for i in strips.size():
+		row.append(strips[i])
+		if i + 1 == strips.size() or absf(strips[i + 1].t - strips[i].t) > 0.2 or strips[i + 1].p.distance_to(strips[i].p) > WIDE: patch(c, row); row = []
+static func patch(c: CanvasItem, row: Array[Dictionary]) -> void:
+	var k := [row.size(), row[0].p, row[-1].p]; var o: PackedVector2Array = shapes.get(k, PackedVector2Array())
+	if o.is_empty():
+		for s in row:
+			var q := PackedVector2Array(); for i in 24: q.append(s.p + Vector2.from_angle(i * TAU / 24) * Vector2(WIDE, WIDE * 0.7))
+			o = q if o.is_empty() else Geometry2D.merge_polygons(o, q)[0]
+		shapes[k] = o
+	var a := clampf(row[-1].t, 0, 1); var edge := o.duplicate(); edge.append(o[0])
+	c.draw_colored_polygon(o, Color(0.62, 0.95, 0.42, 0.26 * a)); c.draw_polyline(edge, Color(0.05, 0.12, 0.06, 0.5 * a), 4.5, true); c.draw_polyline(edge, Color(0.74, 1, 0.55, 0.9 * a), 2, true)
+	for i in range(0, row.size(), 2): var p: Vector2 = row[i].p + Vector2(0, 10 if i % 4 else -10); for w in [[Vector2(5, 1.7)], [Vector2(1.7, 5)]]: c.draw_rect(Rect2(p - w[0], w[0] * 2), Color(0.88, 1, 0.78, 0.85 * a))
