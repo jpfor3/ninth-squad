@@ -130,7 +130,7 @@ func _ready() -> void:
 		if a.begins_with("--hero="): hero = a.substr(7)
 		Orders.arg(a); Team.arg(a)
 		if a.begins_with("--seed="): seed(int(a.substr(7)))
-	for q in ["pack_arsenal", "pack_elements", "pack_story", "pack_detail", "pack_gear", "pack_crew", "pack_rooms", "pack_street", "pack_guests", "pack_night", "pack_sets", "pack_ammo"]: Art.load_pack(q)
+	for q in ["pack_arsenal", "pack_elements", "pack_story", "pack_detail", "pack_gear", "pack_crew", "pack_rooms", "pack_street", "pack_guests", "pack_night", "pack_sets", "pack_ammo", "pack_arms"]: Art.load_pack(q)
 	Sets.pictures()
 	ground = Sprite2D.new(); ground.centered = false; ground.scale = Vector2(0.5, 0.5); ground.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR; ground.region_enabled = true; ground.region_rect = Rect2(-500, -400, 4200, 2800); ground.position = Vector2(-250, -200); add_child(ground)
 	decal = Node2D.new(); add_child(decal); decal.draw.connect(draw_decals)
@@ -489,7 +489,7 @@ func hurt_rat(r: Actor, dmg: float, src: Actor, dir := Vector2.ZERO, knock := 0.
 	dmg = r.on_hurt(self, dmg, trap) if r is Boss else RatPack.on_hurt(self, r, dmg, src, dir, trap)
 	dmg = Elements.on_hurt(self, r, dmg, src)
 	dmg = Perks.damage(self, r, dmg, src, trap)
-	dmg = Skill.damage(self, r, dmg, src, trap) * Signature.dream(r)
+	dmg = Skill.damage(self, r, dmg, src, trap) * Signature.dream(r) * Arms.glow(r)
 	if dmg <= 0: return
 	if not r.was_hit and "Weak Knees" in owned: r.slow = Habits.at(self, "Weak Knees")
 	if r is Boss: for c in cats: charge(c, minf(dmg, maxf(0, r.hp)) / r.max_hp * (1.2 if c == src else 0.5))
