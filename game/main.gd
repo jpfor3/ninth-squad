@@ -131,6 +131,7 @@ func _ready() -> void:
 		Orders.arg(a); Team.arg(a)
 		if a.begins_with("--seed="): seed(int(a.substr(7)))
 	for q in ["pack_arsenal", "pack_elements", "pack_story", "pack_detail", "pack_gear", "pack_crew", "pack_rooms", "pack_street", "pack_guests", "pack_night", "pack_sets", "pack_ammo"]: Art.load_pack(q)
+	Sets.pictures()
 	ground = Sprite2D.new(); ground.centered = false; ground.scale = Vector2(0.5, 0.5); ground.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR; ground.region_enabled = true; ground.region_rect = Rect2(-500, -400, 4200, 2800); ground.position = Vector2(-250, -200); add_child(ground)
 	decal = Node2D.new(); add_child(decal); decal.draw.connect(draw_decals)
 	world = Node2D.new(); world.y_sort_enabled = true; add_child(world)
@@ -253,7 +254,7 @@ func next_wave() -> void:
 		cam.position = start_at; Arsenal.reset(self)
 		for d in decoys: d.queue_free()
 		decoys.clear()
-	Orders.wave(self); Twist.reset(); mist = 0; picked = ""; state = "play"; paused = false; clear_t = 0; intro_t = 2.6; spawn_t = 1.6; queue.clear()
+	Orders.wave(self); Twist.reset(); Sets.reset(); mist = 0; picked = ""; state = "play"; paused = false; clear_t = 0; intro_t = 2.6; spawn_t = 1.6; queue.clear()
 	for c in cats:
 		Skill.wave(c); c.thick = "Thick Fur" in owned; c.tag = true; c.charged = false; c.traps = max_traps(c); c.ammo = c.mag; c.reload = 0; c.shield = 60.0 if "bulwark" in c.st.get("two", []) else 0.0
 	if Story.now:
@@ -479,7 +480,7 @@ func puff(p: Vector2, n: int, tex := "smoke", v := 60.0, k := 1.0) -> void:
 	if Team.on: Team.puff(self, p, n, tex, v, k); return
 	for i in n:
 		if parts.size() < 140: parts.append({"p": p, "v": Vector2.from_angle(randf() * TAU) * randf_range(0.2, 1) * v, "t": 0.0, "l": randf_range(0.25, 0.55), "n": tex, "k": randf_range(0.5, 1.1) * k})
-func power(c: Actor) -> float: return (1.4 if "Glass Jaw" in owned else 1.0) * (1 + 0.2 * up.gun) * (1 + mist) * (1 + c.st.get("dmg", 0.0)) * (1 + Gear.ribbon(c)) * Watch.power(self) * (1.15 if Gear.pal(self, c) else 1.0) * Skill.power(self, c) * Gear.oath(self, c)
+func power(c: Actor) -> float: return (1.4 if "Glass Jaw" in owned else 1.0) * (1 + 0.2 * up.gun) * (1 + mist) * (1 + c.st.get("dmg", 0.0)) * (1 + Gear.ribbon(c)) * Watch.power(self) * (1.15 if Gear.pal(self, c) else 1.0) * Skill.power(self, c) * Gear.oath(self, c) * Sets.power(c)
 # ---------------------------------------------------------------- damage
 func hurt_rat(r: Actor, dmg: float, src: Actor, dir := Vector2.ZERO, knock := 0.0, trap := false) -> void:
 	if r.dead or Recruits.safe(self, r, trap): return
@@ -515,6 +516,7 @@ func kill(r: Actor, src: Actor, trap: bool) -> void:
 	puff(r.position + Vector2(0, -8), 4)
 	var tw := create_tween(); tw.tween_property(r, "rotation", 1.5 * signf(r.push.x + 0.01), 0.18); tw.parallel().tween_property(r, "position", r.position + r.push * 0.2, 0.18); tw.tween_property(r, "modulate:a", 0.0, 0.5); tw.tween_callback(r.queue_free)
 	if src and is_instance_valid(src) and src in cats: Gear.flare(self, src, r)
+	Sets.on_kill(self, r, src)
 	Perks.on_kill(self, r, src); RatPack.on_death(self, r, src); Twist.on_kill(self, r, src); Elements.on_death(self, r, src)
 	drop("scrap", r.position, 3 if r.elite else 1)
 	if randf() < (1.0 if r.elite else 0.42): drop({"runner": "leather", "trooper": "powder", "shield": "plate"}.get(r.kind, RatPack.KINDS.get(r.kind, Recruits.KINDS.get(r.kind, {})).get("drop", "plate")), r.position, 3 if r.elite else 1)
@@ -537,6 +539,7 @@ func hurt_cat(c: Actor, dmg: float, dir := Vector2.ZERO) -> void:
 	if Skill.on(c, "root") and Skill.still(c): dmg *= 0.75
 	dmg *= Orders.risk(self, c) * float(Story.now.get("soft", 1.0)) * Team.harsh() * Heat.HITS[heat]
 	dmg *= pow(0.94, up.vest) * (1.0 + 0.04 * wave) * (1 - Save.soak(c.st.get("armour", 0)))
+	Sets.hurt(c)
 	if c.shield > 0:
 		var cut := minf(c.shield, dmg); c.shield -= cut; dmg -= cut
 		if c.shield <= 0 and "bulwark" in c.st.get("four", []): boom(c.position, 105, 90 * power(c), c)
@@ -627,8 +630,8 @@ func merge(d: Dictionary) -> void:
 		o.n += d.n; o.node.scale *= minf(1.45, 1 + 0.12 * (o.n - 1)) / minf(1.45, 1 + 0.12 * (o.n - d.n - 1)); drops.erase(d); d.node.queue_free(); return
 func collect(d: Dictionary) -> void:
 	d.node.queue_free(); var many: int = d.get("n", 1)
-	if d.k == "medkit": for c in cats: if not c.down: c.hp = minf(c.max_hp, c.hp + 30 * many)
-	if d.k == "medkit": hud.feed("Field kit", "+%d health" % (30 * many), "gadget_medkit")
+	if d.k == "medkit": for c in cats: if not c.down: c.hp = minf(c.max_hp, c.hp + Sets.kit(self) * many)
+	if d.k == "medkit": hud.feed("Field kit", "+%d health" % (Sets.kit(self) * many), "gadget_medkit")
 	elif d.k == "fire": core = "fire"; play("win"); hud.banner("Fire core", "Your guns set rats on fire. Shoot your own traps to charge them.")
 	else:
 		var n := (6 if Watch.gift(self, "scrap") else 4) if d.k == "scrap" else 2 if Watch.gift(self, "mats") else 1; if d.k == "scrap": n *= Twist.scrap()
@@ -643,7 +646,7 @@ func tick_drops(dt: float) -> void:
 		if c and d.t > 0.35: s.position += (c.position - s.position).normalized() * (170 + d.t * 60) * dt
 		else: s.position += d.v * dt
 		if d.k == "fire": s.scale = Vector2.ONE * (0.17 + sin(d.t * 5) * 0.012)
-		if bd < 14 and d.t > 0.3: drops.erase(d); collect(d)
+		if bd < 14 and d.t > 0.3: drops.erase(d); collect(d); for i in d.n: Sets.found(self, c)
 		elif c == null and d.k != "fire" and d.t >= LIES and d.t - dt < LIES: merge(d)
 # ---------------------------------------------------------------- cats
 func reach(c: Actor) -> float: return Arsenal.GUNS[c.gun].reach
@@ -666,7 +669,7 @@ func fire(c: Actor) -> void:
 	if c.ammo <= 0: start_reload(c); return
 	var was := c.cool; var last := c.ammo == 1 and Signature.last(self, c); if c.over <= 0: c.ammo -= 1
 	var k := power(c) * (Habits.at(self, "Empty Chamber") if last and "Empty Chamber" in owned else 1.0); var haste := Skill.pace(self, c) * (1.5 if c.over > 0 else 1.0) * Habits.at(self, "Cornered") if "Cornered" in owned and rats_in(c.position, 90) >= 5 else Skill.pace(self, c) * (1.5 if c.over > 0 else 1.0); if "Hair Trigger" in owned: haste *= 1.3
-	var m := muzzle(c)
+	var m := muzzle(c); Sets.aimed(self, c, m, last and c.over <= 0)
 	parts.append({"p": m + c.aim * 15, "v": Vector2.ZERO, "t": 0.0, "l": 0.06, "n": "muzzle", "k": 1.0}); c.kick = 5
 	if Arsenal.fire(self, c, m, k, haste): pass
 	elif Arsenal.base(c.gun) == "shotgun":
@@ -677,7 +680,7 @@ func fire(c: Actor) -> void:
 		var crit := Arsenal.crit(c); c.cool = 1.05 / haste; play("launch"); c.push -= c.aim * 40; var tg: Vector2 = Team.mark(self, c, m) if Team.on else lock(c) if c.bot or hud.auto else hud.world_mouse(); var far := clampf(tg.distance_to(m), 60, 340) if tg != Vector2.ZERO else 260.0
 		bullets.append({"p": m, "v": c.aim * 400, "l": far, "d": 105.0 * k * crit, "by": c, "k": "rocket", "o": c.position, "crit": crit})
 	if Team.on and was > -Team.TICK and c.gun != "night_shift": c.cool += was      # the rest of a tick is not lost
-	Signature.fired(self, c, m, last, was)
+	Signature.fired(self, c, m, last, was); Sets.shot(self, c)
 	if c == me: shake(2.0 if Arsenal.base(c.gun) == "shotgun" else 3.0)
 	if c.ammo <= 0: start_reload(c)
 func start_reload(c: Actor) -> void:
@@ -733,7 +736,7 @@ func cast(c: Actor) -> void:
 	play("horn", -6); Elements.cast(self, c, spell); if Gear.has(c, "echo"): Gear.echoes.append({"by": c, "el": spell, "t": 1.0})
 func tick_cat(c: Actor, dt: float) -> void:
 	c.spell_t -= dt; c.cool -= dt; c.dash_cd -= dt; c.safe -= dt; c.t += dt; c.over -= dt
-	Skill.tick(self, c, dt)
+	Skill.tick(self, c, dt); Sets.tick(c, dt)
 	if c.kind == "boulder" and c.vel.length() < 14 and not c.down: c.shield = maxf(c.shield, minf(65.0 if Skill.on(c, "thick") else 40.0, c.shield + dt * 9))
 	if c.kind == "sable" and not c.down: Skill.heal(self, c, dt)
 	if c.reload > 0:
@@ -744,9 +747,9 @@ func tick_cat(c: Actor, dt: float) -> void:
 		if c.trap_t > 8: c.trap_t = 0; c.traps += 1
 	if c.down:
 		c.vel = Vector2.ZERO; var near := cats.any(func(a): return not a.down and dist(a.position, c.position) < 36)
-		c.revive = clampf(c.revive + dt * (0.9 if Gear.hand(self, c) or (near and cats.any(func(a): return not a.down and Skill.on(a, "hands"))) else 0.45 if near else -0.2) * (Rooms.nurse() if near else 1.0), 0, 1)
+		c.revive = clampf(c.revive + dt * (0.9 if Gear.hand(self, c) or Sets.hand(self, c) or (near and cats.any(func(a): return not a.down and Skill.on(a, "hands"))) else 0.45 if near else -0.2) * (Rooms.nurse() if near else 1.0), 0, 1)
 		if c.revive >= 1: for a in cats: if not a.down and dist(a.position, c.position) < 36: charge(a, 0.25)
-		if c.revive >= 1: Rooms.helped = true; c.down = false; c.hp = c.max_hp * 0.5; c.safe = 1.5; play("win", -6); say(c.position + Vector2(0, -56), "Back up", Color("a8ec84"), 17)
+		if c.revive >= 1: Rooms.helped = true; c.down = false; c.hp = c.max_hp * 0.5; c.safe = 1.5; Sets.up(self, c); play("win", -6); say(c.position + Vector2(0, -56), "Back up", Color("a8ec84"), 17)
 		c.animate(dt); return
 	if "Warm Blood" in owned: c.hp = minf(c.max_hp, c.hp + dt * Habits.at(self, "Warm Blood"))
 	var want := Vector2.ZERO
@@ -872,7 +875,7 @@ func tick_bullets(dt: float) -> void:
 		if b.k == "rat":
 			for c in cats + decoys:
 				if not c.down and Vector2(b.p.x - c.position.x, (b.p.y - c.position.y + 17) * 0.8).length() < 13:
-					hurt_cat(c, b.d, b.v.normalized()); gone = true; break
+					Sets.by = b.by; hurt_cat(c, b.d, b.v.normalized()); Sets.by = null; gone = true; break
 		else:
 			if core == "fire":
 				for t in traps: if not t.fire and t.st == "armed" and t.fly <= 0 and dist(t.p, ground) < 17: t.fire = true; play("pick"); say(t.p + Vector2(0, -26), "Charged", Color("ff9a5a"), 13); puff(t.p, 3, "flame", 20, 0.5)
@@ -895,6 +898,7 @@ func tick_bullets(dt: float) -> void:
 		if gone:
 			bullets.remove_at(i)
 			if b.has("sig"): Signature.land(self, b)
+			if b.has("blast"): Sets.land(self, b)
 			if b.k == "rocket": var k0 := kills; Feel.hot = b.crit > 1; boom(b.p + Vector2(0, 12), 60, b.d, b.by, false, core == "fire"); Feel.hot = false; if kills > k0: Arsenal.night(b.by, b.crit)
 			if b.k == "rocket" and core: for a in rats: if dist(a.position, b.p) < 60: Elements.apply(self, a, core, b.by, 1.0)
 # ---------------------------------------------------------------- frame
@@ -940,13 +944,13 @@ func step(dt: float) -> void:
 	for r in rats.duplicate():
 		if r.dead: continue
 		if r is Boss: tick_boss(r, dt * (0.6 if still_t > 0 else 1.0))
-		else: tick_rat(r, dt * (0.35 if still_t > 0 else 1.0))
+		else: Sets.by = r; tick_rat(r, dt * (0.35 if still_t > 0 else 1.0)); Sets.by = null
 		if state != "play": return
 	for d in decoys.duplicate():
 		d.t -= dt; d.animate(dt); if d.t <= 0 or d.hp <= 0: puff(d.position, 8); decoys.erase(d); Team.bury(d); if is_instance_valid(d.loaded): boom(d.position, 120, 160 * power(d.loaded), d.loaded)
 	Story.step(self, dt); Drill.step(self, dt); Orders.step(self, dt)
 	if state != "play": return
-	RatPack.step(self, dt); Arsenal.step(self, dt); Gear.step(self, dt); Twist.step(self, dt); Street.step(self, dt); Elements.step(self, dt); Feel.step(self, dt); spread(); tick_bullets(dt); tick_traps(dt); tick_drops(dt)
+	RatPack.step(self, dt); Arsenal.step(self, dt); Gear.step(self, dt); Sets.step(self, dt); Twist.step(self, dt); Street.step(self, dt); Elements.step(self, dt); Feel.step(self, dt); spread(); tick_bullets(dt); tick_traps(dt); tick_drops(dt)
 	if state != "play": return
 	for p in pools:
 		p.t -= dt
@@ -974,7 +978,7 @@ func oval(c: CanvasItem, p: Vector2, r: float, col: Color, w := 0.0, a0 := 0.0, 
 	else: c.draw_circle(Vector2.ZERO, r, col)
 	c.draw_set_transform(Vector2.ZERO)
 func draw_decals() -> void:
-	var c := decal; var rift := Color("7ff5e6"); Street.draw_ground(self, c); Nights.draw_ground(self, c)
+	var c := decal; var rift := Color("7ff5e6"); Street.draw_ground(self, c); Sets.draw_ground(self, c); Nights.draw_ground(self, c)
 	for n in naps: var k: float = 1 - pow(1 - n.t / 0.9, 3); oval(c, n.p, 210 * k, Color(1, 0.85, 0.5, 0.16 * (1 - n.t / 0.9))); oval(c, n.p, 210 * k, Color(1, 0.88, 0.6, 0.9 * (1 - n.t / 0.9)), 3)
 	for p in pools:
 		var a: float = minf(1, p.t); oval(c, p.p, p.r, Color(0.95, 0.75, 0.4, 0.11 * a)); oval(c, p.p, p.r, Color(0.95, 0.75, 0.4, 0.22 * a), 1.2)      # our own fire stays quiet, red is for danger

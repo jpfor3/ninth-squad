@@ -387,6 +387,7 @@ static func loot(h, b: Vector2, w: float, tall: float, win: bool) -> void:
 		h.label(h, r.position + Vector2(33, 24), str(int(kept * clampf(Kit.age() * 1.6, 0, 1))), 17, AMB if n == 0 else BONE); if not win and all: h.label(h, r.position + Vector2(cw - 6, 24), "-%d" % (all - kept), 13, Kit.DOWN, 2)
 		n += 1
 	var bag: Array = g.bag.duplicate(); bag.sort_custom(ahead); var hs := crew(g); var good := bag.filter(better.bind(hs)).size(); h.label(h, b + Vector2(18, 95), "Armour", 14); h.label(h, b + Vector2(64, 95), "%d %s, best first" % [bag.size(), "piece" if bag.size() == 1 else "pieces"] if bag else "none this time", 13, SOFT, 0, false, h.semi)
+	if win and Story.now and Sets.news: h.label(h, b + Vector2(w - 18, 95), "New armour set: " + Save.SETS[Sets.news].name, 13, RIFT, 2, false, h.semi)
 	for i in mini(14, bag.size()): Kit.cell(h, Rect2(b + Vector2(16 + (i % 7) * 53.6, 103 + (i / 7) * 53), Vector2(48, 48)), bag[i], false, "up" if better(bag[i], hs) else "")
 	if good and bag.size() < 12:
 		var r := Rect2(b + Vector2(w - 172, 157), Vector2(156, 46)); Kit.box(h, r, Color(0.16, 0.34, 0.17, 0.6), Color(0.11, 0.24, 0.13, 0.5), Color("6fae62"), 1.2); h.label(h, r.position + Vector2(10, 19), "%d %s more armour" % [good, "has" if good == 1 else "have"], 13, BONE, 0, false, h.semi); h.label(h, r.position + Vector2(10, 35), "than your squad wears", 13, BONE, 0, false, h.semi)

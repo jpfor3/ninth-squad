@@ -19,7 +19,7 @@ static func setup(g) -> void:
 	Save.mute = true; rng.seed = hash([arg("seed", "1"), arg("host"), arg("join"), arg("hero"), "bot"]); Team.drive = arg("drive", "bot" if not OS.has_feature("web") else ""); Team.every = int(arg("every", "30"))
 	var k := int(arg("save", "2")); Save.d = Save.fresh(); if k: Story.pretend(mini(k, 4), 5)
 	Save.d.heroes = Save.HEROES.keys(); for h in Save.HEROES: Save.d.xp[h] = [0, 60 * 4, 60 * 25, 60 * 81, 60 * 81][k]; Save.d.skill[h] = [[-1, -1, -1], [0, 1, 0], [1, 0, 1], [0, 0, 0], [1, 1, 1]][k]; if k > 2: Save.d.own.append(h); Save.d.gun[h] = Arsenal.own_gun(h)
-	if k: var c: Array = Gear.COLLARS.keys(); var i := 0; for h in Save.HEROES: Save.d.collar[h] = c[(i * 2 + k) % c.size()]; i += 1; if not Save.d.eq.has(h): Save.d.eq[h] = {}; for s in Save.SLOTS: Save.d.eq[h][s] = {"set": Save.SETS.keys()[(i + k) % 8], "slot": s, "rar": mini(k, 4), "lvl": k}
+	if k: var c: Array = Gear.COLLARS.keys(); var i := 0; for h in Save.HEROES: Save.d.collar[h] = c[(i * 2 + k) % c.size()]; i += 1; if not Save.d.eq.has(h): Save.d.eq[h] = {}; for s in Save.SLOTS: Save.d.eq[h][s] = {"set": Save.SETS.keys()[(i + k) % Save.SETS.size()], "slot": s, "rar": mini(k, 4), "lvl": k}
 	Save.d.bank = {"scrap": 100, "leather": 0, "powder": 0, "plate": 0}; Save.d.stash = []; Save.d.slots = Save.SLOTS.keys().slice(0, k + 1); Save.d.spells = k > 0; Save.d.taught = ["move", "gun", "dash", "trap", "ult", "spell"] if k % 2 else []; if k == 0: Save.d.collar = {}; Save.d.eq = {}
 	if arg("gun"): Save.d.gun[arg("hero")] = arg("gun"); Save.d.own.append(arg("hero"))
 	if Team.args.has("warm"):      # this device has already played alone, in another street, with other rules

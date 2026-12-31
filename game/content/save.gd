@@ -27,7 +27,15 @@ const SETS := {
 	"trapper": {"name": "Trapper", "mat": "leather", "two": "Traps come back 35% faster", "four": "Dash over your trap: it goes off, 50% stronger",
 		"head": ["Wire hood", 15, "hp", 15.0, "Health +15"], "body": ["Tool coat", 30, "trap", 0.12, "Trap damage +12%"], "paws": ["Spring gloves", 10, "trap", 0.08, "Trap damage +8%"], "feet": ["Soft treads", 13, "speed", 0.03, "Speed +3%"]},
 	"handler": {"name": "Handler", "mat": "leather", "two": "Partner: 15% more damage, back up faster", "four": "Your ultimate fills half of your partner's",
-		"head": ["Tag-reader hood", 15, "hp", 15.0, "Health +15"], "body": ["Keeper's coat", 29, "hp", 25.0, "Health +25"], "paws": ["Handler's gloves", 10, "reload", 0.12, "Reload 12% faster"], "feet": ["Quiet clogs", 13, "speed", 0.04, "Speed +4%"]}}
+		"head": ["Tag-reader hood", 15, "hp", 15.0, "Health +15"], "body": ["Keeper's coat", 29, "hp", 25.0, "Health +25"], "paws": ["Handler's gloves", 10, "reload", 0.12, "Reload 12% faster"], "feet": ["Quiet clogs", 13, "speed", 0.04, "Speed +4%"]},
+	"scavenger": {"name": "Scavenger", "mat": "leather", "two": "Finds fly to you from twice as far", "four": "Every 25th find sets off a scrap blast around you",
+		"head": ["Cap-lined hat", 14, "hp", 15.0, "Health +15"], "body": ["Pouch coat", 29, "hp", 20.0, "Health +20"], "paws": ["Picker's gloves", 10, "reload", 0.12, "Reload 12% faster"], "feet": ["Patched boots", 13, "speed", 0.05, "Speed +5%"]},
+	"siege": {"name": "Siege Gunner", "mat": "plate", "two": "Stand still for a second: damage +15%", "four": "The last shot of a magazine explodes",
+		"head": ["Gunner's helmet", 25, "dmg", 0.04, "Damage +4%"], "body": ["Ammo harness", 54, "mag", 0.15, "Magazine +15%"], "paws": ["Recoil mitts", 18, "reload", 0.12, "Reload 12% faster"], "feet": ["Braced boots", 22, "nopush", 1.0, "Cannot be pushed"]},
+	"medic": {"name": "Field Medic", "mat": "leather", "two": "Medkits heal 50% more", "four": "Help up in half the time, both get a shield of 40",
+		"head": ["Medic's cap", 14, "hp", 20.0, "Health +20"], "body": ["Field coat", 31, "hp", 30.0, "Health +30"], "paws": ["Bandaged paws", 10, "ult", 0.12, "Ultimate charges 12% faster"], "feet": ["Runner's wraps", 12, "speed", 0.05, "Speed +5%"]},
+	"ember": {"name": "Cinder Guard", "mat": "powder", "two": "Rats that hit you catch fire", "four": "Burning rats explode when they die",
+		"head": ["Brigade helmet", 17, "hp", 15.0, "Health +15"], "body": ["Charred coat", 33, "hp", 20.0, "Health +20"], "paws": ["Coal gloves", 11, "build", 0.15, "Elements build up 15% faster"], "feet": ["Ash boots", 13, "dash", 0.12, "Dash distance +12%"]}}
 const STASH := 40
 static var d := {}
 static var mute := false      # simulations never write
@@ -80,8 +88,8 @@ static func bonus(it: Dictionary) -> String:
 	var rx := RegEx.create_from_string("\\d+"); var m := rx.search(p[4])
 	return rx.sub(p[4], str(roundi(int(m.get_string()) * (1 + 0.2 * it.rar)))) if m else p[4]
 static func name_of(it: Dictionary) -> String: return SETS[it.set][it.slot][0]
-## sets that can drop: Riftwalker needs a core and a spell, Trapper comes with chapter 2, Handler with chapter 3. Half of all drops belong to a set your leader already wears.
-static func kinds() -> Array: return SETS.keys().filter(func(k): return {"rift": d.spells, "trapper": Story.is_open(1, 0), "handler": Story.is_open(2, 0)}.get(k, true))
+## sets that can drop: Riftwalker needs a core and a spell, Trapper comes with chapter 2, Handler with chapter 3, the later ones as in Sets.NEEDS. Half of all drops belong to a set your leader already wears.
+static func kinds() -> Array: return SETS.keys().filter(func(k): return {"rift": d.spells, "trapper": Story.is_open(1, 0), "handler": Story.is_open(2, 0)}.get(k, Sets.is_open(k, d.done)))
 static func pick_set() -> String:
 	var mine: Array = sets(pair(false)[0]).keys().filter(func(k): return k in kinds())
 	return mine.pick_random() if mine and randf() < 0.5 else kinds().pick_random()
