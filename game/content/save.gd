@@ -1,13 +1,13 @@
 class_name Save
 ## What stays between runs: story progress, heroes, armour, materials. Everything is one dictionary in user://save.cfg.
 const HEROES := {
-	"rook": {"name": "Rook", "role": "Leader", "gun": "shotgun", "hp": 110.0, "speed": 126.0, "passive": "Rats killed at close range drop more scrap.", "ult": "Hold the Line", "ult_text": "Nobody can be hurt for four seconds."},
-	"boulder": {"name": "Boulder", "role": "Tank", "gun": "launcher", "hp": 145.0, "speed": 112.0, "passive": "Standing still builds a shield.", "ult": "Bunker", "ult_text": "A wall that rats attack first."},
-	"sonjimon": {"name": "Sonjimon", "role": "Drifter", "gun": "harpoon", "hp": 115.0, "speed": 142.0, "passive": "ADHD superpower: rats slower, she's faster.", "ult": "Take It Easy", "ult_text": "Rats around her nap for four seconds."},
-	"ash": {"name": "Ash", "role": "Attacker", "gun": "smg", "hp": 95.0, "speed": 134.0, "passive": "Fires faster the more rats are near.", "ult": "Overclock", "ult_text": "Five seconds of fast fire without reloading."},
-	"sable": {"name": "Sable", "role": "Medic", "gun": "sprayer", "hp": 105.0, "speed": 120.0, "passive": "The squad heals slowly.", "ult": "Second Wind", "ult_text": "Brings back the fallen and heals everyone."},
-	"flint": {"name": "Flint", "role": "Engineer", "gun": "pistols", "hp": 110.0, "speed": 122.0, "passive": "Traps come back twice as fast.", "ult": "Scrapstorm", "ult_text": "A ring of eight mousetraps."},
-	"vesper": {"name": "Vesper", "role": "Sniper", "gun": "railgun", "hp": 90.0, "speed": 124.0, "passive": "12% more damage. Every kill heals 3 health.", "ult": "Dead Silence", "ult_text": "Time slows down for the rats."}}
+	"rook": {"name": "Rook", "role": "Leader", "gun": "shotgun", "hp": 128.0, "speed": 126.0, "passive": "Two close kills in a row load a heavy shove.", "ult": "Hold the Line", "ult_text": "Nobody can be hurt for four seconds."},
+	"boulder": {"name": "Boulder", "role": "Tank", "gun": "launcher", "hp": 130.0, "speed": 112.0, "passive": "Standing still builds a shield. It bursts.", "ult": "Bunker", "ult_text": "A wall that rats attack first."},
+	"sonjimon": {"name": "Sonjimon", "role": "Drifter", "gun": "harpoon", "hp": 125.0, "speed": 142.0, "passive": "ADHD superpower: rats slower, she's faster.", "ult": "Take It Easy", "ult_text": "Rats around her nap for four seconds."},
+	"ash": {"name": "Ash", "role": "Attacker", "gun": "smg", "hp": 120.0, "speed": 134.0, "passive": "Faster near rats. A dash past them reloads.", "ult": "Overclock", "ult_text": "Five seconds of fast fire without reloading."},
+	"sable": {"name": "Sable", "role": "Medic", "gun": "sprayer", "hp": 100.0, "speed": 120.0, "passive": "Heals the squad. A dash leaves clean ground.", "ult": "Second Wind", "ult_text": "Brings back the fallen and heals everyone."},
+	"flint": {"name": "Flint", "role": "Engineer", "gun": "pistols", "hp": 128.0, "speed": 122.0, "passive": "Fast traps that set each other off.", "ult": "Scrapstorm", "ult_text": "A ring of eight mousetraps."},
+	"vesper": {"name": "Vesper", "role": "Sniper", "gun": "railgun", "hp": 85.0, "speed": 124.0, "passive": "Kills heal. A held shot hits much harder.", "ult": "Dead Silence", "ult_text": "Time slows down for the rats."}}
 const SLOTS := {"head": "Helmet", "body": "Vest", "paws": "Gloves", "feet": "Boots"}
 const RAR := [["Worn", Color("9aa5a6")], ["Solid", Color("7fc46a")], ["Rare", Color("4fa8e8")], ["Epic", Color("c07af0")], ["Relic", Color("ff9a3c")]]
 ## each piece: name, armour, one bonus [key, value, text]

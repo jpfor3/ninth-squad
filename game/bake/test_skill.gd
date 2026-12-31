@@ -41,8 +41,8 @@ func _process(_d) -> bool:
 	c = go("boulder"); c.shield = 0; for i in 600: m.tick_cat(c, 0.02)
 	t("shield 40", near(c.shield, 40)); c = go("boulder", 0, 0); for i in 600: m.tick_cat(c, 0.02)
 	t("thick", near(c.shield, 65)); c = go("boulder", 0, 1); c.shield = 0; c.vel = Vector2(90, 0); for i in 50: Skill.tick(m, c, 0.02)
-	t("walk", near(c.shield, 4.5))
-	for k in 2: c = go("boulder", 1, k); r = rat(Vector2(860, 560)); c.aim = Vector2.RIGHT; c.ult = 1; m.ultimate(c); var b: Actor = m.decoys[-1]; t("bunker %d" % k, b.hp == (840.0 if k == 0 else 420.0)); x = r.hp; b.t = 0.01; m.step(0.02); m.step(0.02); t("blast %d" % k, (x - r.hp > 90) == (k == 1))
+	t("walk", near(c.shield, Quirk.BUILD / 2))
+	for k in 2: c = go("boulder", 1, k); r = rat(Vector2(860, 560)); c.aim = Vector2.RIGHT; c.ult = 1; m.ultimate(c); var b: Actor = m.decoys[-1]; t("bunker %d" % k, b.hp == Quirk.bunker() * (2 if k == 0 else 1)); x = r.hp; b.t = 0.01; m.step(0.02); m.step(0.02); t("blast %d" % k, (x - r.hp > 90) == (k == 1))
 	c = go("boulder"); c.safe = 0; c.shield = 0; c.vel = Vector2.ZERO; m.hurt_cat(c, 40); x = c.max_hp - c.hp; c = go("boulder", 2, 0); c.safe = 0; c.shield = 0; c.vel = Vector2.ZERO; m.hurt_cat(c, 40); t("root", near((c.max_hp - c.hp) / x, 0.75))
 	# sonjimon
 	c = go("sonjimon", 0, 0); t("lazy", m.calm(rat(Vector2(900, 520))) == 0.6 and m.calm(rat(Vector2(1000, 520))) == 1.0); c = go("sonjimon", 0, 1); t("wide", m.calm(rat(Vector2(1000, 520))) == 0.75)
@@ -56,11 +56,11 @@ func _process(_d) -> bool:
 	c = go("ash", 2, 0); c.ammo = 5; m.kill(rat(Vector2(900, 520)), c, false); t("streak", c.ammo == 7); c = go("ash", 2, 1); c.ammo = 1; c.reload = 1; m.dash(c, Vector2.LEFT); t("slide", c.ammo == c.mag and c.reload == 0)
 	# sable
 	for k in [-1, 0]: c = go("sable", k, 0); c.hp = 20; for i in 50: Skill.heal(m, c, 0.02)
-	t("doctor", near(c.hp, 21.4))
+	t("doctor", near(c.hp, 20.7))
 	for k in [-1, 0]: c = go("sable", k, 1); var a: Actor = m.cats[1]; a.position = c.position; a.down = true; a.revive = 0; m.tick_cat(a, 0.1); if k < 0: x = a.revive
 	t("hands", near(m.cats[1].revive / x, 2)); c = go("sable", 1, 0); x = m.power(c); c.ult = 1; m.ultimate(c); t("rush", near(m.power(c) / x, 1.3)); for i in 310: Skill.tick(m, c, 0.02)
 	t("rush ends", near(m.power(c), x)); c = go("sable", 1, 1); r = rat(Vector2(880, 520)); c.ult = 1; m.ultimate(c); t("air", r.push.x > 300 and r.stun >= 1)
-	c = go("sable", 2, 0); c.shield = 0; for i in 1000: Skill.heal(m, c, 0.02)
+	c = go("sable", 2, 0); c.shield = 0; for i in 1600: Skill.heal(m, c, 0.02)
 	t("over", near(c.shield, 30))
 	# flint
 	c = go("flint"); x = m.max_traps(c); c = go("flint", 0, 0); t("pockets", m.max_traps(c) == x + 2 and c.traps == x + 2); c = go("flint"); c.ult = 1; m.ultimate(c); x = m.traps[-1].k; var many: int = m.traps.size(); c = go("flint", 1, 0); c.ult = 1; m.ultimate(c); t("storm", near(m.traps[-1].k / x, 1.6) and m.traps.size() == many)

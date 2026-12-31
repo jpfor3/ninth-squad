@@ -109,6 +109,8 @@ var still_t := 0.0        # Dead Silence: rats are slow
 var sim_mission := ""
 var sim_with: PackedStringArray = []
 var sim_t := 0.0
+var sim_team: PackedStringArray = []      # --team=ash,flint
+var sim_gun := ""      # --hold-gun=launcher: what the first cat starts with
 var ache := 0.0             # for the bots: health bars lost in this run, and how often a cat went down
 var falls := 0
 func _ready() -> void:
@@ -120,6 +122,8 @@ func _ready() -> void:
 		if a.begins_with("--mission="): sim_mission = a.substr(10)
 		if a.begins_with("--job="): sim_mission = a.substr(6)      # rook-1
 		if a.begins_with("--with="): sim_with = a.substr(7).split(",")      # gear for the bot that leads: --with=harpoon,turret,twin
+		if a.begins_with("--team="): sim_team = a.substr(7).split(",")
+		if a.begins_with("--hold-gun="): sim_gun = a.substr(11)
 		if a.begins_with("--mode="): mode = a.substr(7)
 		if a.begins_with("--shift="): Watch.shift = int(a.substr(8))
 		if a.begins_with("--rank="): sim_rank = int(a.substr(7))
@@ -243,10 +247,13 @@ func start_run(h: String) -> void:
 	if story and Story.now.get("friend", "") in team: team.erase(Story.now.friend)
 	if story and Story.now.has("alone"): team = [h]
 	if not story: team = Watch.team(self, team)
+	if sim_team: team = Array(sim_team)
 	for k in team:
 		var c := Save.build(k); c.position = start_at + Vector2(44 * cats.size(), 0); c.bot = cats.size() > 0 or sim
 		world.add_child(c); cats.append(c)
-	me = cats[0]; Watch.equip(self); cam.position = me.position; wave = maxi(0, sim_from - 1); if sim_from > 1: up = {"gun": sim_from / 2, "vest": sim_from / 2, "trap": sim_from / 3}; street.map = (wave / 5) % Maps.LIST.size(); street.boss = (wave / 5) % 3; load_map(street.map)
+	me = cats[0]; Watch.equip(self)
+	if sim_gun: arm(me, sim_gun)
+	cam.position = me.position; wave = maxi(0, sim_from - 1); if sim_from > 1: up = {"gun": sim_from / 2, "vest": sim_from / 2, "trap": sim_from / 3}; street.map = (wave / 5) % Maps.LIST.size(); street.boss = (wave / 5) % 3; load_map(street.map)
 	Bosses.asked(self)
 	if story: wave = Story.now.level - 1; Story.setup(self)
 	next_wave()
@@ -705,7 +712,7 @@ func dash(c: Actor, d: Vector2) -> void:
 	if c == me: did.dash = true
 	if Skill.on(c, "slide"): c.ammo = c.mag; c.reload = 0
 	if d == Vector2.ZERO: d = -c.aim if c.bot else c.aim
-	c.dash_dir = d.normalized(); c.dash_t = 0.17; c.dash_cd = 1.7 * (1.5 if "Heavy Paws" in owned else 1.0) * (1.5 if Watch.on(self, "thin") else 1.0) * (0.7 if "runner" in c.st.get("two", []) else 1.0) * (0.8 if Gear.has(c, "clock") else 1.0); c.safe = maxf(c.safe, 0.2 + (Habits.at(self, "Landing Feet") if "Landing Feet" in owned else 0.0)); c.dash_hit = {}; play("dash"); puff(c.position, 4, "smoke", 40); Gear.swap(self, c)
+	c.dash_dir = d.normalized(); c.dash_t = 0.17; Quirk.dashed(c); c.dash_cd = 1.7 * (1.5 if "Heavy Paws" in owned else 1.0) * (1.5 if Watch.on(self, "thin") else 1.0) * (0.7 if "runner" in c.st.get("two", []) else 1.0) * (0.8 if Gear.has(c, "clock") else 1.0); c.safe = maxf(c.safe, 0.2 + (Habits.at(self, "Landing Feet") if "Landing Feet" in owned else 0.0)); c.dash_hit = {}; play("dash"); puff(c.position, 4, "smoke", 40); Gear.swap(self, c)
 	if "runner" in c.st.get("four", []):
 		var b := Actor.new().setup(c.kind, 70, 0, 9); b.position = c.position; b.t = 2.5; b.modulate = Color(0.6, 1, 0.95, 0.55); b.look = c.look; b.skin = c.skin; world.add_child(b); decoys.append(b)
 	if "Exit Plan" in owned: set_trap(c, c.position, false, true)
@@ -729,8 +736,8 @@ func ultimate(c: Actor) -> void:
 				for i in 8: var q := c.position + Vector2.from_angle(TAU * i / 8) * Vector2(74, 52); if not in_wall(q): set_trap(c, q, true, true); if Skill.on(c, "storm"): traps[-1].k *= 1.6
 	else:
 		var bm: Array = Art.man.barrier.duplicate(); bm[4] = 42; bm[5] = 38; Art.man["bunker_1"] = bm
-		var b := Actor.new().setup("bunker", 840 if Skill.on(c, "deep") else 420, 0, 20); if Skill.on(c, "blast"): b.loaded = c
-		b.t = 9.0; b.position = c.position + c.aim * Vector2(60, 40); world.add_child(b); decoys.append(b); say(c.position + Vector2(0, -60), "Bunker", Color("ffcf7a"), 20)
+		var b := Actor.new().setup("bunker", 2 * Quirk.bunker() if Skill.on(c, "deep") else Quirk.bunker(), 0, 20); if Skill.on(c, "blast"): b.loaded = c
+		b.t = 7.0 if Quirk.mode else 9.0; b.position = c.position + c.aim * Vector2(60, 40); world.add_child(b); decoys.append(b); say(c.position + Vector2(0, -60), "Bunker", Color("ffcf7a"), 20)
 ## Take It Easy: everything around her falls asleep, bosses only nod off for a moment
 func nap(c: Actor) -> void:
 	naps.append({"p": c.position, "t": 0.0})
@@ -750,7 +757,7 @@ func cast(c: Actor) -> void:
 func tick_cat(c: Actor, dt: float) -> void:
 	c.spell_t -= dt; c.cool -= dt; c.dash_cd -= dt; c.safe -= dt; c.t += dt; c.over -= dt
 	Skill.tick(self, c, dt); Quirk.tick(self, c, dt); Sets.tick(c, dt)
-	if c.kind == "boulder" and c.vel.length() < 14 and not c.down: c.shield = maxf(c.shield, minf(65.0 if Skill.on(c, "thick") else 40.0, c.shield + dt * 9))
+	if c.kind == "boulder" and c.vel.length() < 14 and not c.down and not Quirk.tired(c): c.shield = maxf(c.shield, minf(65.0 if Skill.on(c, "thick") else 40.0, c.shield + dt * (Quirk.BUILD if Quirk.mode else 9.0)))
 	if c.kind == "sable" and not c.down: Skill.heal(self, c, dt)
 	if c.reload > 0:
 		c.reload -= dt
@@ -791,9 +798,9 @@ func think(c: Actor) -> Vector2:      # the bot: stay with the squad, keep dista
 	for a in cats: if a.down: fallen = a
 	if l != Vector2.ZERO:
 		c.aim = aim_at(c, l)
-		if dist(l, c.position) < reach(c) * 0.97: fire(c)
+		if dist(l, c.position) < minf(reach(c) * 0.97, Quirk.eye(self, c)) and not Quirk.waits(self, c): fire(c)
 	if c.ammo < c.mag / 2 and l == Vector2.ZERO: start_reload(c)
-	var r := near_rat(c.position, 400); var keep: float = Arsenal.GUNS[c.gun].keep
+	var r := near_rat(c.position, 400); var keep: float = minf(Arsenal.GUNS[c.gun].keep, Quirk.room(self, c))
 	if r:
 		var d := dist(r.position, c.position); var away := (c.position - r.position).normalized()
 		if d < keep and l != Vector2.ZERO: go += away * 1.4 + away.orthogonal() * 0.5
@@ -814,7 +821,7 @@ func think(c: Actor) -> Vector2:      # the bot: stay with the squad, keep dista
 		else: go *= 0.3
 	elif lead == null and c.position.distance_to(Maps.LIST[here].centre) > 280: go += (Maps.LIST[here].centre - c.position).normalized() * 0.5
 	if lead == null: go += Twist.pull(self, c)
-	go = Quirk.think(self, c, go)
+	Quirk.think(self, c, go)
 	var crowd := rats_in(c.position, 70)
 	if (crowd >= Orders.crowd(self, c) or Recruits.held.has(c)) and c.dash_cd <= 0: dash(c, go if go != Vector2.ZERO else -c.aim)
 	if Quirk.eager(self, c): set_trap(c, Quirk.place(self, c), false)
@@ -962,7 +969,7 @@ func step(dt: float) -> void:
 	for r in rats.duplicate():
 		if r.dead: continue
 		if r is Boss: tick_boss(r, dt * (0.6 if still_t > 0 else 1.0))
-		else: Sets.by = r; tick_rat(r, dt * (0.35 if still_t > 0 else 1.0)); Sets.by = null
+		else: Sets.by = r; tick_rat(r, dt * ((0.5 if Quirk.mode else 0.35) if still_t > 0 else 1.0)); Sets.by = null
 		if state != "play": return
 	for d in decoys.duplicate():
 		d.t -= dt; d.animate(dt); if d.t <= 0 or d.hp <= 0: puff(d.position, 8); decoys.erase(d); Team.bury(d); if is_instance_valid(d.loaded): boom(d.position, 120, 160 * power(d.loaded), d.loaded)
@@ -996,7 +1003,7 @@ func oval(c: CanvasItem, p: Vector2, r: float, col: Color, w := 0.0, a0 := 0.0, 
 	else: c.draw_circle(Vector2.ZERO, r, col)
 	c.draw_set_transform(Vector2.ZERO)
 func draw_decals() -> void:
-	var c := decal; var rift := Color("7ff5e6"); Street.draw_ground(self, c); Sets.draw_ground(self, c); Nights.draw_ground(self, c)
+	var c := decal; var rift := Color("7ff5e6"); Street.draw_ground(self, c); Sets.draw_ground(self, c); Quirk.draw(self, c); Nights.draw_ground(self, c)
 	for n in naps: var k: float = 1 - pow(1 - n.t / 0.9, 3); oval(c, n.p, 210 * k, Color(1, 0.85, 0.5, 0.16 * (1 - n.t / 0.9))); oval(c, n.p, 210 * k, Color(1, 0.88, 0.6, 0.9 * (1 - n.t / 0.9)), 3)
 	for p in pools:
 		var a: float = minf(1, p.t); oval(c, p.p, p.r, Color(0.95, 0.75, 0.4, 0.11 * a)); oval(c, p.p, p.r, Color(0.95, 0.75, 0.4, 0.22 * a), 1.2)      # our own fire stays quiet, red is for danger

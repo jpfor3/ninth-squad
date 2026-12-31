@@ -50,10 +50,9 @@ const MOST := 0.5
 const BUZZ := 1.75      # Sonjimon's ADHD superpower: always fires and reloads this much faster (her walking speed is in Save.HEROES, the slow rats in calm())
 static func buzz(c: Actor) -> float: return BUZZ if c.kind == "sonjimon" else 1.0
 static func pace(g, c: Actor) -> float:
-	if c.kind in ["sonjimon", "ash"] and Quirk.live(c.kind): return Quirk.pace(g, c, 1.0)
 	if c.kind == "sonjimon": return BUZZ
-	return 1.0 if c.kind != "ash" else 1.1 + minf(MOST, EACH * g.rats_in(c.position, TIGHT))
-const HEAL := 3.0       # Vesper: health for every kill, traps do not count
+	return 1.0 if c.kind != "ash" else (1.1 + minf(MOST, EACH * g.rats_in(c.position, TIGHT))) * Quirk.pace(c)
+const HEAL := 1.5       # Vesper: health for every kill, traps do not count
 static func damage(g, r: Actor, dmg: float, src, trap: bool) -> float:
 	if r.nap > 0 and g.cats.any(func(a): return on(a, "dream")): dmg *= 1.4
 	if trap or not is_instance_valid(src) or src not in g.cats: return dmg
@@ -74,7 +73,7 @@ static func saved(g, c: Actor) -> bool:
 static func tick(g, c: Actor, dt: float) -> void:
 	c.rush -= dt
 	if on(c, "sun") and still(c): c.hp = minf(c.max_hp, c.hp + dt * 2.5)
-	if on(c, "walk") and not still(c) and not c.down: c.shield = maxf(c.shield, minf(65.0 if on(c, "thick") else 40.0, c.shield + dt * 4.5))
+	if on(c, "walk") and not still(c) and not c.down and not Quirk.tired(c): c.shield = maxf(c.shield, minf(65.0 if on(c, "thick") else 40.0, c.shield + dt * Quirk.BUILD / 2))
 ## Sable's healing
 static func heal(g, c: Actor, dt: float) -> void:
 	for a in g.cats:
