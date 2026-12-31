@@ -257,11 +257,12 @@ static func run(v: Dictionary, g) -> Dictionary:
 			"street": o[k] = {"map": whole(s.get("map"), 0, Maps.LIST.size() - 1), "rule": pick(s.get("rule"), Watch.RULES.keys(), ""), "gift": pick(s.get("gift"), Watch.GIFTS.keys(), ""), "boss": whole(s.get("boss"), 0, Watch.NAMES.size() - 1)}
 			"pouch": o[k] = mats(x)
 			"up": o[k] = {"gun": whole(x.get("gun"), 0, 99), "vest": whole(x.get("vest"), 0, 99), "trap": whole(x.get("trap"), 0, 99)}
-			"owned": o[k] = by(x, g.perks.keys() + ["Night Shift"], func(_n): return 1)
+			"owned": o[k] = by(x, g.perks.keys() + ["Night Shift"], func(n): return whole(n, 1, Habits.TOP, 1))
 			"offer": o[k] = ids(x, g.perks.keys() + ["Night Shift"]).slice(0, 3)
 			"core", "spell": o[k] = pick(x, els, "")
 			"trap_kind": o[k] = pick(x, traps, "snap")
 			"bag": o[k] = pieces(x, 60)
+			"haven": o[k] = {"pouch": mats(x.get("pouch")), "bag": pieces(x.get("bag"), 60), "bags": []}
 			"crate":
 				o[k] = {}
 				for q in [["gun", guns], ["trap", traps], ["core", els], ["spell", els]]: if x.get(q[0]) is String and x[q[0]] in q[1]: o[k][q[0]] = x[q[0]]

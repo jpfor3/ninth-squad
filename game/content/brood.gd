@@ -103,7 +103,7 @@ func on_boom(g, p: Vector2, r: float, dmg: float) -> void:
 		if g.dist(e.p, p) >= r + 12: continue
 		hit_egg(g, e, dmg)
 		if e.hp <= 0 and g.dist(e.p, position) < 125: burst += 1
-	if burst and not dead: g.say(position + Vector2(0, -122), "Egg burst", Color("7ff5e6")); stun = maxf(stun, 0.7); g.hurt_rat(self, max_hp * 0.03 * burst, null)
+	if burst and not dead: g.opened(0.05); g.say(position + Vector2(0, -122), "Egg burst", Color("7ff5e6")); stun = maxf(stun, 0.7); g.hurt_rat(self, max_hp * 0.03 * burst, null)
 func aim_point(g) -> Vector2:
 	var best := position + Vector2(0, -38); var bd := 130.0
 	for c in g.cats:

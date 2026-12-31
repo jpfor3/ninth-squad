@@ -83,7 +83,7 @@ func hit_plate(g, i: int, dmg: float) -> void:
 	if i < 0 or plate_hp[i] <= 0 or dead: return
 	g.tally("plate%d" % i, spot(i) + Vector2(0, -10), dmg, Color("c9d3d2")); plate_hp[i] -= dmg; plates[i].modulate = Color.WHITE.lerp(Color(1.0, 0.55, 0.42), 1 - maxf(0, plate_hp[i]) / plate_max)
 	if plate_hp[i] > 0: return
-	plates[i].visible = false; var p := spot(i); g.puff(p, 8, "smoke", 110); g.shake(8); g.play("snap"); g.play("boom", -6)
+	plates[i].visible = false; g.opened(0.06); var p := spot(i); g.puff(p, 8, "smoke", 110); g.shake(8); g.play("snap"); g.play("boom", -6)
 	wreck.append({"p": position + Vector2(randf_range(-60, 60), randf_range(12, 34)), "t": 0.0, "from": p})
 	if left() == 0: stun = 2.6; g.say(position + Vector2(0, -122), "Core open", Color("7ff5e6"), 18)
 	else: g.say(position + Vector2(0, -122), "Plate off, %d left" % left(), Color("ffe07a"))

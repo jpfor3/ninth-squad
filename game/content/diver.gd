@@ -79,7 +79,7 @@ func bring(g) -> void:
 		if i == 23: at = position + Vector2(-44 * face, 6)
 	pump = Actor.new().setup("pump", pump_hp, 0, 15); pump.position = at; g.world.add_child(pump); g.rats.append(pump); g.total += 1; g.play("set"); g.puff(at, 6)
 func gasp(g) -> void:
-	state = "open"; phase_t = 6.0; pump = null; hooked = null; shut = false; dry.clear(); g.shake(8); g.play("snap"); g.puff(at, 10, "smoke", 120); g.say(position + Vector2(0, -112), "No air: he opens the helmet", Color("7ff5e6"), 18)
+	state = "open"; phase_t = 6.0; pump = null; hooked = null; shut = false; dry.clear(); g.opened(); g.shake(8); g.play("snap"); g.puff(at, 10, "smoke", 120); g.say(position + Vector2(0, -112), "No air: he opens the helmet", Color("7ff5e6"), 18)
 # ---- the anchor
 func far(g) -> float: return LONG * clampf(RatPack.sight(g, from, from + to * LONG), 0.1, 1.0)
 func throw(g, dt: float) -> void:

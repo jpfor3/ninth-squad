@@ -91,7 +91,7 @@ static func tick(g, r: Actor, dt: float, tg: Actor, d: float, dir: Vector2) -> V
 	var best: Dictionary = {}; var bd := 420.0
 	if r.st.n < 20: for q in g.drops: if q.k in ["scrap", "leather", "powder", "plate"] and q.node.position.distance_to(r.position) < bd: bd = q.node.position.distance_to(r.position); best = q
 	if best.is_empty() or d < 40: return RatPack.bite(g, r, tg, d, dir, 11.0) if r.state != "hoard" else hungry(r)
-	if bd < 20: g.drops.erase(best); best.node.queue_free(); r.st.food[best.k] = r.st.food.get(best.k, 0) + 1; r.st.n += 1; r.scale = Vector2.ONE * (1 + 0.02 * r.st.n); g.play("pick", -12); return Vector2.ZERO
+	if bd < 20: g.drops.erase(best); best.node.queue_free(); r.st.food[best.k] = r.st.food.get(best.k, 0) + best.n; r.st.n += best.n; r.scale = Vector2.ONE * (1 + 0.02 * mini(20, r.st.n)); g.play("pick", -12); return Vector2.ZERO
 	r.state = ""; return g.steer(r, best.node.position) if g.clear_shot(r.position, best.node.position) else g.steer(r, tg.position)
 static func hungry(r: Actor) -> Vector2: r.state = ""; return Vector2.ZERO
 ## runs from gate to gate, away from cats, then leaves like a thief

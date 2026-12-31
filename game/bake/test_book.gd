@@ -35,7 +35,7 @@ func _process(_d) -> bool:
 	# climbing
 	Story.pretend(3, 5); t("starts at 1", Rank.top() == 1); Rank.choose(m, 3); t("locked", Rank.now() == 1); fresh(1, 9); m.end_wave(); t("not at 9", Rank.top() == 1); fresh(1, 10); clean(); var s0: int = Save.d.bank.scrap; m.end_wave(); t("opened: %s" % m.prize, Rank.top() == 2 and Save.d.bank.scrap == s0 + 100 and Rank.now() == 1)
 	fresh(1, 10); clean(); m.end_wave(); t("only from the top", Rank.top() == 2); Save.d.rank = 10; fresh(10, 10); clean(); m.end_wave(); t("ten is the end", Rank.top() == 10)
-	fresh(6); m.pouch.scrap = 100; m.cleared = 5; s0 = Save.d.bank.scrap; var x0: int = Save.d.xp.rook; m.left = true; m.lose(); t("half more scrap", Save.d.bank.scrap - s0 == 150); t("experience: %d" % (Save.d.xp.rook - x0), Save.d.xp.rook - x0 == 120)
+	fresh(6); m.pouch.scrap = 100; m.cleared = 5; s0 = Save.d.bank.scrap; var x0: int = Save.d.xp.rook; m.left = true; Watch.spare = true; m.lose(); t("half more scrap", Save.d.bank.scrap - s0 == 150); t("experience: %d" % (Save.d.xp.rook - x0), Save.d.xp.rook - x0 == 120)
 	# saved run keeps rank and counts, older ones still open
 	fresh(4); m.seen = {"runner": 7}; m.met = {"foreman": 1}; m.cleared = 8; m.open_break(); Save.d.at = 1; Watch.stop(m); var old: Dictionary = Save.d.run.duplicate(true); Watch.resume(m); t("rank back", m.rank == 4 and m.seen == {"runner": 7} and m.met == {"foreman": 1})
 	for k in ["rank", "seen", "met", "prize"]: old.erase(k)

@@ -46,7 +46,7 @@ static func fired(g, c: Actor, m: Vector2, final: bool, was: float) -> void:
 			if q.get("quick", false): c.cool *= 0.85; q.quick = false
 ## Last Word: twice as many pellets over twice the width, and every rat it hits flies back
 static func shell(g, c: Actor, m: Vector2) -> void:
-	var seen := {}; var all: Array = g.bullets.slice(-8); var d: float = 14.0 * g.power(c)      # Empty Chamber only triples the normal pellets
+	var seen := {}; var all: Array = g.bullets.slice(-8); var d: float = Arsenal.PELLET * g.power(c)      # Empty Chamber only triples the normal pellets
 	for i in 8: var b := {"p": m, "l": 165.0, "d": d, "by": c, "k": "pellet", "o": c.position}; g.bullets.append(b); all.append(b)
 	for i in 16:
 		var b: Dictionary = all[i]; var at: float = i * 2 if i < 8 else (i - 8) * 2 + 1      # normal and extra pellets take turns

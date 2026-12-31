@@ -97,7 +97,7 @@ func hurt_chain(g, dmg: float) -> void:
 	if not chain: return
 	chain_hp -= dmg
 	if chain_hp <= 0:
-		chain = false; ball_spr.modulate = Color(0.7, 0.7, 0.7); stun = 2.5; rest(0.5); speed = 62; g.shake(10); g.play("snap"); g.say(position + Vector2(0, -104), "Chain broken", Color("7ff5e6"))
+		chain = false; ball_spr.modulate = Color(0.7, 0.7, 0.7); stun = 2.5; rest(0.5); speed = 62; g.opened(); g.shake(10); g.play("snap"); g.say(position + Vector2(0, -104), "Chain broken", Color("7ff5e6"))
 ## where a bot should walk to leave a warning, or zero
 func danger(g, p: Vector2) -> Vector2:
 	var b := self

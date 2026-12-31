@@ -140,7 +140,7 @@ static func push(k: String, v = null) -> void:
 		"buy": a = Breaks.UPS.find(v)
 		"take": a = Breaks.THINGS.find(v)
 		"pick": a = v
-		"street": a = v if v is int else Watch.cards(g).find(v)
+		"street": a = v if v is int else Watch.cards(g).size() if v.has("home") else Watch.cards(g).find(v)
 		"ready": a = 0 if Breaks.ready[mine] else 1
 	if out.size() < 24 and a >= -32000: out.append([KEYS.find(k), a, b])
 # ---------------------------------------------------------------- bytes
@@ -403,11 +403,11 @@ static func order(o: Dictionary) -> void:
 # ---------------------------------------------------------------- comparing
 const PARTS := ["position", "hp", "max_hp", "speed", "vel", "push", "face", "aim", "stun", "slow", "nap", "burn", "dead", "t", "state", "elite", "bad_step", "was_hit", "traits", "plate", "gun", "ammo", "mag", "cool", "reload", "dash_t", "dash_cd", "dash_dir", "safe", "down", "revive", "traps", "trap_t", "ult", "thick", "bot", "shield", "over", "rush", "eighth", "tag", "charged", "spell_t"]
 static func state_list() -> Array:
-	var a := [g.wave, g.state, g.queue, g.total, g.kills, g.run_time, g.pouch, g.up, g.owned.keys(), g.core, g.spell, g.trap_kind, g.street, g.field_t, g.spawn_t, g.hold_t, g.still_t, g.mist, dice, hold, Breaks.votes, Breaks.ready, Breaks.wait, Breaks.guns, Breaks.bags]
+	var a := [g.wave, g.state, g.queue, g.total, g.kills, g.run_time, g.pouch, g.up, g.owned.keys(), g.owned.values(), g.core, g.spell, g.trap_kind, g.street, g.field_t, g.spawn_t, g.hold_t, g.still_t, g.mist, dice, hold, Breaks.votes, Breaks.ready, Breaks.wait, Breaks.guns, Breaks.bags]
 	for b in g.bullets: a.append(b.p); a.append(b.d)
 	for t in g.traps: a.append(t.p); a.append(t.t)
 	for t in Arsenal.own: a.append(t.p); a.append(t.t)
-	for d in g.drops: a.append(d.k); a.append(d.node.position)
+	for d in g.drops: a.append(d.k); a.append(d.n); a.append(d.node.position)
 	for z in Elements.zones: a.append(z.p); a.append(z.t)
 	for c in g.cats + g.rats + g.decoys: a.append(c.kind); a.append(c.st.get("lit", 0)); for k in PARTS: a.append(c.get(k))
 	if g.boss: a.append_array([g.boss.phase_t, g.boss.ball, g.boss.summon, g.boss.pattern])
@@ -444,7 +444,7 @@ static func end_it() -> void:
 	settle(); closing = false; Purse.finish(g); on = false; stage = "after"; Save.d = Purse.own; g.save(); g.state = "over"; g.paused = false; g.hud.fingers.clear(); Lobby.done()
 ## this device stops alone: the line is gone, or its player has had enough
 static func stop() -> void:
-	settle(); inside = true; g.left = true; if g.state != "over": g.lose()
+	settle(); inside = true; g.left = true; Watch.spare = true; if g.state != "over": g.lose()
 	inside = false; end_it(); if Link.role == "guest": Link.close()
 static func quit(gg) -> void:      # the button "End the run"
 	g = gg

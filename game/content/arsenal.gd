@@ -1,5 +1,6 @@
 class_name Arsenal
-const GUNS := {"shotgun": {"name": "Shotgun", "dps": 144.0, "mag": 8, "reload": 1.25, "reach": 175.0, "keep": 78.0, "icon": "gun_shotgun", "text": "Close range, heavy push.", "art": "rook_gun"},
+const PELLET := 12.2      # one of the eight pellets of a shotgun
+const GUNS := {"shotgun": {"name": "Shotgun", "dps": 125.0, "mag": 8, "reload": 1.25, "reach": 175.0, "keep": 78.0, "icon": "gun_shotgun", "text": "Close range, heavy push.", "art": "rook_gun"},
 	"launcher": {"name": "Rocket launcher", "dps": 71.0, "mag": 4, "reload": 1.7, "reach": 340.0, "keep": 125.0, "icon": "gun_launcher", "text": "Area damage, ignores shields.", "art": "boulder_gun"},
 	"pistols": {"name": "Twin pistols", "dps": 128.0, "mag": 16, "reload": 0.9, "reach": 230.0, "keep": 95.0, "icon": "gun_pistols", "text": "Fast, and one shot in four hits twice as hard.", "art": "hand_pistols"},
 	"smg": {"name": "Submachine gun", "dps": 125.0, "mag": 36, "reload": 1.3, "reach": 205.0, "keep": 90.0, "icon": "gun_smg", "text": "A long stream of bullets.", "art": "hand_smg"},
@@ -8,7 +9,7 @@ const GUNS := {"shotgun": {"name": "Shotgun", "dps": 144.0, "mag": 8, "reload": 
 	"railgun": {"name": "Railgun", "dps": 60.0, "mag": 5, "reload": 1.5, "reach": 380.0, "keep": 135.0, "icon": "gun_railgun", "text": "One beam through everything in its line.", "art": "hand_railgun"},
 	"harpoon": {"name": "Harpoon", "dps": 108.0, "mag": 3, "reload": 1.4, "reach": 250.0, "keep": 100.0, "icon": "gun_harpoon", "text": "Pulls small rats to you, big ones pull you.", "art": "hand_harpoon"},
 	"siren": {"name": "Siren", "dps": 63.0, "mag": 9, "reload": 1.3, "reach": 150.0, "keep": 80.0, "icon": "gun_siren", "text": "Hits all in front, stops bullets and shields.", "art": "hand_siren"},
-	"last_word": {"name": "Last Word", "dps": 162.0, "mag": 8, "reload": 1.25, "reach": 175.0, "keep": 78.0, "icon": "gun_last_word", "text": "The last shell hits twice as wide.", "art": "hand_last_word", "own": "rook", "base": "shotgun"},
+	"last_word": {"name": "Last Word", "dps": 141.0, "mag": 8, "reload": 1.25, "reach": 175.0, "keep": 78.0, "icon": "gun_last_word", "text": "The last shell hits twice as wide.", "art": "hand_last_word", "own": "rook", "base": "shotgun"},
 	"eleven_days": {"name": "Eleven Days", "dps": 78.0, "mag": 4, "reload": 1.7, "reach": 340.0, "keep": 125.0, "icon": "gun_eleven_days", "text": "Every third rocket splits into three.", "art": "hand_eleven_days", "own": "boulder", "base": "launcher"},
 	"slow_sunday": {"name": "Slow Sunday", "dps": 108.0, "mag": 3, "reload": 1.4, "reach": 250.0, "keep": 100.0, "icon": "gun_slow_sunday", "text": "Rats fall asleep and take more damage.", "art": "hand_slow_sunday", "own": "sonjimon", "base": "harpoon"},
 	"night_shift": {"name": "Night Shift", "dps": 140.0, "mag": 36, "reload": 1.3, "reach": 205.0, "keep": 90.0, "icon": "gun_night_shift", "text": "Fires faster the longer you hold.", "art": "hand_night_shift", "own": "ash", "base": "smg"},
@@ -120,7 +121,7 @@ static func wound(r: Actor, t: float, dps: float, by: Actor, trap: bool) -> void
 	var i := r.get_instance_id(); var o: Dictionary = dots.get(i, {})
 	dots[i] = {"r": r, "t": t, "d": maxf(dps, o.get("d", 0.0)), "by": by, "trap": trap, "n": o.get("n", 0.4)}
 # ---------------------------------------------------------------- traps
-static func power(g, t: Dictionary) -> float: return t.k * Gear.springs(t) * (1 + 0.25 * g.up.trap) * (1 + (0.05 * (own.size() + g.traps.size()) if "Minefield" in g.owned else 0.0))
+static func power(g, t: Dictionary) -> float: return t.k * Gear.springs(t) * (1 + 0.25 * g.up.trap) * (1 + (Habits.at(g, "Minefield") * (own.size() + g.traps.size()) if "Minefield" in g.owned else 0.0)) * (1.8 if "All In" in g.owned else 1.0)
 static func hit(g, t: Dictionary, r: Actor, dmg: float) -> void:
 	if t.el: Elements.apply(g, r, t.el, t.by, 1.0)
 	if r.dead: return

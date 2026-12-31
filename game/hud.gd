@@ -139,8 +139,8 @@ func _notification(w: int) -> void:
 func pick(i: int) -> void: if not Team.asks("pick", i) and i < g.offer.size(): g.picked = g.offer[i]; Watch.keep(g)
 func next() -> void:
 	if Team.asks("ready"): return
-	if g.picked == "" and g.offer: return      # after 27 waves there are no new cards left
-	if g.picked: g.owned[g.picked] = 1
+	if g.picked == "" and g.offer: return      # every place is taken and every card at its highest level
+	if g.picked: Habits.gain(g, g.picked)
 	fingers.clear(); Watch.go_on(g)
 func start(h: String) -> void: fingers.clear(); feeds.clear(); lag = 1; g.start_run(h)
 func toggle_sound() -> void: g.sound_on = not g.sound_on; g.save()

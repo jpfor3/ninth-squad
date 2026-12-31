@@ -40,7 +40,7 @@ static func tell(s: String) -> void:
 	if a.size() > 1: Team.say("The vote: " + s, 5)
 static func act(g, i: int, k: String, a: int) -> void:
 	if g.state == "street":
-		if k == "street" and a >= 0 and a < Watch.cards(g).size(): votes[i] = a
+		if k == "street" and a >= 0 and a < Watch.cards(g).size() + (1 if Watch.stakes(g) else 0): votes[i] = a
 		return
 	if g.state != "break": return
 	match k:
@@ -60,10 +60,13 @@ static func swap(g, i: int, k: String) -> void:
 static func step(g, dt: float) -> void:
 	var h := humans(); wait -= dt
 	if g.state == "street":
-		if wait <= 0 or h.all(func(i): return votes[i] >= 0): var a := Watch.cards(g); g.street = a[maxi(0, lead(a.size()))]; tell(Maps.LIST[g.street.map].name); go(g)
+		if wait > 0 and not h.all(func(i): return votes[i] >= 0): return
+		var a := Watch.cards(g); var n := maxi(0, lead(a.size() + (1 if Watch.stakes(g) else 0)))
+		if n == a.size(): tell("Home"); Watch.home(g); return
+		g.street = a[n]; tell(Maps.LIST[g.street.map].name); go(g)
 		return
 	if g.state != "break" or not (wait <= 0 or h.all(func(i): return ready[i])): return
-	var n := lead(g.offer.size()); if g.offer: g.owned[g.offer[maxi(0, n)]] = 1; tell(g.offer[maxi(0, n)])
+	var n := lead(g.offer.size()); if g.offer: Habits.gain(g, g.offer[maxi(0, n)]); tell(g.offer[maxi(0, n)])
 	if g.wave % 5 == 0: g.state = "street"; blank(ROAD); return
 	go(g)
 static func go(g) -> void: kept = snapshot(g); g.next_wave()
@@ -80,7 +83,8 @@ static func restore(g, v, next: bool) -> void:
 		if not r.has(k): continue
 		var x = str(r[k]) if k in TEXTS else r[k]
 		if typeof(x) == typeof(g.get(k)): g.set(k, x)
-	g.heat = Team.heat
+	g.heat = Team.heat; Habits.tidy(g)
+	if not r.has("haven"): Watch.settle(g)
 	for q in g.pouch: g.pouch[q] = int(g.pouch[q])
 	if not Maps.LIST.size() > int(g.street.get("map", 99)): g.street = {"map": 0, "rule": "", "gift": "", "boss": 0}
 	g.load_map(g.street.map); blank(ROAD if r.get("at") == "street" else LONG)

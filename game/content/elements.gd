@@ -25,7 +25,7 @@ static func reset(g) -> void:
 static func snd(g, n: String, db := -5.0) -> void: if g.sounds.has(n): g.play(n, db, 0.09)
 static func who(a) -> Actor: return a if is_instance_valid(a) else null
 static func pw(g) -> float: return 1.0 + 0.2 * g.up.get("gun", 0)
-static func long(g) -> float: return 1.4 if "Aftertaste" in g.owned else 1.0
+static func long(g) -> float: return Habits.at(g, "Aftertaste") if "Aftertaste" in g.owned else 1.0
 static func todo(j: Dictionary) -> void: if jobs.size() < 60: jobs.append(j)
 static func arc(a: Vector2, b: Vector2, c: Color, k := "zig") -> void: if arcs.size() < 40: arcs.append({"a": a, "b": b, "c": c, "t": 0.2, "k": k})
 static func mid(r: Actor) -> Vector2: return r.position + Vector2(0, -34 if r is Boss else -13)
@@ -51,7 +51,7 @@ static func apply(g, r: Actor, el: String, src: Actor, k: float) -> void:
 	elif el == "frost" and not big: r.slow = maxf(r.slow, 1.6)
 	elif el == "venom": e.n = minf(10, e.n + maxf(1.0, k * 4)); e.s.venom = LAST.venom
 	if el == "frost" and e.thaw > 0: return
-	var need := 0.67 if "Short Recipe" in g.owned else 1.0
+	var need := Habits.at(g, "Short Recipe") if "Short Recipe" in g.owned else 1.0
 	e.b[el] = e.b.get(el, 0.0) + k * (0.45 if big else 0.6 if r.elite else 1.0)
 	if e.b[el] < need - 0.001: return
 	e.b[el] = 0.0; var fresh: bool = not e.s.has(el); e.s[el] = LAST[el]

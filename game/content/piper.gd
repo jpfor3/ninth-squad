@@ -117,7 +117,7 @@ func lead(g, r: Actor, dt: float) -> bool:
 # ---- the flute
 func lose(g) -> void:
 	for r in band: if is_instance_valid(r) and not r.dead: r.stun = maxf(r.stun, 2.4); r.vel = Vector2.ZERO
-	band.clear(); notes.clear(); tune = ""; state = "lost"; phase_t = 3.8; g.shake(7); g.play("flute_off", -1); g.puff(position + Vector2(24 * face, -50), 5); g.say(position + Vector2(0, -118), "The tune breaks", Color("7ff5e6"), 18)
+	band.clear(); notes.clear(); tune = ""; state = "lost"; phase_t = 3.8; g.opened(0.1); g.shake(7); g.play("flute_off", -1); g.puff(position + Vector2(24 * face, -50), 5); g.say(position + Vector2(0, -118), "The tune breaks", Color("7ff5e6"), 18)
 func on_hurt(g, dmg: float, _trap: bool) -> float:
 	if state == "lost": return dmg * 1.6
 	if state != "play": return dmg

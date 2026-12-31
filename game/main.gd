@@ -32,6 +32,8 @@ var bullets: Array[Dictionary] = []
 var traps: Array[Dictionary] = []
 var pools: Array[Dictionary] = []
 var drops: Array[Dictionary] = []
+var haven := {}            # endless: what was there after the last boss, safe from a fall
+const LIES := 0.8      # seconds until a piece has come to rest
 var parts: Array[Dictionary] = []
 var words: Array[Dictionary] = []
 var rects: Array[Rect2] = []
@@ -108,7 +110,7 @@ var sim_mission := ""
 var sim_with: PackedStringArray = []
 var sim_t := 0.0
 func _ready() -> void:
-	randomize(); Art.setup(); perks = INSTINCTS.duplicate(); perks.merge(Perks.LIST)
+	randomize(); Art.setup(); perks = INSTINCTS.duplicate(); perks.merge(Perks.LIST); perks.merge(Habits.DEALS)
 	for a in OS.get_cmdline_user_args():
 		if a == "--sim": sim = true
 		if a.begins_with("--until="): sim_end = int(a.substr(8))
@@ -225,8 +227,8 @@ func start_run(h: String) -> void:
 	if boss and boss.ball_spr: boss.ball_spr.queue_free()
 	cats.clear(); rats.clear(); decoys.clear(); traps.clear(); drops.clear(); bullets.clear(); pools.clear(); parts.clear(); words.clear(); boss = null
 	seen = {}; pouch = {"scrap": 0, "leather": 0, "powder": 0, "plate": 0}; up = {"gun": 0, "vest": 0, "trap": 0}; owned = {}; core = ""; wave = 0; kills = 0; trap_kills = 0; run_time = 0; won = false; help = {}; hold_t = 0
-	best_was = best; cleared = 0; Station.xp.clear()
-	var story := not Story.now.is_empty(); bag = []; banked = false; did = {}; left = false; still_t = 0; naps.clear(); sim_t = 0
+	best_was = best; cleared = 0; Watch.settle(self); Watch.cut = false; Station.xp.clear()
+	var story := not Story.now.is_empty(); bag = []; haven.bag = []; banked = false; did = {}; left = false; still_t = 0; naps.clear(); sim_t = 0
 	for s in Story.spots: if s.node: s.node.queue_free()
 	core = Save.d.core if story else ""; spell = Save.d.spell if story and Save.d.spells else ""; spell_cd = 0; crate = {}; trap_kind = Save.d.trap if story else "snap"; RatPack.reset(self); Arsenal.reset(self); Elements.reset(self); Feel.reset(); Orders.reset(); Watch.prepare(self); Rooms.begin(self); load_map(Story.now.map if story else street.map)
 	var team: Array = Save.pair(not story); if h not in team: team = [h, team[0]]
@@ -241,7 +243,7 @@ func start_run(h: String) -> void:
 	Bosses.asked(self)
 	if story: wave = Story.now.level - 1; Story.setup(self)
 	next_wave()
-func max_traps(c: Actor = null) -> int: return maxi(1, Arsenal.TRAPS[trap_kind].charges + (1 if up.get("trap", 0) >= 3 else 0) - (1 if Gear.has(c, "twin") else 0) + Skill.traps(c) + Rooms.traps())
+func max_traps(c: Actor = null) -> int: return maxi(1, Arsenal.TRAPS[trap_kind].charges + (1 if up.get("trap", 0) >= 3 else 0) - (1 if Gear.has(c, "twin") else 0) - (1 if "All In" in owned else 0) + Skill.traps(c) + Rooms.traps())
 func next_wave() -> void:
 	wave += 1
 	if Story.now: Story.part += 1
@@ -303,6 +305,7 @@ func end_wave() -> void:
 		else: open_break()
 		return
 	cleared += 1; if Watch.gift(self, "xp"): xp_more += 1
+	if wave % 5 == 0: Watch.settle(self)
 	if not Team.on: Rank.climb(self); if mode == "" and wave > best: best = wave; save()
 	if sim: print("wave %d ok  t=%.0fs kills=%d trapkills=%d hp=%s pouch=%s" % [wave, run_time, kills, trap_kills, cats.map(func(c): return int(c.hp)), pouch])
 	if mode == "day" and wave == 10 and not sim: full = true; state = "won"; finish(true); state = "over"; play("won", -4)
@@ -311,7 +314,7 @@ func end_wave() -> void:
 func open_break() -> void:
 	state = "break"; picked = ""; crate = Arsenal.roll(self); roll_cores(); if Story.now: story_crate(); play("win", -6)
 	var most := 2 if Rank.on(self, 10) else 3
-	var pool := perks.keys().filter(func(k): return k not in owned and useful(k)); offer = []
+	var pool := perks.keys().filter(func(k): return Habits.fits(self, k) and useful(k)); offer = []
 	if Story.now: pool.shuffle()
 	else: Watch.mix(Watch.dice(run_seed, 500 + wave), pool)
 	for k in pool:
@@ -387,7 +390,7 @@ func arm(c: Actor, gun: String) -> void:
 	gun = Arsenal.fit(c.kind, gun); c.gun = gun; c.mag = Save.mag(c); c.ammo = c.mag; c.reload = 0
 	var n: String = Arsenal.GUNS[gun].get("art", ""); if n: Wear.hold(c, n)
 func lose() -> void:
-	state = "over"; if Story.now.is_empty() and mode == "" and not Team.on: best = maxi(best, wave - 1)
+	Watch.fall(self); state = "over"; if Story.now.is_empty() and mode == "" and not Team.on: best = maxi(best, wave - 1)
 	if sim and Story.now: print("LOST mission %s after %.0fs, kills %d, share %.2f" % [Story.now.id, run_time, kills, Story.share(self)])
 	finish(false); play("lost", -4)
 	if sim: print("LOST in wave %d after %.0fs, kills %d, boss hp %s" % [wave, run_time, kills, int(boss.hp) if boss else "-"]); get_tree().quit()
@@ -476,34 +479,38 @@ func puff(p: Vector2, n: int, tex := "smoke", v := 60.0, k := 1.0) -> void:
 	if Team.on: Team.puff(self, p, n, tex, v, k); return
 	for i in n:
 		if parts.size() < 140: parts.append({"p": p, "v": Vector2.from_angle(randf() * TAU) * randf_range(0.2, 1) * v, "t": 0.0, "l": randf_range(0.25, 0.55), "n": tex, "k": randf_range(0.5, 1.1) * k})
-func power(c: Actor) -> float: return (1 + 0.2 * up.gun) * (1 + mist) * (1 + c.st.get("dmg", 0.0)) * (1 + Gear.ribbon(c)) * Watch.power(self) * (1.15 if Gear.pal(self, c) else 1.0) * Skill.power(self, c) * Gear.oath(self, c)
+func power(c: Actor) -> float: return (1.4 if "Glass Jaw" in owned else 1.0) * (1 + 0.2 * up.gun) * (1 + mist) * (1 + c.st.get("dmg", 0.0)) * (1 + Gear.ribbon(c)) * Watch.power(self) * (1.15 if Gear.pal(self, c) else 1.0) * Skill.power(self, c) * Gear.oath(self, c)
 # ---------------------------------------------------------------- damage
 func hurt_rat(r: Actor, dmg: float, src: Actor, dir := Vector2.ZERO, knock := 0.0, trap := false) -> void:
 	if r.dead or Recruits.safe(self, r, trap): return
-	if r.bad_step: dmg *= 1.3
+	if r.bad_step: dmg *= Habits.at(self, "Bad Step") if "Bad Step" in owned else 1.3
 	if r.traits: dmg = Twist.on_hurt(self, r, dmg, trap)
 	dmg = r.on_hurt(self, dmg, trap) if r is Boss else RatPack.on_hurt(self, r, dmg, src, dir, trap)
 	dmg = Elements.on_hurt(self, r, dmg, src)
 	dmg = Perks.damage(self, r, dmg, src, trap)
 	dmg = Skill.damage(self, r, dmg, src, trap) * Signature.dream(r)
 	if dmg <= 0: return
-	if not r.was_hit and "Weak Knees" in owned: r.slow = 2.0
+	if not r.was_hit and "Weak Knees" in owned: r.slow = Habits.at(self, "Weak Knees")
+	if r is Boss: for c in cats: charge(c, minf(dmg, maxf(0, r.hp)) / r.max_hp * (1.2 if c == src else 0.5))
 	r.was_hit = true; r.hp -= dmg; r.flash = 0.07; Feel.hit(self, r, dmg, src, dir)
 	if not (r is Boss): r.push += dir * knock * (0.4 if r.elite or r.kind in ["shield", "brute"] else 1.0)
 	if not (r is Colossus and r.left() > 0): tally(str(r.get_instance_id()), r.position + Vector2(0, -38 if not r is Boss else -92), dmg, Color("ffe07a") if trap else Feel.HOT if Feel.hot else Color.WHITE)      # plates count their own hits
 	if r.hp <= 0: kill(r, src, trap)
+## the special ability fills by beaten rats, damage to bosses, broken weak points and helping a friend up
+func charge(c: Actor, n: float) -> void: c.ult = minf(1.0, c.ult + n * (1 + c.st.get("ult", 0.0)))
+func opened(n := 0.15) -> void: for c in cats: if not c.down: charge(c, n)      # a boss lost something
 func kill(r: Actor, src: Actor, trap: bool) -> void:
 	r.dead = true; rats.erase(r); kills += 1; Book.count(self, r); play("squeak", -4); Feel.kill(self, r, src)
 	if trap: trap_kills += 1
 	Skill.on_kill(self, src, trap)
-	if "Red Mist" in owned and src and dist(src.position, r.position) < 95: mist += 0.02
-	for c in cats: c.ult = minf(1.0, c.ult + (0.028 if c == src else 0.012) * (1 + c.st.get("ult", 0.0)))
+	if "Red Mist" in owned and src and dist(src.position, r.position) < 95: mist += Habits.at(self, "Red Mist")
+	for c in cats: charge(c, 0.028 if c == src else 0.012)
 	if src and is_instance_valid(src) and src in cats:
 		if src.kind == "rook" and dist(src.position, r.position) < 95 and randf() < 0.3: drop("scrap", r.position)
 		if "plague" in src.st.get("two", []) and not src.down: src.hp = minf(src.max_hp, src.hp + 1)
 		if "plague" in src.st.get("four", []): for a in rats: if dist(a.position, r.position) < 70: Elements.apply(self, a, "venom", src, 0.5)
 	var fine := 1 if Watch.gift(self, "armour") else 0
-	if r is Boss: find(Save.loot(wave, 2 + fine), r.position)
+	if r is Boss: for i in 2 if Watch.stayed(self) else 1: find(Save.loot(wave, 2 + fine), r.position)
 	elif r.elite and not Twist.special(r) and randf() < (0.5 if Gear.any(self, "bell") else 0.35) + 0.15 * fine: find(Save.loot(wave, fine), r.position)
 	puff(r.position + Vector2(0, -8), 4)
 	var tw := create_tween(); tw.tween_property(r, "rotation", 1.5 * signf(r.push.x + 0.01), 0.18); tw.parallel().tween_property(r, "position", r.position + r.push * 0.2, 0.18); tw.tween_property(r, "modulate:a", 0.0, 0.5); tw.tween_callback(r.queue_free)
@@ -526,9 +533,9 @@ func hurt_cat(c: Actor, dmg: float, dir := Vector2.ZERO) -> void:
 		return
 	if c.safe > 0 or hold_t > 0: return
 	if c.thick: c.thick = false; say(c.position + Vector2(0, -58), "Thick Fur", Color("c98b55")); return
-	dmg = Perks.taken(self, c, dmg) * (1.3 if Watch.on(self, "glass") else 1.0) * (0.75 if Watch.weekly(self, "one") else 1.0) * (1.15 if Rank.on(self, 8) else 1.0)
+	dmg = Perks.taken(self, c, dmg) * (1.25 if "Glass Jaw" in owned else 1.0) * (1.3 if Watch.on(self, "glass") else 1.0) * (0.75 if Watch.weekly(self, "one") else 1.0) * (1.15 if Rank.on(self, 8) else 1.0)
 	if Skill.on(c, "root") and Skill.still(c): dmg *= 0.75
-	dmg *= Orders.risk(self, c) * Team.harsh() * Heat.HITS[heat]
+	dmg *= Orders.risk(self, c) * float(Story.now.get("soft", 1.0)) * Team.harsh() * Heat.HITS[heat]
 	dmg *= pow(0.94, up.vest) * (1.0 + 0.04 * wave) * (1 - Save.soak(c.st.get("armour", 0)))
 	if c.shield > 0:
 		var cut := minf(c.shield, dmg); c.shield -= cut; dmg -= cut
@@ -585,7 +592,7 @@ func spring(t: Dictionary, r: Actor) -> void:
 			boss.trap_hits.append(run_time); boss.trap_hits = boss.trap_hits.filter(func(q): return run_time - q < 6.0); hurt_rat(r, 45 * k, t.by, Vector2.ZERO, 0, true)
 			if boss and boss.trap_hits.size() >= 3 and boss.state in ["walk", "wind_slam", "wind_charge"]: boss.trap_hits.clear(); boss.stun = 2.2; boss.rest(0.6); say(boss.position + Vector2(0, -104), "Pinned", Color("7ff5e6"))
 		else: r.stun = 0.95 if not r.elite else 0.5; r.vel = Vector2.ZERO; hurt_rat(r, 30 * k, t.by, Vector2.ZERO, 0, true)
-func trap_power(t: Dictionary) -> float: return t.k * Gear.springs(t) * (1 + 0.25 * up.trap) * (1 + (0.05 * traps.size() if "Minefield" in owned else 0.0))
+func trap_power(t: Dictionary) -> float: return t.k * Gear.springs(t) * (1 + 0.25 * up.trap) * (1 + (Habits.at(self, "Minefield") * traps.size() if "Minefield" in owned else 0.0)) * (1.8 if "All In" in owned else 1.0)
 func tick_traps(dt: float) -> void:
 	for t in traps.duplicate():
 		if t.fly > 0:
@@ -602,8 +609,8 @@ func tick_traps(dt: float) -> void:
 				var k0 := trap_kills; traps.erase(t); t.node.queue_free()
 				if t.el: for a in rats.duplicate(): if dist(a.position, t.p) < 62: Elements.apply(self, a, t.el, t.by, 1.0)
 				boom(t.p, 56, 95 * trap_power(t), t.by, true, t.fire)
-				if trap_kills > k0 and "Spare Springs" in owned and is_instance_valid(t.by): t.by.traps = mini(max_traps(t.by), t.by.traps + 1)
-				if "Domino" in owned and randf() < 0.25:
+				if trap_kills > k0 and "Spare Springs" in owned and is_instance_valid(t.by): t.by.traps = mini(max_traps(t.by), t.by.traps + 1); t.by.trap_t += Habits.at(self, "Spare Springs")
+				if "Domino" in owned and randf() < Habits.at(self, "Domino"):
 					for o in traps: if o.st == "armed" and dist(o.p, t.p) < 120: spring(o, null); break
 # ---------------------------------------------------------------- drops
 func drop(k: String, p: Vector2, n := 1) -> void:
@@ -612,15 +619,21 @@ func drop(k: String, p: Vector2, n := 1) -> void:
 		if k == "scrap": s = Art.sprite("scrap")
 		else:
 			s = Sprite2D.new(); var a := AtlasTexture.new(); var m: Array = Art.uim[{"medkit": "gadget_medkit", "fire": "el_fire"}.get(k, "mat_" + k)]; a.atlas = Art.ui; a.region = Rect2(m[0], m[1], m[2], m[3]); s.texture = a; s.scale = Vector2.ONE * (0.1 if k != "fire" else 0.17); s.offset.y = -40
-		s.position = p; world.add_child(s); drops.append({"node": s, "k": k, "v": Vector2.from_angle(randf() * TAU) * randf_range(30, 95), "t": 0.0})
+		s.position = p; world.add_child(s); drops.append({"node": s, "k": k, "v": Vector2.from_angle(randf() * TAU) * randf_range(30, 95), "t": 0.0, "n": 1})
+## what has come to rest beside a piece of the same kind becomes one bigger piece
+func merge(d: Dictionary) -> void:
+	for o in drops:
+		if is_same(o, d) or o.k != d.k or o.t < LIES or dist(o.node.position, d.node.position) > 46: continue
+		o.n += d.n; o.node.scale *= minf(1.45, 1 + 0.12 * (o.n - 1)) / minf(1.45, 1 + 0.12 * (o.n - d.n - 1)); drops.erase(d); d.node.queue_free(); return
 func collect(d: Dictionary) -> void:
-	d.node.queue_free()
-	if d.k == "medkit": for c in cats: if not c.down: c.hp = minf(c.max_hp, c.hp + 30)
-	if d.k == "medkit": hud.feed("Field kit", "+30 health", "gadget_medkit")
+	d.node.queue_free(); var many: int = d.get("n", 1)
+	if d.k == "medkit": for c in cats: if not c.down: c.hp = minf(c.max_hp, c.hp + 30 * many)
+	if d.k == "medkit": hud.feed("Field kit", "+%d health" % (30 * many), "gadget_medkit")
 	elif d.k == "fire": core = "fire"; play("win"); hud.banner("Fire core", "Your guns set rats on fire. Shoot your own traps to charge them.")
 	else:
 		var n := (6 if Watch.gift(self, "scrap") else 4) if d.k == "scrap" else 2 if Watch.gift(self, "mats") else 1; if d.k == "scrap": n *= Twist.scrap()
-		if Gear.any(self, "gold") and (d.k == "scrap" or randf() < 0.25): n += 1
+		n *= many
+		if Gear.any(self, "gold"): for i in many: if d.k == "scrap" or randf() < 0.25: n += 1
 		pouch[d.k] += n; hud.gain(d.k, n)
 	play("pick", -8, 0.05)
 func tick_drops(dt: float) -> void:
@@ -631,6 +644,7 @@ func tick_drops(dt: float) -> void:
 		else: s.position += d.v * dt
 		if d.k == "fire": s.scale = Vector2.ONE * (0.17 + sin(d.t * 5) * 0.012)
 		if bd < 14 and d.t > 0.3: drops.erase(d); collect(d)
+		elif c == null and d.k != "fire" and d.t >= LIES and d.t - dt < LIES: merge(d)
 # ---------------------------------------------------------------- cats
 func reach(c: Actor) -> float: return Arsenal.GUNS[c.gun].reach
 func muzzle(c: Actor) -> Vector2: return c.position + Vector2(5 * signf(c.aim.x + 0.001), -17) + c.aim * 18
@@ -651,12 +665,13 @@ func fire(c: Actor) -> void:
 	if c.down or c.cool > 0 or c.reload > 0: return
 	if c.ammo <= 0: start_reload(c); return
 	var was := c.cool; var last := c.ammo == 1 and Signature.last(self, c); if c.over <= 0: c.ammo -= 1
-	var k := power(c) * (3.0 if last and "Empty Chamber" in owned else 1.0); var haste := Skill.pace(self, c) * (1.5 if c.over > 0 else 1.0) * 1.25 if "Cornered" in owned and rats_in(c.position, 90) >= 5 else Skill.pace(self, c) * (1.5 if c.over > 0 else 1.0); var m := muzzle(c)
+	var k := power(c) * (Habits.at(self, "Empty Chamber") if last and "Empty Chamber" in owned else 1.0); var haste := Skill.pace(self, c) * (1.5 if c.over > 0 else 1.0) * Habits.at(self, "Cornered") if "Cornered" in owned and rats_in(c.position, 90) >= 5 else Skill.pace(self, c) * (1.5 if c.over > 0 else 1.0); if "Hair Trigger" in owned: haste *= 1.3
+	var m := muzzle(c)
 	parts.append({"p": m + c.aim * 15, "v": Vector2.ZERO, "t": 0.0, "l": 0.06, "n": "muzzle", "k": 1.0}); c.kick = 5
 	if Arsenal.fire(self, c, m, k, haste): pass
 	elif Arsenal.base(c.gun) == "shotgun":
 		c.cool = 0.62 / haste; play("shotgun", -1); c.push -= c.aim * 26
-		for i in 8: bullets.append({"p": m, "v": c.aim.rotated((i - 3.5) * 0.068 + randf_range(-0.03, 0.03)) * randf_range(560, 640), "l": 165.0, "d": 14.0 * k, "by": c, "k": "pellet", "o": c.position})
+		for i in 8: bullets.append({"p": m, "v": c.aim.rotated((i - 3.5) * 0.068 + randf_range(-0.03, 0.03)) * randf_range(560, 640), "l": 165.0, "d": Arsenal.PELLET * k, "by": c, "k": "pellet", "o": c.position})
 		if core == "fire": for i in 2: pools.append({"p": c.position + c.aim * (60 + i * 50), "r": 24.0, "t": 1.6, "src": c})
 	else:
 		var crit := Arsenal.crit(c); c.cool = 1.05 / haste; play("launch"); c.push -= c.aim * 40; var tg: Vector2 = Team.mark(self, c, m) if Team.on else lock(c) if c.bot or hud.auto else hud.world_mouse(); var far := clampf(tg.distance_to(m), 60, 340) if tg != Vector2.ZERO else 260.0
@@ -667,14 +682,14 @@ func fire(c: Actor) -> void:
 	if c.ammo <= 0: start_reload(c)
 func start_reload(c: Actor) -> void:
 	if Team.asks("reload"): return
-	if c.reload <= 0 and c.ammo < c.mag: c.reload = Arsenal.GUNS[c.gun].reload * (1 - minf(0.5, c.st.get("reload", 0.0))) / Skill.buzz(c); if c == me: play("reload")
+	if c.reload <= 0 and c.ammo < c.mag: c.reload = Arsenal.GUNS[c.gun].reload * (1 - minf(0.5, c.st.get("reload", 0.0))) * (1.4 if "Hair Trigger" in owned else 1.0) / Skill.buzz(c); if c == me: play("reload")
 func dash(c: Actor, d: Vector2) -> void:
 	if Team.asks("dash", d): return
 	if c.down or c.dash_cd > 0: return
 	if c == me: did.dash = true
 	if Skill.on(c, "slide"): c.ammo = c.mag; c.reload = 0
 	if d == Vector2.ZERO: d = -c.aim if c.bot else c.aim
-	c.dash_dir = d.normalized(); c.dash_t = 0.17; c.dash_cd = 1.7 * (1.5 if Watch.on(self, "thin") else 1.0) * (0.7 if "runner" in c.st.get("two", []) else 1.0) * (0.8 if Gear.has(c, "clock") else 1.0); c.safe = maxf(c.safe, 0.2 + (0.5 if "Landing Feet" in owned else 0.0)); c.dash_hit = {}; play("dash"); puff(c.position, 4, "smoke", 40); Gear.swap(self, c)
+	c.dash_dir = d.normalized(); c.dash_t = 0.17; c.dash_cd = 1.7 * (1.5 if "Heavy Paws" in owned else 1.0) * (1.5 if Watch.on(self, "thin") else 1.0) * (0.7 if "runner" in c.st.get("two", []) else 1.0) * (0.8 if Gear.has(c, "clock") else 1.0); c.safe = maxf(c.safe, 0.2 + (Habits.at(self, "Landing Feet") if "Landing Feet" in owned else 0.0)); c.dash_hit = {}; play("dash"); puff(c.position, 4, "smoke", 40); Gear.swap(self, c)
 	if "runner" in c.st.get("four", []):
 		var b := Actor.new().setup(c.kind, 70, 0, 9); b.position = c.position; b.t = 2.5; b.modulate = Color(0.6, 1, 0.95, 0.55); b.look = c.look; b.skin = c.skin; world.add_child(b); decoys.append(b)
 	if "Exit Plan" in owned: set_trap(c, c.position, false, true)
@@ -730,9 +745,10 @@ func tick_cat(c: Actor, dt: float) -> void:
 	if c.down:
 		c.vel = Vector2.ZERO; var near := cats.any(func(a): return not a.down and dist(a.position, c.position) < 36)
 		c.revive = clampf(c.revive + dt * (0.9 if Gear.hand(self, c) or (near and cats.any(func(a): return not a.down and Skill.on(a, "hands"))) else 0.45 if near else -0.2) * (Rooms.nurse() if near else 1.0), 0, 1)
+		if c.revive >= 1: for a in cats: if not a.down and dist(a.position, c.position) < 36: charge(a, 0.25)
 		if c.revive >= 1: Rooms.helped = true; c.down = false; c.hp = c.max_hp * 0.5; c.safe = 1.5; play("win", -6); say(c.position + Vector2(0, -56), "Back up", Color("a8ec84"), 17)
 		c.animate(dt); return
-	if "Warm Blood" in owned: c.hp = minf(c.max_hp, c.hp + dt * 1.2)
+	if "Warm Blood" in owned: c.hp = minf(c.max_hp, c.hp + dt * Habits.at(self, "Warm Blood"))
 	var want := Vector2.ZERO
 	if c.bot: want = think(c)
 	elif Team.on: want = Team.hand(self, c)
@@ -747,7 +763,7 @@ func tick_cat(c: Actor, dt: float) -> void:
 	if c.dash_t > 0:
 		c.dash_t -= dt; c.vel = c.dash_dir * 620 * (1 + c.st.get("dash", 0.0))
 		if "trapper" in c.st.get("four", []): Gear.trip(self, c)
-		if "Pounce" in owned: for r in rats.duplicate(): if r not in c.dash_hit and dist(r.position, c.position) < 24 + r.radius: c.dash_hit[r] = 1; hurt_rat(r, 60 * power(c), c, c.dash_dir, 240)
+		if "Pounce" in owned: for r in rats.duplicate(): if r not in c.dash_hit and dist(r.position, c.position) < 24 + r.radius: c.dash_hit[r] = 1; hurt_rat(r, Habits.at(self, "Pounce") * power(c), c, c.dash_dir, 240)
 	else: c.vel = c.vel.lerp(want.limit_length(1) * c.speed * (0.78 if c == Story.load_by else 1.0) * Recruits.grip(c), 1 - exp(-14 * dt))
 	if c.bot and not c.down:      # a bot steps aside instead of standing on another cat
 		for o in cats:
@@ -831,7 +847,7 @@ func tick_rat(r: Actor, dt: float) -> void:
 		r.face = signf(tg.position.x - r.position.x) if r.kind != "shield" else signf(r.aim.x + 0.001)
 	r.vel = r.vel.lerp(want * r.speed * Twist.pace(r) * Recruits.pace(r) * calm(r) * (0.55 if r.slow > 0 else 1.0), 1 - exp(-9 * dt)) if r.stun <= 0 else Vector2.ZERO
 	var p := r.push.length(); r.position += (r.vel * Vector2(1, 0.86) + r.push) * dt; r.push *= exp(-8 * dt)
-	if not Recruits.flies(r) and collide(r, false) and p > 130 and "Slam the Door" in owned: r.stun = 1.2; r.push = Vector2.ZERO; say(r.position + Vector2(0, -40), "Slam", Color("e8875a"), 13)
+	if not Recruits.flies(r) and collide(r, false) and p > 130 and "Slam the Door" in owned: r.stun = Habits.at(self, "Slam the Door"); r.push = Vector2.ZERO; say(r.position + Vector2(0, -40), "Slam", Color("e8875a"), 13)
 	r.animate(dt)
 func spread() -> void:
 	var n := rats.size()
@@ -869,7 +885,7 @@ func tick_bullets(dt: float) -> void:
 				if b.has("sig"): Signature.touch(b, r)
 				var dir: Vector2 = b.v.normalized()
 				if r.kind == "shield" and r.stun <= 0 and -dir.dot(r.aim) > 0.3: play("clang", -6, 0.08); puff(b.p, 1, "muzzle", 30, 0.4); r.push += dir * 9; hurt_rat(r, b.d * 0.15, b.by); break
-				var dmg: float = b.d * (1 + (dist(b.o, r.position) / 260.0 if "Long Night Eyes" in owned else 0.0)) 
+				var dmg: float = b.d * (1 + (dist(b.o, r.position) / 260.0 * Habits.at(self, "Long Night Eyes") if "Long Night Eyes" in owned else 0.0)) 
 				var crit: bool = randf() < b.by.st.get("crit", 0.08); if crit: dmg *= 2.0 + b.by.st.get("critd", 0.0)
 				if core: Elements.apply(self, r, core, b.by, 0.34 * (1 + b.by.st.get("build", 0.0)))
 				Feel.hot = crit; hurt_rat(r, dmg, b.by, dir, 34); Feel.hot = false
@@ -892,7 +908,7 @@ func _process(dt: float) -> void:
 	elif sim and state in ["won", "break"]:
 		if state == "won": print("FOREMAN BEATEN at %.0fs, trap kills %d of %d" % [run_time, trap_kills, kills]); open_break()
 		if wave >= sim_end and Story.now.is_empty(): get_tree().quit(); return
-		if offer: owned[offer[0]] = 1
+		if offer: Habits.gain(self, offer[0])
 		for k in crate.keys(): if randf() < 0.6: take(k)
 		for i in 6: for k in ["gun", "vest", "trap"]: if can_buy(k): buy(k)
 		if Story.now.is_empty() and wave % 5 == 0: street = Watch.cards(self)[randi() % 2]

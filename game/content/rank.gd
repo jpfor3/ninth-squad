@@ -39,5 +39,5 @@ static func row(h, x: Vector2) -> void:
 		if on and i: Kit.dot(h, Vector2(r.end.x - 5, r.position.y + 5))
 	h.para(x + Vector2(0, 60), LIST[n - 1][1], 14, 232, Kit.SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2)
 static func text() -> String:
-	var n := now(); var s := "Rules of lower ranks stay. %s. " % reward(n) if n > 1 else "Levels and armour count, and everything you find comes home. "
+	var n := now(); var s := "Rules of lower ranks stay. %s. " % reward(n) if n > 1 else "Levels and armour count, and after every boss you may go home with your finds. "
 	return s + ("Calm opens no new rank." if Heat.now() < Heat.FREE and n == top() and n < LIST.size() else "Clear wave %d to open rank %d." % [WAVE, n + 1] if n == top() and n < LIST.size() else "Rank %d is open too." % top() if n < top() else "This is the highest rank.")

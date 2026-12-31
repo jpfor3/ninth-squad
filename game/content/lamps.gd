@@ -105,7 +105,7 @@ func toss(g, dt: float) -> void:
 	if fly > 0.12 and fly < 0.88:
 		for c in g.cats:
 			if c.down or g.dist(c.position, flame()) > REACH: continue
-			g.say(c.position + Vector2(0, -62), "Flame caught", RIFT, 18); g.play("flute_off", -6); g.puff(flame(), 8); fly = -1; lit = -1; state = "dark"; phase_t = 4.6; fires.clear(); jars.clear(); return
+			g.say(c.position + Vector2(0, -62), "Flame caught", RIFT, 18); g.opened(0.1); g.play("flute_off", -6); g.puff(flame(), 8); fly = -1; lit = -1; state = "dark"; phase_t = 4.6; fires.clear(); jars.clear(); return
 	if fly >= 1: fly = -1; lit = 1 - lit; rest(0.9 if angry() else 1.3)
 # ---- oil and fire
 func oil(g) -> void:

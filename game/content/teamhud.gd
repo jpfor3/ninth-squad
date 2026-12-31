@@ -54,6 +54,7 @@ static func shop(h) -> void:
 	clock(h, a + Vector2(250, 28)); Kit.act(h, Rect2(a + Vector2(14, 42), Vector2(w, 42)), "ready", ("Pick an Instinct first" if w > 200 else "Pick first") if not ok else ("Waiting for the others" if w > 200 else "Waiting") if mine else "Ready", h.next, "on" if mine else "red", 17, ok)
 	calm(h)
 static func street(h) -> void:
-	Watch.choose(h); leave(h, Kit.origin(h) + Vector2(658, 8)); var g = h.g; var o := Kit.origin(h); var more := Kit.room(h); var a := Watch.cards(g); Kit.box(h, Rect2(o + Vector2(330, 8), Vector2(320, 30)), Kit.INK, Kit.INK); h.label(h, o + Vector2(560, 30), "Most votes win", 14, Kit.SOFT, 2, false, h.semi); clock(h, o + Vector2(630, 30))
+	Watch.choose(h); leave(h, Kit.origin(h) + Vector2(658, 8)); var g = h.g; var o := Kit.origin(h); var more := Kit.room(h); var a := Watch.cards(g); if Watch.stakes(g): marks(h, o + Vector2(755, 52), a.size())
+	Kit.box(h, Rect2(o + Vector2(530, 8), Vector2(124, 30)), Kit.INK, Kit.INK); h.label(h, o + Vector2(616, 30), "Most votes win", 14, Kit.SOFT, 2, false, h.semi); clock(h, o + Vector2(652, 30))
 	var w := 828.0 / maxi(1, a.size()); for i in a.size(): marks(h, o + Vector2(12 + i * w + 34, 92), i)
 	calm(h)

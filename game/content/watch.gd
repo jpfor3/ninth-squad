@@ -120,12 +120,13 @@ static func keep(g) -> void:
 	var r := {"cats": c, "at": g.state, "day": lent}
 	for k in KEEP: r[k] = g.get(k).duplicate(true) if g.get(k) is Array or g.get(k) is Dictionary else g.get(k)
 	Save.d.run = r; g.save()
-const KEEP := ["mode", "run_key", "run_seed", "street", "wave", "pouch", "up", "owned", "core", "spell", "trap_kind", "bag", "kills", "trap_kills", "run_time", "cleared", "best_was", "crate", "offer", "picked", "won", "xp_more", "rank", "heat", "seen", "met", "prize", "asked", "edition"]
+const KEEP := ["mode", "run_key", "run_seed", "street", "wave", "pouch", "up", "owned", "core", "spell", "trap_kind", "bag", "kills", "trap_kills", "run_time", "cleared", "best_was", "crate", "offer", "picked", "won", "xp_more", "rank", "heat", "seen", "met", "prize", "asked", "edition", "haven"]
 static func resume(g) -> void:
 	var r: Dictionary = Save.d.run.duplicate(true); Story.leave(); g.mode = r.mode; force = r.cats.map(func(c): return c.kind); var key: int = r.run_key
 	g.start_run(force[0]); force = []; g.queue.clear(); if g.boss: drop_boss(g)
 	g.edition = 0; g.heat = Heat.FREE
 	for k in KEEP: if r.has(k): g.set(k, r[k])      # older runs know less
+	Habits.tidy(g); if not r.has("haven"): settle(g)      # older runs: all of it is safe
 	if g.owned.erase("Night Shift"): g.owned["Warm Blood"] = 1      # its old name
 	if "Night Shift" in g.offer: g.offer[g.offer.find("Night Shift")] = "Warm Blood"
 	g.run_key = key; g.load_map(g.street.map)
@@ -138,7 +139,39 @@ static func drop_boss(g) -> void:
 static func stop(g) -> void: keep(g); lent = false; var m: String = g.mode; Station.enter(g); Station.tab = "watch"; side = m
 static func give_up(g) -> void:
 	if not sure: sure = true; return
-	sure = false; resume(g); g.wave += 1; g.left = true; g.lose()
+	sure = false; resume(g); g.wave += 1; g.left = true; spare = g.state == "street"; g.lose()
+# ---------------------------------------------------------------- go home or stay
+## After every boss the squad chooses: home with everything, or five more waves. Who falls or gives up on the way loses half of what came
+## after the last boss. Before the first boss nothing is safe yet. The Night Order has its fixed ten waves and is left alone.
+static var cut := false        # this run has lost something
+static var spare := false      # this end costs nothing: going home, or a lost connection
+static func stakes(g) -> bool: return Story.now.is_empty() and g.mode != "day"
+static func stayed(g) -> bool: return stakes(g) and g.wave > 5
+static func settle(g) -> void: g.haven = {"pouch": g.pouch.duplicate(), "bag": g.bag.duplicate(true), "bags": Breaks.bags.duplicate(true) if Team.on else []}
+static func fall(g) -> void:
+	var free := spare; spare = false; cut = false
+	if free or not stakes(g): return
+	var was: Dictionary = g.haven.get("pouch", {})
+	for m in g.pouch: var n := maxi(0, int(g.pouch[m]) - int(was.get(m, 0))) / 2; g.pouch[m] = int(g.pouch[m]) - n; cut = cut or n > 0
+	if not Team.on: g.bag = halve(g.bag, g.haven.get("bag", [])); return
+	var old: Array = g.haven.get("bags", [])
+	for i in Breaks.bags.size(): Breaks.bags[i] = halve(Breaks.bags[i], old[i] if i < old.size() else [])
+	g.bag = Breaks.bags[Team.mine].duplicate(true)
+## the safe pieces and the better half of the rest
+static func halve(bag: Array, safe: Array) -> Array:
+	var left := safe.duplicate(); var keep := []; var rest := []
+	for it in bag:
+		var at := -1; for i in left.size(): if Purse.same(left[i], it): at = i; break
+		if at < 0: rest.append(it)
+		else: left.remove_at(at); keep.append(it)
+	rest.sort_custom(func(a, b): return a.rar > b.rar); if rest.size() > 1: cut = true
+	return keep + rest.slice(0, (rest.size() + 1) / 2)
+static func home(g) -> void: g.wave += 1; g.left = true; spare = true; g.lose()
+static func go_home(g) -> void: if not Team.asks("street", {"home": 1}): home(g)
+## on the street screen, in the band at the top
+static func door(h, o: Vector2) -> void:
+	if not stakes(h.g): return
+	h.label(h, o + Vector2(284, 18), "Stay: the next boss carries two pieces.", 13, Kit.UP, 0, false, h.semi); h.label(h, o + Vector2(284, 35), "Fall: half of what you find from here is lost.", 13, Kit.DOWN, 0, false, h.semi); Kit.act(h, Rect2(o + Vector2(738, 6), Vector2(90, 34)), "gohome", "Go home", go_home.bind(h.g), "green", 15)
 # ---------------------------------------------------------------- the end of a run
 ## results and first-time prizes of the Night Order and the week
 static func done(g) -> void:
@@ -161,7 +194,9 @@ static func pic(n: int) -> Texture2D:
 	if not pics.has(n): pics[n] = load(Maps.LIST[n].image)
 	return pics[n]
 static func choose(h) -> void:
-	var g = h.g; Kit.backdrop(h, 0.72); var o := Kit.origin(h); var more := Kit.room(h); Kit.band(h, o.y); h.label(h, o + Vector2(16, 31), "Choose your next street", 23, BONE, 0, false, h.stencil); h.label(h, o + Vector2(828, 30), "Waves %d to %d" % [g.wave + 1, g.wave + 5], 15, SOFT, 2, false, h.semi); Kit.slide(h, "street%d" % g.wave); var a := cards(g)
+	var g = h.g; Kit.backdrop(h, 0.72); var o := Kit.origin(h); var more := Kit.room(h); Kit.band(h, o.y); h.label(h, o + Vector2(16, 31), "Choose your next street", 23, BONE, 0, false, h.stencil); if stakes(g): door(h, o)
+	else: h.label(h, o + Vector2(828, 30), "Waves %d to %d" % [g.wave + 1, g.wave + 5], 15, SOFT, 2, false, h.semi)
+	Kit.slide(h, "street%d" % g.wave); var a := cards(g)
 	if a.size() > 2: Rooms.streets(h, o, a); h.draw_set_transform(Vector2.ZERO); return
 	for i in 2:
 		var c: Dictionary = a[i]; var p := o + Vector2(12 + i * 414, 58); var ph := 82 + more; Kit.plate(h, Rect2(p, Vector2(406, 320 + more))); var v := Rect2(p + Vector2(14, 14), Vector2(378, ph)); var t := pic(c.map); var ts := t.get_size(); h.draw_texture_rect_region(t, v, Rect2(ts.x * 0.1, ts.y * 0.38, ts.x * 0.8, ts.x * 0.8 * ph / 378), Color(0.72, 0.76, 0.78)); h.draw_rect(v, Color("070b0c"), false, 2)
@@ -200,7 +235,7 @@ static func draw(h, o: Vector2, tall: float) -> void:
 			if ok: Kit.tick(h, Vector2(r.end.x - 14, r.position.y + 13), 7)
 	Kit.rule(h, b + Vector2(18, 184 + more * 0.6), 372); var y := 204 + more * 0.6
 	if here:
-		h.para(b + Vector2(18, y), "Your run is saved. Ending it brings home everything you found.", 14, 372, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2); Kit.act(h, Rect2(b + Vector2(16, tall - 66), Vector2(110, 46)), "giveup", "Yes, end it" if sure else "End the run", give_up.bind(g), "red" if sure else "line", 15); Kit.big(h, b + Vector2(136, tall - 70), 256, "watchgo", "Continue", resume.bind(g))
+		h.para(b + Vector2(18, y), "Your run is saved. Ending it brings home everything you found." if side == "day" or run.get("at") == "street" else "Your run is saved. End it now and half of what you found since the last boss is lost. After a boss you go home with everything.", 14, 372, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2); Kit.act(h, Rect2(b + Vector2(16, tall - 66), Vector2(110, 46)), "giveup", "Yes, end it" if sure else "End the run", give_up.bind(g), "red" if sure else "line", 15); Kit.big(h, b + Vector2(136, tall - 70), 256, "watchgo", "Continue", resume.bind(g))
 	elif run:
 		h.para(b + Vector2(18, y), "You have a saved run in %s. Finish or end that one first." % {"": "Endless", "day": "the Night Order", "week": "the weekly watch"}[run.mode], 14, 372, SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2); Kit.big(h, b + Vector2(76, tall - 70), 256, "watchgo", "To the saved run", set_side.bind(run.mode))
 	else:
