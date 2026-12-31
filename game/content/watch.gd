@@ -8,10 +8,12 @@ const AMB := Kit.AMB
 const RULES := {
 	"fast": ["Quick paws", "All rats run 20% faster.", "k_mat_rotor"], "thick": ["Thick hides", "All rats have 30% more health.", "mat_plate"], "officers": ["Officers", "Three more elites in every wave.", "mat_claw"],
 	"thin": ["Thin air", "Your dash takes 50% longer.", "dash"], "glass": ["Glass whiskers", "Everyone deals and takes 30% more.", "k_mat_vial"], "medicine": ["Bad medicine", "No healing between waves.", "gadget_medkit"],
-	"fuse": ["Short fuse", "Five more bombers in every wave.", "k_gadget_mine"], "nest": ["Sniper nest", "Snipers in every wave, fewer runners.", "mat_lens"], "wall": ["Shield wall", "Many more shields, and a medic behind them.", "gadget_barrier"]}
+	"fuse": ["Short fuse", "Five more bombers in every wave.", "k_gadget_mine"], "nest": ["Sniper nest", "Snipers in every wave, fewer runners.", "mat_lens"], "wall": ["Shield wall", "Many more shields, and a medic behind them.", "gadget_barrier"],
+	"stubborn": ["Stubborn rats", "Every eighth rat you beat gets up again.", "k_mat_sinew"], "gulls": ["Gulls", "Loot on the ground is gone after 8 seconds.", "mat_leather"]}
 const GIFTS := {
 	"scrap": ["Rich street", "50% more scrap.", "mat_scrap"], "mats": ["Supply depot", "Twice the leather, powder and plate.", "mat_leather"], "armour": ["Armoury", "Better armour, and more of it.", "armor_bulwark_body"],
-	"cheap": ["Old workshop", "Workshop costs 30% less.", "k_mat_part"], "xp": ["Hard lessons", "Twice the experience.", "collar_ninth"]}
+	"cheap": ["Old workshop", "Workshop costs 30% less.", "k_mat_part"], "xp": ["Hard lessons", "Twice the experience.", "collar_ninth"],
+	"springs": ["Trap maker", "Two more traps for every cat.", "trap_snap"], "early": ["Good night's sleep", "Each wave starts with half an ultimate.", "collar_clock"]}
 const WEEKS := {
 	"bosses": ["Bosses only", "Every wave is a boss with a few guards."], "borrowed": ["Borrowed guns", "You get another gun in every wave."],
 	"one": ["One of nine", "No partner and a third fewer rats. You deal 40% more, take 25% less."], "elites": ["Officers' week", "A third of the rats, but all of them elites."]}

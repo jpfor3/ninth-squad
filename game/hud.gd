@@ -37,7 +37,8 @@ const FACES := {"foreman": ["foreman_1", 0.0, 0.0, 0.6], "colossus": ["colossus_
 const VIO := Color("d9a0ff")
 const PICS := {"Pounce": "gear_night_feet", "Red Mist": "k_collar_blood", "Cornered": "gun_smg", "Slam the Door": "gear_bulwark_paws", "Weak Knees": "k_trap_wire", "Empty Chamber": "gun_pistols", "Long Night Eyes": "gear_night_head", "Thick Fur": "gear_night_body", "Landing Feet": "gear_runner_feet", "Warm Blood": "k_mat_vial",
 	"Spare Springs": "k_trap_jump", "Minefield": "k_gadget_mine", "Bad Step": "trap_nails", "Exit Plan": "trap_snap", "Domino": "k_trap_plate", "Sharp Turn": "k_mat_rotor", "Finish It": "mat_claw", "Second Look": "mat_lens", "Lick Wounds": "gadget_medkit", "Scar Tissue": "k_mat_sinew", "Long Throw": "gear_runner_paws",
-	"Short Recipe": "k_mat_coil", "Aftertaste": "k_mat_gland", "Loose Current": "k_mat_rift", "Shared Prey": "k_collar_twin", "Rear Guard": "gadget_barrier", "Many Paws": "k_collar_gold"}
+	"Short Recipe": "k_mat_coil", "Aftertaste": "k_mat_gland", "Loose Current": "k_mat_rift", "Shared Prey": "k_collar_twin", "Rear Guard": "gadget_barrier", "Many Paws": "k_collar_gold",
+	"Hot Trail": "el_fire", "Close Shave": "collar_clock", "Held Breath": "gun_railgun", "Raised Hackles": "gear_plague_body", "Magpie": "mat_scrap", "Snap Reload": "trap_shock", "Charged Fur": "el_storm", "Relay": "gear_handler_paws"}
 func _ready() -> void:
 	touch = OS.has_feature("mobile") or OS.has_feature("web_ios") or OS.has_feature("web_android")
 	mouse_filter = MOUSE_FILTER_IGNORE; texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
