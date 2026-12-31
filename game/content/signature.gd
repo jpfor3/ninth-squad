@@ -66,7 +66,7 @@ static func land(g, b: Dictionary) -> void:
 static func burst(g, p: Vector2, r: float, d: float, by: Actor, el: float, crit: float) -> void:
 	var k: int = g.kills; g.boom(p, r, d, by)
 	for a in g.rats: if not a is Boss and g.dist(a.position, p) < r + a.radius: a.push = (a.position - by.position).normalized() * a.push.length()      # away from the cat, never into its arms
-	if g.core: for a in g.rats.duplicate(): if g.dist(a.position, p) < r: Elements.apply(g, a, g.core, by, el)
+	if by.core: for a in g.rats.duplicate(): if g.dist(a.position, p) < r: Elements.apply(g, a, by.core, by, el)
 	if g.kills > k: Arsenal.night(by, crit)
 ## Eleven Days: three small rockets, first to rats the big one did not reach, the others close around it
 static func split(g, p: Vector2, b: Dictionary) -> void:

@@ -18,9 +18,12 @@ var here := 0             # which map
 var start_at := Vector2(300, 300)
 var ground: Sprite2D
 var prop_nodes: Array = []
-var core := ""            # element in the guns: fire frost storm venom gravity light
+## Core, spell and kind of trap. In the Long Watch the squad shares them. In the story each cat has its own (Actor), and these are the ones of the cat you play
+var core := "":      # element in the guns: fire frost storm venom gravity light
+	set(v): core = v; for c in cats: if c == me or Story.now.is_empty(): c.core = v
 var crate := {}           # what the crate after a wave holds: {"gun": id, "trap": id}
-var trap_kind := "snap"
+var trap_kind := "snap":
+	set(v): trap_kind = v; for c in cats: if c == me or Story.now.is_empty(): c.trap_kind = v
 var state := "title"
 var hero := "rook"
 var cats: Array[Actor] = []
@@ -42,7 +45,8 @@ var mate_field := PackedInt32Array()
 var blocked := PackedByteArray()
 var field_t := 0.0
 var hunt_field := PackedInt32Array()
-var spell := ""
+var spell := "":
+	set(v): spell = v; for c in cats: if c == me or Story.now.is_empty(): c.spell = v
 var spell_cd := 0.0
 var wave := 0
 var total := 0
@@ -200,7 +204,7 @@ func give(h: String = Save.pair(false)[0]) -> void:
 			var o: String = Arsenal.GUNS[k].get("own", "")      # an own gun brings its cat along as the leader
 			if o: Save.d.own.append(o); Save.d.pair = [o, h if h != o else Save.pair(false)[1]]; h = o
 			Save.d.gun[h] = k
-		elif Arsenal.TRAPS.has(k): Save.d.trap = k
+		elif Arsenal.TRAPS.has(k): Save.d.trap = k; Save.d.kit.clear()
 		elif Gear.COLLARS.has(k): Save.d.collar.erase(h); Gear.wear(h, k)
 		elif Save.SETS.has(k): for s in Save.d.slots: Save.d.eq[h][s].set = k
 func load_map(i: int) -> void:
@@ -241,7 +245,7 @@ func start_run(h: String) -> void:
 	best_was = best; cleared = 0; Watch.settle(self); Watch.cut = false; Station.xp.clear()
 	var story := not Story.now.is_empty(); bag = []; haven.bag = []; banked = false; did = {}; left = false; still_t = 0; naps.clear(); sim_t = 0
 	for s in Story.spots: if s.node: s.node.queue_free()
-	core = Save.d.core if story else ""; spell = Save.d.spell if story and Save.d.spells else ""; spell_cd = 0; crate = {}; trap_kind = Save.d.trap if story else "snap"; RatPack.reset(self); Arsenal.reset(self); Quirk.reset(); Elements.reset(self); Feel.reset(); Orders.reset(); Watch.prepare(self); Rooms.begin(self); load_map(Story.now.map if story else street.map)
+	core = ""; spell = ""; spell_cd = 0; crate = {}; trap_kind = "snap"; RatPack.reset(self); Arsenal.reset(self); Quirk.reset(); Elements.reset(self); Feel.reset(); Orders.reset(); Watch.prepare(self); Rooms.begin(self); load_map(Story.now.map if story else street.map)
 	var team: Array = Save.pair(not story); if h not in team: team = [h, team[0]]
 	team.erase(h); team.push_front(h)
 	if story and Story.now.get("friend", "") in team: team.erase(Story.now.friend)
@@ -250,14 +254,19 @@ func start_run(h: String) -> void:
 	if sim_team: team = Array(sim_team)
 	for k in team:
 		var c := Save.build(k); c.position = start_at + Vector2(44 * cats.size(), 0); c.bot = cats.size() > 0 or sim
-		world.add_child(c); cats.append(c)
+		world.add_child(c); cats.append(c); fit(c)
 	me = cats[0]; Watch.equip(self)
+	if story: core = me.core; spell = me.spell; trap_kind = me.trap_kind
 	if sim_gun: arm(me, sim_gun)
 	cam.position = me.position; wave = maxi(0, sim_from - 1); if sim_from > 1: up = {"gun": sim_from / 2, "vest": sim_from / 2, "trap": sim_from / 3}; street.map = (wave / 5) % Maps.LIST.size(); street.boss = (wave / 5) % 3; load_map(street.map)
 	Bosses.asked(self)
 	if story: wave = Story.now.level - 1; Story.setup(self)
 	next_wave()
-func max_traps(c: Actor = null) -> int: return maxi(1, Arsenal.TRAPS[trap_kind].charges + (1 if up.get("trap", 0) >= 3 else 0) - (1 if Gear.has(c, "twin") else 0) - (1 if "All In" in owned else 0) + Skill.traps(c) + Rooms.traps() + (2 if Watch.gift(self, "springs") else 0))
+## a new cat gets its own core, spell and trap in the story, else what the squad has
+func fit(c: Actor) -> void:
+	var own := not Story.now.is_empty(); c.core = Save.kit(c.kind, "core") if own else core; c.trap_kind = Save.kit(c.kind, "trap") if own else trap_kind
+	c.spell = spell if not own else Save.kit(c.kind, "spell") if Save.d.spells else ""
+func max_traps(c: Actor = null) -> int: return maxi(1, Arsenal.TRAPS[c.trap_kind if c else trap_kind].charges + (1 if up.get("trap", 0) >= 3 else 0) - (1 if Gear.has(c, "twin") else 0) - (1 if "All In" in owned else 0) + Skill.traps(c) + Rooms.traps() + (2 if Watch.gift(self, "springs") else 0))
 func next_wave() -> void:
 	wave += 1
 	if Story.now: Story.part += 1
@@ -594,15 +603,15 @@ func landing(c: Actor, to: Vector2) -> Vector2:
 func set_trap(c: Actor, to: Vector2, thrown: bool, free := false) -> bool:
 	if Team.asks("throw" if thrown else "trap", to): return false
 	if c.down or (c.traps < 1 and not free): play("click"); return false
-	if trap_kind == "turret" and not thrown and not free and not in_wall(to + c.aim * Vector2(34, 24)): to += c.aim * Vector2(34, 24)      # in front of you, not on top of you
+	if c.trap_kind == "turret" and not thrown and not free and not in_wall(to + c.aim * Vector2(34, 24)): to += c.aim * Vector2(34, 24)      # in front of you, not on top of you
 	if thrown: to = landing(c, to)
 	elif in_wall(to): to = c.position
 	var mine := traps.filter(func(t): return t.by == c)
 	if mine.size() >= 8: mine[0].node.queue_free(); traps.erase(mine[0]); if not free: c.traps = mini(max_traps(c), c.traps + 1)
 	if not free: c.traps -= 1; if c == me: did.trap = true
-	if trap_kind != "snap" and not free: Arsenal.place(self, c, to, thrown); play("set"); return true
+	if c.trap_kind != "snap" and not free: Arsenal.place(self, c, to, thrown); play("set"); return true
 	var s := Sprite2D.new(); var a := AtlasTexture.new(); var m: Array = Art.uim["trap_snap"]; a.atlas = Art.ui; a.region = Rect2(m[0], m[1], m[2], m[3]); s.texture = a; s.scale = Vector2.ONE * (0.15 if not free else 0.11); s.offset = Vector2(0, -52); s.position = to; world.add_child(s)
-	traps.append({"node": s, "p": to, "by": c, "arm": 1.0 if thrown else 0.0, "k": (1.0 if thrown else 1.5) * (0.6 if free else 1.0), "st": "armed", "t": 0.0, "v": null, "fire": core == "fire" and Gear.has(c, "twin"), "el": core if Gear.has(c, "twin") and core != "fire" else "", "from": c.position, "fly": 0.28 if thrown else 0.0, "free": free})
+	traps.append({"node": s, "p": to, "by": c, "arm": 1.0 if thrown else 0.0, "k": (1.0 if thrown else 1.5) * (0.6 if free else 1.0), "st": "armed", "t": 0.0, "v": null, "fire": c.core == "fire" and Gear.has(c, "twin"), "el": c.core if Gear.has(c, "twin") and c.core != "fire" else "", "from": c.position, "fly": 0.28 if thrown else 0.0, "free": free})
 	play("set"); return true
 func spring(t: Dictionary, r: Actor) -> void:
 	t.st = "shut"; t.t = 0.85; t.v = r; t.node.modulate = Color(1.3, 1.0, 0.9); play("snap")
@@ -650,7 +659,9 @@ func collect(d: Dictionary) -> void:
 	d.node.queue_free(); var many: int = d.get("n", 1)
 	if d.k == "medkit": for c in cats: if not c.down: c.hp = minf(c.max_hp, c.hp + Sets.kit(self) * many)
 	if d.k == "medkit": hud.feed("Field kit", "+%d health" % (Sets.kit(self) * many), "gadget_medkit")
-	elif d.k == "fire": core = "fire"; play("win"); hud.banner("Fire core", "Your guns set rats on fire. Shoot your own traps to charge them.")
+	elif d.k == "fire":
+		for c in cats: if c.core == "": c.core = "fire"
+		core = "fire"; play("win"); hud.banner("Fire core", "Your guns set rats on fire. Shoot your own traps to charge them.")
 	else:
 		var n := (6 if Watch.gift(self, "scrap") else 4) if d.k == "scrap" else 2 if Watch.gift(self, "mats") else 1; if d.k == "scrap": n *= Twist.scrap()
 		n *= many
@@ -695,7 +706,7 @@ func fire(c: Actor) -> void:
 	elif Arsenal.base(c.gun) == "shotgun":
 		c.cool = 0.62 / haste; play("shotgun", -1); c.push -= c.aim * 26
 		for i in 8: bullets.append({"p": m, "v": c.aim.rotated((i - 3.5) * 0.068 + randf_range(-0.03, 0.03)) * randf_range(560, 640), "l": 165.0, "d": Arsenal.PELLET * k, "by": c, "k": "pellet", "o": c.position})
-		if core == "fire": for i in 2: pools.append({"p": c.position + c.aim * (60 + i * 50), "r": 24.0, "t": 1.6, "src": c})
+		if c.core == "fire": for i in 2: pools.append({"p": c.position + c.aim * (60 + i * 50), "r": 24.0, "t": 1.6, "src": c})
 	else:
 		var crit := Arsenal.crit(c); c.cool = 1.05 / haste; play("launch"); c.push -= c.aim * 40; var tg: Vector2 = Team.mark(self, c, m) if Team.on else lock(c) if c.bot or hud.auto else hud.world_mouse(); var far := clampf(tg.distance_to(m), 60, 340) if tg != Vector2.ZERO else 260.0
 		bullets.append({"p": m, "v": c.aim * 400, "l": far, "d": 105.0 * k * crit, "by": c, "k": "rocket", "o": c.position, "crit": crit})
@@ -750,10 +761,10 @@ func calm(r: Actor) -> float:      # rats near Sonjimon walk slower
 	return 1.0
 func cast(c: Actor) -> void:
 	if Team.asks("spell"): return
-	if spell == "" or (c.spell_t if Team.on else spell_cd) > 0 or c.down: return
+	if c.spell == "" or (c.spell_t if Team.on else spell_cd) > 0 or c.down: return
 	if c == me: did.spell = true
 	spell_cd = 8.0 * (0.8 if "storm" in c.st.get("two", []) else 1.0); c.spell_t = spell_cd; if "storm" in c.st.get("four", []): c.ammo = c.mag; c.reload = 0; c.dash_cd = 0
-	play("horn", -6); Elements.cast(self, c, spell); if Gear.has(c, "echo"): Gear.echoes.append({"by": c, "el": spell, "t": 1.0})
+	play("horn", -6); Elements.cast(self, c, c.spell); if Gear.has(c, "echo"): Gear.echoes.append({"by": c, "el": c.spell, "t": 1.0})
 func tick_cat(c: Actor, dt: float) -> void:
 	c.spell_t -= dt; c.cool -= dt; c.dash_cd -= dt; c.safe -= dt; c.t += dt; c.over -= dt
 	Skill.tick(self, c, dt); Quirk.tick(self, c, dt); Sets.tick(c, dt)
@@ -826,7 +837,7 @@ func think(c: Actor) -> Vector2:      # the bot: stay with the squad, keep dista
 	if (crowd >= Orders.crowd(self, c) or Recruits.held.has(c)) and c.dash_cd <= 0: dash(c, go if go != Vector2.ZERO else -c.aim)
 	if Quirk.eager(self, c): set_trap(c, Quirk.place(self, c), false)
 	if c.traps > 1 and rats_in(c.position, 130) >= 3 and randf() < 0.012 * Orders.traps(self, c): set_trap(c, Quirk.place(self, c), false)
-	if lead == null and spell and (c.spell_t if Team.on else spell_cd) <= 0 and rats_in(c.position, 140) > 3: cast(c)
+	if lead == null and c.spell and (c.spell_t if Team.on else spell_cd) <= 0 and rats_in(c.position, 140) > 3: cast(c)
 	if c.ult >= 1 and rats_in(c.position, 200) > 9 and Orders.may(self, c): ultimate(c)
 	return go.limit_length(1)
 func hunt(c: Actor, to: Vector2) -> Vector2:     # walk around cover towards a rat
@@ -902,7 +913,7 @@ func tick_bullets(dt: float) -> void:
 				if not c.down and Vector2(b.p.x - c.position.x, (b.p.y - c.position.y + 17) * 0.8).length() < 13:
 					Sets.by = b.by; hurt_cat(c, b.d, b.v.normalized()); Sets.by = null; gone = true; break
 		else:
-			if core == "fire":
+			if b.by.core == "fire":
 				for t in traps: if not t.fire and t.st == "armed" and t.fly <= 0 and dist(t.p, ground) < 17: t.fire = true; play("pick"); say(t.p + Vector2(0, -26), "Charged", Color("ff9a5a"), 13); puff(t.p, 3, "flame", 20, 0.5)
 			for r in rats:
 				var big := r is Boss; var h := boss.tall if big and boss else 12.0 if not big else 40.0; var w := 25.0 if big else r.radius + 3.5
@@ -915,7 +926,7 @@ func tick_bullets(dt: float) -> void:
 				if r.kind == "shield" and r.stun <= 0 and -dir.dot(r.aim) > 0.3: play("clang", -6, 0.08); puff(b.p, 1, "muzzle", 30, 0.4); r.push += dir * 9; hurt_rat(r, b.d * 0.15, b.by); break
 				var dmg: float = b.d * (1 + (dist(b.o, r.position) / 260.0 * Habits.at(self, "Long Night Eyes") if "Long Night Eyes" in owned else 0.0)) 
 				var crit: bool = randf() < b.by.st.get("crit", 0.08); if crit: dmg *= 2.0 + b.by.st.get("critd", 0.0)
-				if core: Elements.apply(self, r, core, b.by, 0.34 * (1 + b.by.st.get("build", 0.0)))
+				if b.by.core: Elements.apply(self, r, b.by.core, b.by, 0.34 * (1 + b.by.st.get("build", 0.0)))
 				Feel.hot = crit; hurt_rat(r, dmg, b.by, dir, 34); Feel.hot = false
 				if crit and r.dead and "night" in b.by.st.get("four", []): b.by.safe = maxf(b.by.safe, 1.0)
 				break
@@ -924,8 +935,8 @@ func tick_bullets(dt: float) -> void:
 			bullets.remove_at(i)
 			if b.has("sig"): Signature.land(self, b)
 			if b.has("blast"): Sets.land(self, b)
-			if b.k == "rocket": var k0 := kills; Feel.hot = b.crit > 1; boom(b.p + Vector2(0, 12), 60, b.d, b.by, false, core == "fire"); Feel.hot = false; if kills > k0: Arsenal.night(b.by, b.crit)
-			if b.k == "rocket" and core: for a in rats: if dist(a.position, b.p) < 60: Elements.apply(self, a, core, b.by, 1.0)
+			if b.k == "rocket": var k0 := kills; Feel.hot = b.crit > 1; boom(b.p + Vector2(0, 12), 60, b.d, b.by, false, b.by.core == "fire"); Feel.hot = false; if kills > k0: Arsenal.night(b.by, b.crit)
+			if b.k == "rocket" and b.by.core: for a in rats: if dist(a.position, b.p) < 60: Elements.apply(self, a, b.by.core, b.by, 1.0)
 # ---------------------------------------------------------------- frame
 func _process(dt: float) -> void:
 	Sound.step(self, dt); More.step(dt)

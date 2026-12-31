@@ -40,7 +40,7 @@ const STASH := 40
 static var d := {}
 static var mute := false      # simulations never write
 static func fresh() -> Dictionary:
-	return {"done": {}, "heroes": ["rook"], "guns": ["shotgun"], "traps": ["snap"], "els": [], "slots": [], "spells": false, "bag": 0, "hard": false, "xp": {}, "eq": {}, "gun": {}, "trap": "snap", "core": "", "spell": "",
+	return {"done": {}, "heroes": ["rook"], "guns": ["shotgun"], "traps": ["snap"], "els": [], "slots": [], "spells": false, "bag": 0, "hard": false, "xp": {}, "eq": {}, "gun": {}, "trap": "snap", "core": "", "spell": "", "kit": {},
 		"stash": [], "bank": {"scrap": 0, "leather": 0, "powder": 0, "plate": 0}, "pair": ["rook", "boulder"], "taught": [], "stock": {}, "collars": [], "collar": {}, "run": {}, "marks": {}, "rank": 1, "at": 1, "heat": 1, "book": {}, "found": {}, "paid": [], "skill": {}, "own": [], "rooms": {}, "habit": {}, "show": 0, "team": {}}
 static func open(cf: ConfigFile) -> void:
 	d = fresh(); var s: Dictionary = cf.get_value("story", "data", {})
@@ -52,6 +52,11 @@ static func level_part(h: String) -> float:
 	var l := level(h); return 1.0 if l >= 10 else (d.xp.get(h, 0) / 60.0 - (l - 1) * (l - 1)) / float(l * l - (l - 1) * (l - 1))
 static func worn(h: String) -> Dictionary: return d.eq.get(h, {})
 static func gun(h: String) -> String: return Arsenal.fit(h, d.gun.get(h, HEROES[h].gun))
+## trap, core or spell of one hero. Who has not chosen yet has what the squad had when it was one choice for all
+static func kit(h: String, k: String) -> String: var v: String = d.kit.get(h, {}).get(k, ""); return v if v in d["traps" if k == "trap" else "els"] else d[k]
+static func choose(h: String, k: String, v: String) -> void:
+	if not d.kit.has(h): d.kit[h] = {}
+	d.kit[h][k] = v
 static func armour(it: Dictionary) -> int: return int(SETS[it.set][it.slot][1] * (1 + 0.25 * it.rar) * (1 + 0.15 * it.lvl))
 static func sets(h: String) -> Dictionary:
 	var n := {}

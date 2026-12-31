@@ -176,7 +176,7 @@ static func squad(h, o: Vector2, tall: float) -> void:
 	Kit.rule(h, b + Vector2(16, 152), 258)
 	for e in [["Always", q.passive, 169], ["Ultimate", q.ult_text, 186]]: var w: String = e[1].trim_suffix("."); h.label(h, b + Vector2(16, e[2]), e[0], 13, AMB); h.label(h, b + Vector2(66, e[2]), w, 13 if Kit.wide(h, w, 13, h.semi) < 212 else 12, BONE, 0, false, h.semi)
 	Kit.stats(h, Rect2(b + Vector2(14, 193), Vector2(262, 39)), [[str(int(q.hp + s.hp)), "Health"], [str(s.armour), "Armour"], ["+%d%%" % roundi(s.dmg * 100), "Damage"], ["%d%%" % roundi(s.crit * 100), "Critical"]])
-	var chips := [["gun", Arsenal.GUNS[Save.gun(who)].icon, "Gun", d.guns.size() > 1 or who in d.own], ["trap", Arsenal.TRAPS[d.trap].icon, "Trap", d.traps.size() > 1], ["core", "el_" + d.core, "Core", d.els.size() > 1], ["spell", "el_" + d.spell, "Spell", d.spells]]
+	var chips := [["gun", Arsenal.GUNS[Save.gun(who)].icon, "Gun", d.guns.size() > 1 or who in d.own], ["trap", Arsenal.TRAPS[Save.kit(who, "trap")].icon, "Trap", d.traps.size() > 1], ["core", "el_" + Save.kit(who, "core"), "Core", d.els.size() > 1], ["spell", "el_" + Save.kit(who, "spell"), "Spell", d.spells]]
 	for n in 4:
 		var c: Array = chips[n]; var r := Rect2(b + Vector2(14 + n * 66.6, 238), Vector2(62, 36)); var dn := 0.0
 		if c[3]: dn = Kit.act(h, r, "chip" + c[0], "", toggle.bind(c[0]), "on" if list == c[0] else "steel", 14, true, 3)
@@ -237,11 +237,11 @@ static func choose(i: int) -> void:
 static func toggle(k: String) -> void: list = "" if list == k else k; note = ""; pick = {}; page = 0
 ## every choice with what it does, tap one to take it
 static func choices(h, a: Vector2, tall: float) -> void:
-	var g = h.g; var d := Save.d; Kit.plate(h, Rect2(a, Vector2(374, tall))); var ids: Array = (d.els if list in ["core", "spell"] else d[list + "s"]).duplicate(); var now: String = Save.gun(who) if list == "gun" else d.collar.get(who, "") if list == "collar" else d[list]
+	var g = h.g; var d := Save.d; Kit.plate(h, Rect2(a, Vector2(374, tall))); var ids: Array = (d.els if list in ["core", "spell"] else d[list + "s"]).duplicate(); var now: String = Save.gun(who) if list == "gun" else d.collar.get(who, "") if list == "collar" else Save.kit(who, list)
 	if list == "gun":
 		if Save.HEROES[who].gun not in ids: ids.push_front(Save.HEROES[who].gun)
 		if who in d.own or JobPage.shown(): ids.push_front(Arsenal.own_gun(who))      # while it is locked this line says where it comes from
-	Kit.head(h, a + Vector2(16, 30), {"gun": "Gun for " + Save.HEROES[who].name, "trap": "Trap for the squad", "core": "Element in every gun", "spell": "Spell for the squad", "collar": "Collar for " + Save.HEROES[who].name}[list]); Kit.act(h, Rect2(a + Vector2(290, 9), Vector2(70, 30)), "close", "Close", toggle.bind(list), "steel", 14, true, 6)
+	Kit.head(h, a + Vector2(16, 30), {"gun": "Gun for " + Save.HEROES[who].name, "trap": "Trap for " + Save.HEROES[who].name, "core": "Core for " + Save.HEROES[who].name, "spell": "Spell for " + Save.HEROES[who].name, "collar": "Collar for " + Save.HEROES[who].name}[list]); Kit.act(h, Rect2(a + Vector2(290, 9), Vector2(70, 30)), "close", "Close", toggle.bind(list), "steel", 14, true, 6)
 	var per := int((tall - 56) / 44); var pages := ceili(ids.size() / float(per)); page = clampi(page, 0, pages - 1); var st := minf(52, (tall - 60) / mini(per, ids.size()))
 	for i in 2 if pages > 1 else 0:
 		var on := page > 0 if i == 0 else page < pages - 1; var pr := Rect2(a + Vector2(206 + i * 41, 9), Vector2(37, 30)); var dn := Kit.act(h, pr, "cpage%d" % i, "", set_page.bind(page + (1 if i else -1)), "steel", 14, on, 3); var c := pr.get_center() + Vector2(0, dn); var s := -4.0 if i == 0 else 4.0
@@ -267,7 +267,7 @@ const TELL := {"core": {"fire": "Rats burn, and the fire spreads.", "frost": "Ra
 static func equip(g, k: String) -> void:
 	if list == "gun": Save.d.gun[who] = k
 	elif list == "collar": Gear.wear(who, k)
-	else: Save.d[list] = k
+	else: Save.choose(who, list, k)
 	g.play("reload"); g.save()
 # ---------------------------------------------------------------- after a boss
 const ENDS := {"4-6": "The Rift is held", "5-6": "Everyone is home", "6-6": "A light at every door"}

@@ -95,9 +95,9 @@ static func rail(g, c: Actor, m: Vector2, k: float) -> bool:      # did it kill
 	for r in line:
 		var big: bool = r is Boss; var at: Vector2 = r.position + Vector2(0, -40 if big else -12); var s: Vector2 = Geometry2D.get_closest_point_to_segment(at, m, q)
 		if s.distance_to(at) > (32.0 if big else r.radius + 7.0 + Quirk.wide(c)): continue
-		if g.core: Elements.apply(g, r, g.core, c, 1.0)
+		if c.core: Elements.apply(g, r, c.core, c, 1.0)
 		var cr := crit(c); Feel.hot = cr > 1; g.hurt_rat(r, 66.0 * k * cr * Quirk.through(c, past), c, c.aim, 130); past += 1; Feel.hot = false; if r.dead: got = true; night(c, cr)
-	charge(g, m + Vector2(0, 14), q + Vector2(0, 14)); return got
+	charge(g, c, m + Vector2(0, 14), q + Vector2(0, 14)); return got
 ## a wave of sound: everything in the cone, no matter what it hides behind
 static func howl(g, c: Actor, m: Vector2, k: float) -> void:
 	howls.append({"p": m, "a": c.aim.angle(), "t": 0.0}); Street.beam(g, c, m + Vector2(0, 14), m + c.aim * 130 + Vector2(0, 14), 34)
@@ -105,10 +105,10 @@ static func howl(g, c: Actor, m: Vector2, k: float) -> void:
 		var d: Vector2 = r.position + Vector2(0, -12) - m; var w: float = 26.0 if r is Boss else r.radius
 		if d.length() - w > 150 or (d.length() > w + 10 and absf(c.aim.angle_to(d)) > 0.55 + w / d.length()): continue
 		if g.in_wall(m + d * 0.5 + Vector2(0, 14)): continue
-		if g.core: Elements.apply(g, r, g.core, c, 0.4 * (1 + c.st.get("build", 0.0)))
+		if c.core: Elements.apply(g, r, c.core, c, 0.4 * (1 + c.st.get("build", 0.0)))
 		var cr := crit(c); g.hurt_rat(r, 34.0 * k * cr * (1.0 if d.length() < 90 else 0.75), c, d.normalized(), 230); if r.dead: night(c, cr)
 	g.bullets = g.bullets.filter(func(b): return b.k != "rat" or b.p.distance_to(m) > 150 or absf(c.aim.angle_to(b.p - m)) > 0.6)
-	charge(g, m + Vector2(0, 14), m + c.aim * 130 + Vector2(0, 14))
+	charge(g, c, m + Vector2(0, 14), m + c.aim * 130 + Vector2(0, 14))
 static func acid(g, c: Actor, m: Vector2, k: float) -> int:      # how many it hit
 	var hits := 0; Street.beam(g, c, m + Vector2(0, 14), m + c.aim * 100 + Vector2(0, 14), 9)
 	for i in 2: if spray.size() < 70: spray.append({"p": m, "v": c.aim.rotated(randf_range(-0.36, 0.36)) * randf_range(250, 340), "t": randf_range(0.26, 0.38), "cure": c.gun == "house_call"})
@@ -117,9 +117,9 @@ static func acid(g, c: Actor, m: Vector2, k: float) -> int:      # how many it h
 		if d.length() - w > 108 or (d.length() > w + 8 and absf(c.aim.angle_to(d)) > 0.4 + w / d.length()): continue
 		if g.in_wall(m + d * 0.5 + Vector2(0, 14)): continue
 		var front: bool = r.kind == "shield" and r.stun <= 0 and -c.aim.dot(r.aim) > 0.3
-		if g.core and randf() < 0.3: Elements.apply(g, r, g.core, c, 0.34 * (1 + c.st.get("build", 0.0)))
+		if c.core and randf() < 0.3: Elements.apply(g, r, c.core, c, 0.34 * (1 + c.st.get("build", 0.0)))
 		hits += 1; wound(r, 2.5, (8.0 if front else 19.0) * k, c, false); var cr := crit(c); g.hurt_rat(r, (3.0 if front else 7.0) * k * cr, c, c.aim, 5); if r.dead: night(c, cr)
-	charge(g, m + Vector2(0, 14), m + c.aim * 100 + Vector2(0, 14)); return hits
+	charge(g, c, m + Vector2(0, 14), m + c.aim * 100 + Vector2(0, 14)); return hits
 ## damage over time; a new wound renews the old one
 static func wound(r: Actor, t: float, dps: float, by: Actor, trap: bool) -> void:
 	var i := r.get_instance_id(); var o: Dictionary = dots.get(i, {})
@@ -135,17 +135,19 @@ static func hit(g, t: Dictionary, r: Actor, dmg: float) -> void:
 static func refund(g, t: Dictionary) -> void:
 	if t.paid or not "Spare Springs" in g.owned: return
 	t.paid = true; t.by.traps = mini(g.max_traps(t.by), t.by.traps + 1)
-static func charge(g, a: Vector2, b: Vector2) -> void:
-	if g.core == "": return
+static func core(c) -> String: return c.core if is_instance_valid(c) else ""
+## a shot of this cat passes over traps and gives them its element
+static func charge(g, by, a: Vector2, b: Vector2) -> void:
+	var el := core(by); if el == "": return
 	for t in own:
-		if t.el == g.core or t.fly > 0: continue
+		if t.el == el or t.fly > 0: continue
 		var s: Vector2 = Geometry2D.get_closest_point_to_segment(t.p, a, b)
-		if g.dist(s, t.p) < 17: t.el = g.core; g.play("pick"); g.say(t.p + Vector2(0, -26), "Charged", TINT.get(g.core, RIFT), 13); if is_instance_valid(t.node): t.node.modulate = TINT.get(g.core, RIFT).lerp(Color.WHITE, 0.35)
+		if g.dist(s, t.p) < 17: t.el = el; g.play("pick"); g.say(t.p + Vector2(0, -26), "Charged", TINT.get(el, RIFT), 13); if is_instance_valid(t.node): t.node.modulate = TINT.get(el, RIFT).lerp(Color.WHITE, 0.35)
 static func place(g, c: Actor, to: Vector2, thrown: bool) -> void:
-	var kind: String = g.trap_kind; var mine := own.filter(func(o): return o.by == c)
+	var kind: String = c.trap_kind; var mine := own.filter(func(o): return o.by == c)
 	if mine.size() >= 8: remove(g, mine[0]); c.traps = mini(g.max_traps(c), c.traps + 1)
 	var dir: Vector2 = (to - c.position).normalized() if to.distance_to(c.position) > 8 else c.aim
-	var t := {"k": 1.0 if thrown else 1.5, "kind": kind, "p": to, "from": c.position, "by": c, "el": g.core if Gear.has(c, "twin") else "", "t": LIFE.get(kind, 12.0), "fly": 0.28 if thrown and kind != "saw" else 0.0, "arm": 1.0 if thrown else 0.0, "dir": dir, "seen": {}, "paid": false, "node": null, "held": null, "n": 0.0}
+	var t := {"k": 1.0 if thrown else 1.5, "kind": kind, "p": to, "from": c.position, "by": c, "el": c.core if Gear.has(c, "twin") else "", "t": LIFE.get(kind, 12.0), "fly": 0.28 if thrown and kind != "saw" else 0.0, "arm": 1.0 if thrown else 0.0, "dir": dir, "seen": {}, "paid": false, "node": null, "held": null, "n": 0.0}
 	if kind == "cheese":
 		var a := Actor.new().setup("cheese", 9999, 0, 12); a.safe = 9999; a.t = 9999; t.node = a; t.arm = minf(t.arm, 0.3)
 	elif kind == "saw": t.node = Art.sprite("t_lid"); t.p = c.position + dir * 12; t.arm = 0.0
@@ -174,7 +176,7 @@ static func step(g, dt: float) -> void:
 	for b in g.bullets:
 		if b.k != "pellet": continue
 		if b.has("pin"): pin(b, dt, g)
-		if g.core and own: charge(g, b.p + Vector2(0, 14), b.p + b.v * dt + Vector2(0, 14))
+		if own and core(b.by): charge(g, b.by, b.p + Vector2(0, 14), b.p + b.v * dt + Vector2(0, 14))
 	pulse -= dt; var beat := pulse <= 0
 	if beat: pulse = 0.4; link(g)
 	for t in own.duplicate():

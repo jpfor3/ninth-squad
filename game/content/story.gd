@@ -187,7 +187,7 @@ static func step(g, dt: float) -> void:
 		if is_instance_valid(cart): g.decoys.erase(cart); cart.hp = 1
 		for r in g.rats.duplicate(): g.kill(r, null, false)
 static func join(g, h: String, p: Vector2) -> void:
-	var c := Save.build(h); c.position = p; c.bot = true; c.traps = g.max_traps(c); g.world.add_child(c); g.cats.append(c); g.say(p + Vector2(0, -64), Save.HEROES[h].name + " joins you", Color("ffcf7a"), 18)
+	var c := Save.build(h); c.position = p; c.bot = true; g.fit(c); c.traps = g.max_traps(c); g.world.add_child(c); g.cats.append(c); g.say(p + Vector2(0, -64), Save.HEROES[h].name + " joins you", Color("ffcf7a"), 18)
 static func path(g, key: String, to: Vector2) -> PackedInt32Array:
 	if not lanes.has(key) or lanes[key][1].distance_to(to) > 25: lanes[key] = [g.fill(PackedInt32Array(), [to]), to]
 	return lanes[key][0]

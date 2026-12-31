@@ -83,13 +83,13 @@ static func fly(g, h: Dictionary, dt: float) -> void:
 		var big: bool = r is Boss; var at: Vector2 = r.position + Vector2(0, -40 if big else -12); var s: Vector2 = Geometry2D.get_closest_point_to_segment(at, a, b)
 		if s.distance_to(at) < (34.0 if big else r.radius + 7.0) and s.distance_to(a) < bd: bd = s.distance_to(a); got = r
 	if got == null:
-		h.p = b; h.l -= a.distance_to(b); Street.beam(g, c, a + Vector2(0, 14), b + Vector2(0, 14), 60); Arsenal.charge(g, a + Vector2(0, 14), b + Vector2(0, 14))
+		h.p = b; h.l -= a.distance_to(b); Street.beam(g, c, a + Vector2(0, 14), b + Vector2(0, 14), 60); Arsenal.charge(g, c, a + Vector2(0, 14), b + Vector2(0, 14))
 		if h.l <= 0: h.do = "home"
 		elif g.in_wall(b + Vector2(0, 14)): h.do = "home"; g.play("clang", -8); g.puff(b, 2, "muzzle", 30, 0.4)
 		return
 	var dir: Vector2 = h.v.normalized(); var front: bool = got.kind == "shield" and got.stun <= 0 and -dir.dot(got.aim) > 0.3; var crit := Arsenal.crit(c)
 	h.p = a.lerp(b, clampf(bd / maxf(a.distance_to(b), 1), 0, 1)); g.play("snap", -2); g.puff(h.p, 3, "smoke", 50, 0.6)
-	if g.core: Elements.apply(g, got, g.core, c, 1.0)
+	if c.core: Elements.apply(g, got, c.core, c, 1.0)
 	if not got.dead: g.hurt_rat(got, h.d * crit * (0.3 if front else 1.0), c, dir, 0)
 	Signature.lull(g, c, got)
 	if got.dead: Arsenal.night(c, crit); h.do = "home"; return
@@ -136,7 +136,7 @@ static func turret(g, t: Dictionary, dt: float) -> void:
 		if d < bd and g.clear_shot(t.p, r.position): bd = d; b = r
 	if b == null: return
 	var m: Vector2 = t.p + Vector2(0, -24); var to: Vector2 = b.position + Vector2(0, -40 if b is Boss else -12); var dir := (to - m).normalized(); t.gun.rotation = dir.angle(); t.gun.scale.y = -1.0 if dir.x < 0 else 1.0
-	tracers.append({"a": m + dir * 24, "b": to, "t": 0.07}); g.play("shoot", -13, 0.1); var el: String = t.el if t.el else g.core; var front: bool = b.kind == "shield" and b.stun <= 0 and -dir.dot(b.aim) > 0.3
+	tracers.append({"a": m + dir * 24, "b": to, "t": 0.07}); g.play("shoot", -13, 0.1); var el: String = t.el if t.el else Arsenal.core(t.by); var front: bool = b.kind == "shield" and b.stun <= 0 and -dir.dot(b.aim) > 0.3
 	if el: Elements.apply(g, b, el, t.by, 0.12)
 	if not b.dead: g.hurt_rat(b, 10.0 * Arsenal.power(g, t) * (0.15 if front else 1.0), t.by, dir, 12, true)
 	if b.dead: Arsenal.refund(g, t)

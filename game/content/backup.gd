@@ -183,6 +183,10 @@ static func value(k: String, v, like, g):
 		"xp": return by(v, cats, func(x): return whole(x, 0, 999999))
 		"eq": return by(v, cats, func(x): return worn(x))
 		"gun": return by(v, cats, func(x): return x if x is String and x in guns else null)
+		"kit": return by(v, cats, func(x):
+			var o := {}
+			if x is Dictionary: for q in [["trap", traps], ["core", els], ["spell", els]]: if x.get(q[0]) is String and x[q[0]] in q[1]: o[q[0]] = x[q[0]]
+			return o if o else null)
 		"collar": return by(v, cats, func(x): return x if x is String and x in collars else null)
 		"skill": return by(v, cats, func(x): return [whole(x[0], -1, 1, -1), whole(x[1], -1, 1, -1), whole(x[2], -1, 1, -1)] if x is Array and x.size() == 3 else null)
 		"trap": return pick(v, traps, like)

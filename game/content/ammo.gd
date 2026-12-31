@@ -17,11 +17,10 @@ static func look(b: Dictionary) -> String:
 static func put(c: CanvasItem, n: String, p: Vector2, dir: Vector2, k := 1.0, col := Color.WHITE) -> void:
 	c.draw_set_transform(p, dir.angle(), Vector2(1, -1 if dir.x < 0 else 1)); Art.blit(c, n, Vector2.ZERO, k, col); c.draw_set_transform(Vector2.ZERO)
 static func draw_top(g, c: CanvasItem) -> void:
-	var warm: Color = Arsenal.TINT.get(g.core, Color("ffe7a0"))
 	for b in g.bullets:
 		var dir: Vector2 = b.v.normalized(); var n := look(b)
 		if b.k == "rocket": smoke(c, b.p - dir * 20, dir, b.p.distance_to(b.o) - 38); fire(g, c, b.p - dir * 26, dir, 1.0); put(c, n, b.p, dir); continue
-		var col := RED if b.k == "rat" else warm; var t: float = minf(TAIL[n], b.p.distance_to(b.o))
+		var col: Color = RED if b.k == "rat" else Arsenal.TINT.get(Arsenal.core(b.by), Color("ffe7a0")); var t: float = minf(TAIL[n], b.p.distance_to(b.o))
 		tail(c, b.p, dir, t, col)
 		if b.k == "rat": c.draw_circle(b.p, 7, Color(RED, 0.28))      # danger stays easy to see
 		put(c, n, b.p, dir)

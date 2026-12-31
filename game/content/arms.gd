@@ -28,7 +28,7 @@ static func first(g, a: Vector2, b: Vector2, skip: Array) -> Actor:
 	return got
 static func strike(g, h: Dictionary, r: Actor, el: float) -> bool:      # false: it met a shield
 	var c: Actor = h.by; var dir: Vector2 = h.v.normalized(); var front: bool = r.kind == "shield" and r.stun <= 0 and -dir.dot(r.aim) > 0.3; var crit := Arsenal.crit(c)
-	if g.core: Elements.apply(g, r, g.core, c, el * (1 + c.st.get("build", 0.0)))
+	if c.core: Elements.apply(g, r, c.core, c, el * (1 + c.st.get("build", 0.0)))
 	if not r.dead: Feel.hot = crit > 1; g.hurt_rat(r, h.d * crit * (0.3 if front else 1.0), c, dir, 40); Feel.hot = false; if r.dead: Arsenal.night(c, crit)
 	if front: g.play("clang", -8, 0.08)
 	return not front
@@ -39,7 +39,7 @@ static func step(g, dt: float) -> void:
 	for h in flares.duplicate(): fly(g, h, dt); if g.state != "play": return
 	for h in blades.duplicate(): spin(g, h, dt); if g.state != "play": return
 static func sweep(g, h: Dictionary, a: Vector2, b: Vector2) -> void:      # kegs, levers and traps on the way
-	var low := Vector2(0, 14); Street.beam(g, h.by, a + low, b + low, h.d * 0.5); Arsenal.charge(g, a + low, b + low)
+	var low := Vector2(0, 14); Street.beam(g, h.by, a + low, b + low, h.d * 0.5); Arsenal.charge(g, h.by, a + low, b + low)
 static func fly(g, h: Dictionary, dt: float) -> void:
 	if not is_instance_valid(h.by): flares.erase(h); return
 	var a: Vector2 = h.p; var b: Vector2 = a + h.v * dt; var r := first(g, a, b, [])

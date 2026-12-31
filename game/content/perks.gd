@@ -78,7 +78,7 @@ static func rush(g, c: Actor, m: Dictionary, dt: float) -> void:
 	if "Hot Trail" in g.owned:
 		m.trail -= dt
 		if m.trail <= 0: m.trail = 0.04; g.pools.append({"p": c.position, "r": 24.0, "t": 2.0, "src": c})
-	var el: String = g.core if g.core else g.spell
+	var el: String = c.core if c.core else c.spell
 	if "Charged Fur" in g.owned and el: for r in g.rats.duplicate():
 		if not r.dead and not m.met.has(r.get_instance_id()) and g.dist(r.position, c.position) < 40 + r.radius: m.met[r.get_instance_id()] = 1; Elements.apply(g, r, el, c, 1.0)
 	if "Relay" in g.owned: for a in g.cats:
