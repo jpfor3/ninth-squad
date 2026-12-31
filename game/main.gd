@@ -109,6 +109,8 @@ var still_t := 0.0        # Dead Silence: rats are slow
 var sim_mission := ""
 var sim_with: PackedStringArray = []
 var sim_t := 0.0
+var ache := 0.0             # for the bots: health bars lost in this run, and how often a cat went down
+var falls := 0
 func _ready() -> void:
 	randomize(); Art.setup(); perks = INSTINCTS.duplicate(); perks.merge(Perks.LIST); perks.merge(Habits.DEALS)
 	for a in OS.get_cmdline_user_args():
@@ -398,7 +400,7 @@ func arm(c: Actor, gun: String) -> void:
 	var n: String = Arsenal.GUNS[gun].get("art", ""); if n: Wear.hold(c, n)
 func lose() -> void:
 	Watch.fall(self); state = "over"; if Story.now.is_empty() and mode == "" and not Team.on: best = maxi(best, wave - 1)
-	if sim and Story.now: print("LOST mission %s after %.0fs, kills %d, share %.2f" % [Story.now.id, run_time, kills, Story.share(self)])
+	if sim and Story.now: print("LOST mission %s after %.0fs, kills %d, share %.2f, hurt=%.2f downs=%d" % [Story.now.id, run_time, kills, Story.share(self), ache, falls])
 	finish(false); play("lost", -4)
 	if sim: print("LOST in wave %d after %.0fs, kills %d, boss hp %s" % [wave, run_time, kills, int(boss.hp) if boss else "-"]); get_tree().quit()
 # ---------------------------------------------------------------- helpers
@@ -551,12 +553,12 @@ func hurt_cat(c: Actor, dmg: float, dir := Vector2.ZERO) -> void:
 		var cut := minf(c.shield, dmg); c.shield -= cut; dmg -= cut
 		if c.shield <= 0 and cut > 0: Quirk.broke(self, c)
 		if c.shield <= 0 and "bulwark" in c.st.get("four", []): boom(c.position, 105, 90 * power(c), c)
-	Feel.ouch(self, c, dmg, dir); c.hp -= dmg; c.flash = 0.1; if not c.st.get("nopush", 0.0): c.push += dir * 90
+	Feel.ouch(self, c, dmg, dir); c.hp -= dmg; ache += dmg / c.max_hp; c.flash = 0.1; if not c.st.get("nopush", 0.0): c.push += dir * 90
 	c.safe = 0.12
 	if c == me: shake(4)
 	play("hurt")
 	if c.hp <= 0 and not Gear.saved(self, c) and not Skill.saved(self, c):
-		c.hp = 0; c.down = true; c.revive = 0; c.vel = Vector2.ZERO; say(c.position + Vector2(0, -50), "Down!", Color("ff9c86"), 18); Feel.fell(self, c)
+		falls += 1; c.hp = 0; c.down = true; c.revive = 0; c.vel = Vector2.ZERO; say(c.position + Vector2(0, -50), "Down!", Color("ff9c86"), 18); Feel.fell(self, c)
 		if cats.all(func(a): return a.down): lose()
 func boom(p: Vector2, r: float, dmg: float, src: Actor, trap := false, burning := false) -> void:
 	shake(5 if r > 50 else 3); play("boom", -2); Feel.boom(self, p, r)
@@ -797,6 +799,7 @@ func think(c: Actor) -> Vector2:      # the bot: stay with the squad, keep dista
 		if d < keep and l != Vector2.ZERO: go += away * 1.4 + away.orthogonal() * 0.5
 		elif d > reach(c) * 0.85 and lead == null: go += steer(c, r.position, field) * 0.0 + (r.position - c.position).normalized() * 0.7
 	if l == Vector2.ZERO and r: go += hunt(c, r.position)
+	elif r == null and boss and lead == null: go += hunt(c, boss.position)      # one that sits on his throne does not come
 	if boss: 
 		var d2 := danger(c.position)
 		if d2 != Vector2.ZERO: go = d2 * 3
@@ -923,7 +926,7 @@ func _process(dt: float) -> void:
 	dt = minf(dt, 0.05) * Feel.pace(dt)
 	if freeze > 0: freeze -= dt; return
 	if state == "play" and not paused: step(dt)
-	elif sim and Story.now and state in ["won", "over", "after"]: print("END %s %s t=%.0f bag=%d got=%d/%d/%d/%d" % ([Story.now.id, state, run_time, bag.size()] + pouch.values())); get_tree().quit(); return
+	elif sim and Story.now and state in ["won", "over", "after"]: print("END %s %s t=%.0f hurt=%.2f downs=%d bag=%d got=%d/%d/%d/%d" % ([Story.now.id, state, run_time, ache, falls, bag.size()] + pouch.values())); get_tree().quit(); return
 	elif sim and state in ["won", "break"]:
 		if state == "won": print("FOREMAN BEATEN at %.0fs, trap kills %d of %d" % [run_time, trap_kills, kills]); open_break()
 		if wave >= sim_end and Story.now.is_empty(): get_tree().quit(); return
