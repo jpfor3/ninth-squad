@@ -28,3 +28,7 @@ People talk to each other, they do not recite. Use contractions, let them answer
 - Rook: tired and dry, takes care of everyone. Boulder: warm, slow, thinks of food. Sonjimon: relaxed, drifts off, naps.
 - Ash: chatty, precise, a little nervous. Sable: direct and caring. Flint: cheeky, proud of the work. Vesper: brief and matter of fact.
 - Ivory: gives orders. Tick: talks fast. The King says "we". The Conductor makes announcements. The Harbour Master is gruff. The Lamplighters are polite and old.
+
+## Battery
+
+`content/power.gd` decides how many pictures a second are drawn (60 in a fight, 30 in menus, 15 in the pause) and how sharp (at most 2 points for each point of the page). The battery saver goes to 30 and 1.5. Check with `bake/test_power.gd`.

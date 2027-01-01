@@ -69,6 +69,7 @@ func throw_point() -> Vector2:
 	if f: return g.me.position + (f.at - f.start) * Vector2(2.4, 2.4)
 	return world_mouse()
 func _input(e: InputEvent) -> void:
+	Power.touched = Time.get_ticks_msec()
 	if e is InputEventScreenTouch:
 		touch = true
 		if e.pressed: down(e.index, get_transform().affine_inverse() * e.position)
@@ -146,6 +147,7 @@ func next() -> void:
 func start(h: String) -> void: fingers.clear(); feeds.clear(); lag = 1; g.start_run(h)
 func toggle_sound() -> void: g.sound_on = not g.sound_on; g.save()
 func toggle_shake() -> void: Feel.shaking = not Feel.shaking; Feel.buzz(g, 40); g.save()
+func toggle_saver() -> void: Power.saving = not Power.saving; g.save()
 func toggle_music() -> void: g.music_on = not g.music_on; g.save()
 func feed(a: String, b: String, ic: String) -> void:
 	feeds.append({"a": a, "b": b, "i": ic, "t": 3.0}); if feeds.size() > 4: feeds.pop_front()

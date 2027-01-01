@@ -374,7 +374,7 @@ static func draw(h) -> void:
 		if web(): var f := Rect2(r + Vector2(20, 72), Vector2(180, 44)); Kit.act(h, f, "load", "Open a file", file.bind("load"), "green", 17); list.append(["load", f]); Kit.act(h, Rect2(r + Vector2(208, 72), Vector2(180, 44)), "restore", "Paste a code", ask.bind(g), "steel", 17)
 		else: Kit.act(h, Rect2(r + Vector2(20, 68), Vector2(368, 44)), "restore", "Put progress back", ask.bind(g), "green", 17)
 		lids(h, list)
-		if not back: h.para(r + Vector2(20, 146), "Sound, music and shake are not part of a copy. What a copy replaces is kept, so you can bring it back.", 14, 368, Kit.SOFT, HORIZONTAL_ALIGNMENT_LEFT, 4)
+		if not back: h.para(r + Vector2(20, 146), "Sound, music, shake and battery saver are not part of a copy. What a copy replaces is kept, so you can bring it back.", 14, 368, Kit.SOFT, HORIZONTAL_ALIGNMENT_LEFT, 4)
 		else:
 			var q := r + Vector2(0, 136); var d: Dictionary = back.get_value("story", "data", {}); Kit.plate(h, Rect2(q, Vector2(408, tall - 136))); Kit.head(h, q + Vector2(18, 30), "Replaced progress", "saved " + date(back.get_value("run", "when", 0)) if back.get_value("run", "when", 0) else "")
 			h.para(q + Vector2(20, 54), "%d missions, %d of %d cats, best watch: %s. Bringing it back swaps it with what you have now." % [among(d, missions()) if d.get("done") is Dictionary else 0, d.get("heroes", ["rook"]).size(), Save.HEROES.size(), wave_of(back.get_value("run", "best", 0))], 14, 368, Kit.SOFT, HORIZONTAL_ALIGNMENT_LEFT, 2); Kit.act(h, Rect2(q + Vector2(20, tall - 136 - 62), Vector2(368, 44)), "undo", "Bring it back", revert.bind(g), "steel", 17)

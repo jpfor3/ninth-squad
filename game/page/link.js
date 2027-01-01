@@ -160,7 +160,7 @@ function draw(){const on=area&&(st.view==='scan'||st.view==='code'&&shown);
   video=tag('video','position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#070c10',box);video.muted=true;video.playsInline=true;video.setAttribute('playsinline','');video.setAttribute('muted','')}
  box.style.display=on?'block':'none';if(!on)return;Object.assign(box.style,{left:area[0]*100+'%',top:area[1]*100+'%',width:area[2]*100+'%',height:area[3]*100+'%'});
  const cam=st.view==='scan';video.style.display=cam?'block':'none';paper.style.display=cam?'none':'block';if(cam)return;
- const d=window.devicePixelRatio||1,side=Math.min(area[2]*innerWidth,area[3]*innerHeight)*d|0,key=shown.code+side;if(key===drawn)return;const m=qr(shown.code);if(!m)return;drawn=key;const n=m.length+8,p=Math.max(1,side/n|0);
+ const d=window.nsDots?nsDots():window.devicePixelRatio||1,side=Math.min(area[2]*innerWidth,area[3]*innerHeight)*d|0,key=shown.code+side;if(key===drawn)return;const m=qr(shown.code);if(!m)return;drawn=key;const n=m.length+8,p=Math.max(1,side/n|0);
  paper.width=paper.height=n*p;paper.style.width=paper.style.height=n*p/d+'px';const x=paper.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,n*p,n*p);x.fillStyle='#000';m.forEach((r,j)=>r.forEach((v,i)=>{if(v)x.fillRect((i+4)*p,(j+4)*p,p,p)}))}
 // ---------------------------------------------------------------- the same as text, with the panel of page/backup.js
 function text(which){const P=nsBack.parts,b=P.button,shut=b('Close',P.close);
