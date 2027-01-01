@@ -29,6 +29,8 @@ var plate := 0.0
 var target: Actor
 # cats only
 var gun := ""
+var gun_mark := {}             # quality and level of the gun, {} = the one brought along, see content/finds.gd
+var trap_mark := {}
 var ammo := 0
 var mag := 0
 var cool := 0.0

@@ -22,9 +22,11 @@ var prop_nodes: Array = []
 ## Core, spell and kind of trap. In the Long Watch the squad shares them. In the story each cat has its own (Actor), and these are the ones of the cat you play
 var core := "":      # element in the guns: fire frost storm venom gravity light
 	set(v): core = v; for c in cats: if c == me or Story.now.is_empty(): c.core = v
-var crate := {}           # what the crate after a wave holds: {"gun": id, "trap": id}
+var crate := {}           # what the crate after a wave holds, one thing: {"gun": id, "mark": how good it is}, see content/finds.gd
 var trap_kind := "snap":
 	set(v): trap_kind = v; for c in cats: if c == me or Story.now.is_empty(): c.trap_kind = v
+var trap_mark := {}:       # its quality and level
+	set(v): trap_mark = v; for c in cats: if c == me or Story.now.is_empty(): c.trap_mark = v
 var state := "title"
 var hero := "rook"
 var cats: Array[Actor] = []
@@ -71,7 +73,7 @@ var cleared := 0           # waves cleared in this run
 var mode := ""             # the Long Watch: "" endless, day, week
 var run_key := 0
 var run_seed := 0
-var edition := 0           # what a run may hold: 0 = saved before the later bosses and rats came, 1 = before the long waves
+var edition := 0           # what a run may hold: 0 = saved before the later bosses and rats came, 1 = before the long waves, 2 = before guns and traps had levels
 var street := {}           # map, rule, gift and boss of these five waves, empty in the story
 var shape := ""
 var one_gate := -1
@@ -266,7 +268,7 @@ func start_run(h: String) -> void:
 	best_was = best; cleared = 0; Watch.settle(self); Watch.cut = false; Station.xp.clear()
 	var story := not Story.now.is_empty(); bag = []; haven.bag = []; banked = false; did = {}; left = false; still_t = 0; naps.clear(); sim_t = 0
 	for s in Story.spots: if s.node: s.node.queue_free()
-	core = ""; spell = ""; spell_cd = 0; crate = {}; trap_kind = "snap"; RatPack.reset(self); Arsenal.reset(self); Quirk.reset(); Elements.reset(self); Feel.reset(); Orders.reset(); Watch.prepare(self); Rooms.begin(self); load_map(Story.now.map if story else street.map)
+	core = ""; spell = ""; spell_cd = 0; crate = {}; trap_kind = "snap"; trap_mark = {}; RatPack.reset(self); Arsenal.reset(self); Quirk.reset(); Elements.reset(self); Feel.reset(); Orders.reset(); Watch.prepare(self); Rooms.begin(self); load_map(Story.now.map if story else street.map)
 	var team: Array = Save.pair(not story); if h not in team: team = [h, team[0]]
 	team.erase(h); team.push_front(h)
 	if story and Story.now.get("friend", "") in team: team.erase(Story.now.friend)
@@ -285,9 +287,9 @@ func start_run(h: String) -> void:
 	next_wave()
 ## a new cat gets its own core, spell and trap in the story, else what the squad has
 func fit(c: Actor) -> void:
-	var own := not Story.now.is_empty(); c.core = Save.kit(c.kind, "core") if own else core; c.trap_kind = Save.kit(c.kind, "trap") if own else trap_kind
+	var own := not Story.now.is_empty(); c.core = Save.kit(c.kind, "core") if own else core; c.trap_kind = Save.kit(c.kind, "trap") if own else trap_kind; c.trap_mark = {} if own else trap_mark
 	c.spell = spell if not own else Save.kit(c.kind, "spell") if Save.d.spells else ""
-func max_traps(c: Actor = null) -> int: return maxi(1, Arsenal.TRAPS[c.trap_kind if c else trap_kind].charges + (1 if up.get("trap", 0) >= 3 else 0) - (1 if Gear.has(c, "twin") else 0) - (1 if "All In" in owned else 0) + Skill.traps(c) + Rooms.traps() + (2 if Watch.gift(self, "springs") else 0))
+func max_traps(c: Actor = null) -> int: return maxi(1, Arsenal.TRAPS[c.trap_kind if c else trap_kind].charges + (Finds.charges(c.trap_mark if c else trap_mark)) + (1 if up.get("trap", 0) >= 3 else 0) - (1 if Gear.has(c, "twin") else 0) - (1 if "All In" in owned else 0) + Skill.traps(c) + Rooms.traps() + (2 if Watch.gift(self, "springs") else 0))
 func next_wave() -> void:
 	wave += 1
 	if Story.now: Story.part += 1
@@ -340,7 +342,7 @@ func call_help(n: int) -> void:
 	say(boss.position + Vector2(0, -104), "They call for help" if boss is Lamps else "He calls for help", Color("ffcf7a"))
 func end_wave() -> void:
 	for c in cats:
-		c.down = false; c.revive = 0; c.hp = minf(c.max_hp, maxf(c.hp, 0) + c.max_hp * ((0.25 if Rank.on(self, 6) else 0.4) if not Watch.on(self, "medicine") else 0.0 if c.hp > 0 else 0.25))
+		c.down = false; c.revive = 0; c.hp = minf(c.max_hp, maxf(c.hp, 0) + c.max_hp * (Finds.rest(self) if not Watch.on(self, "medicine") else 0.0 if c.hp > 0 else 0.25))
 	for d in drops: collect(d)
 	drops.clear(); bullets.clear(); pools.clear()
 	for t in traps: t.node.queue_free()
@@ -359,7 +361,7 @@ func end_wave() -> void:
 	else: open_break()
 func open_break() -> void:
 	state = "break"; picked = ""; crate = Arsenal.roll(self); roll_cores(); if Story.now: story_crate()
-	one_find()
+	Finds.choose(self)
 	play("win", -6); Art.expect(Bosses.coming(self))
 	var most := 2 if Rank.on(self, 10) else 3
 	var pool := perks.keys().filter(func(k): return Habits.fits(self, k) and useful(k)); offer = []
@@ -395,11 +397,6 @@ func story_crate() -> void:      # in the story the crate only holds what you ha
 	for q in [["gun", d.guns.filter(func(e): return e != Arsenal.base(me.gun)), me.gun], ["trap", d.traps, trap_kind], ["core", d.els, core], ["spell", d.els if d.spells else [], spell]]:
 		var a: Array = q[1].filter(func(e): return e != q[2])
 		if a: crate[q[0]] = a.pick_random()
-## only one thing lies in the crate. An empty place of yours comes up more often than a swap
-func one_find() -> void:
-	var l: Array = crate.keys(); l.sort(); if l.size() < 2: return
-	for k in ["core", "spell"]: if k in l and get(k) == "": l.append_array([k, k])
-	var k: String = l.pick_random(); crate = {k: crate[k]}
 func finish(win: bool) -> void:     # bring home what was found, once per run
 	if banked: return
 	if Team.on: banked = true; Team.finish(self); return
@@ -434,13 +431,14 @@ func roll_cores() -> void:
 func take(k: String) -> void:
 	if Team.asks("take", k): return
 	if k == "gun":
-		arm(me, crate.gun)
+		arm(me, crate.gun, crate.get("mark", {}))
+	elif k == "kit": Finds.heal(self, crate.kit)
 	elif k == "core": core = crate.core
 	elif k == "spell": spell = crate.spell; spell_cd = 0
-	else: trap_kind = crate.trap; for c in cats: c.traps = max_traps(c)
-	crate.erase(k); play("reload"); Watch.keep(self)
-func arm(c: Actor, gun: String) -> void:
-	gun = Arsenal.fit(c.kind, gun); c.gun = gun; c.mag = Save.mag(c); c.ammo = c.mag; c.reload = 0
+	else: trap_kind = crate.trap; trap_mark = crate.get("mark", {}); for c in cats: c.traps = max_traps(c)
+	crate.erase(k); crate.erase("mark"); play("win" if k == "kit" else "reload", -6); Watch.keep(self)
+func arm(c: Actor, gun: String, mark := {}) -> void:
+	var q := Arsenal.fit(c.kind, gun); c.gun_mark = mark if q == gun else {}; gun = q; c.gun = gun; c.mag = Save.mag(c); c.ammo = c.mag; c.reload = 0
 	var n: String = Arsenal.GUNS[gun].get("art", ""); if n: Wear.hold(c, n)
 func lose() -> void:
 	Watch.fall(self); state = "over"; if Story.now.is_empty() and mode == "" and not Team.on: best = maxi(best, wave - 1)
@@ -539,7 +537,7 @@ func puff(p: Vector2, n: int, tex := "smoke", v := 60.0, k := 1.0) -> void:
 	if Team.on: Team.puff(self, p, n, tex, v, k); return
 	for i in n:
 		if parts.size() < 140: parts.append({"p": p, "v": Vector2.from_angle(randf() * TAU) * randf_range(0.2, 1) * v, "t": 0.0, "l": randf_range(0.25, 0.55), "n": tex, "k": randf_range(0.5, 1.1) * k})
-func power(c: Actor) -> float: return (1.4 if "Glass Jaw" in owned else 1.0) * (1 + 0.2 * up.gun) * (1 + mist) * (1 + c.st.get("dmg", 0.0)) * (1 + Gear.ribbon(c)) * Watch.power(self) * (1.15 if Gear.pal(self, c) else 1.0) * Skill.power(self, c) * Gear.oath(self, c) * Sets.power(c)
+func power(c: Actor) -> float: return (1.4 if "Glass Jaw" in owned else 1.0) * (1 + 0.2 * up.gun) * Finds.gun_k(self, c) * (1 + mist) * (1 + c.st.get("dmg", 0.0)) * (1 + Gear.ribbon(c)) * Watch.power(self) * (1.15 if Gear.pal(self, c) else 1.0) * Skill.power(self, c) * Gear.oath(self, c) * Sets.power(c)
 # ---------------------------------------------------------------- damage
 func hurt_rat(r: Actor, dmg: float, src: Actor, dir := Vector2.ZERO, knock := 0.0, trap := false) -> void:
 	if r.dead or Recruits.safe(self, r, trap): return
@@ -647,7 +645,7 @@ func set_trap(c: Actor, to: Vector2, thrown: bool, free := false) -> bool:
 	if not free: c.traps -= 1; if c == me: did.trap = true
 	if c.trap_kind != "snap" and not free: Arsenal.place(self, c, to, thrown); play("set"); return true
 	var s := Sprite2D.new(); var a := AtlasTexture.new(); var m: Array = Art.uim["trap_snap"]; a.atlas = Art.sheet(m); a.region = Rect2(m[0], m[1], m[2], m[3]); s.texture = a; s.scale = Vector2.ONE * (0.15 if not free else 0.11); s.offset = Vector2(0, -52); s.position = to; world.add_child(s)
-	traps.append({"node": s, "p": to, "by": c, "arm": 1.0 if thrown else 0.0, "k": (1.0 if thrown else 1.5) * (0.6 if free else 1.0), "st": "armed", "t": 0.0, "v": null, "fire": c.core == "fire" and Gear.has(c, "twin"), "el": c.core if Gear.has(c, "twin") and c.core != "fire" else "", "from": c.position, "fly": 0.28 if thrown else 0.0, "free": free})
+	traps.append({"node": s, "p": to, "by": c, "arm": 1.0 if thrown else 0.0, "k": (1.0 if thrown else 1.5) * (0.6 if free else 1.0) * Finds.trap_k(self, c), "st": "armed", "t": 0.0, "v": null, "fire": c.core == "fire" and Gear.has(c, "twin"), "el": c.core if Gear.has(c, "twin") and c.core != "fire" else "", "from": c.position, "fly": 0.28 if thrown else 0.0, "free": free})
 	play("set"); return true
 func spring(t: Dictionary, r: Actor) -> void:
 	t.st = "shut"; t.t = 0.85; t.v = r; t.node.modulate = Color(1.3, 1.0, 0.9); play("snap")
@@ -714,7 +712,7 @@ func tick_drops(dt: float) -> void:
 		if bd < 14 and d.t > 0.3: drops.erase(d); collect(d); for i in d.n: Sets.found(self, c); Perks.picked(self, c, d.k)
 		elif c == null and d.k != "fire" and d.t >= LIES and d.t - dt < LIES: merge(d)
 # ---------------------------------------------------------------- cats
-func reach(c: Actor) -> float: return Arsenal.GUNS[c.gun].reach
+func reach(c: Actor) -> float: return Arsenal.GUNS[c.gun].reach * (1 + Finds.ex(c, "reach"))
 func muzzle(c: Actor) -> Vector2: return c.position + Vector2(5 * signf(c.aim.x + 0.001), -17) + c.aim * 18
 func aim_at(c: Actor, p: Vector2) -> Vector2: return (p - (c.position + Vector2(0, -17))).normalized()
 func lock(c: Actor) -> Vector2:          # where auto aim points, or zero
@@ -741,7 +739,7 @@ func fire(c: Actor) -> void:
 	if Arsenal.fire(self, c, m, k, haste): pass
 	elif Arsenal.base(c.gun) == "shotgun":
 		c.cool = 0.62 / haste; play("shotgun", -1); c.push -= c.aim * 26
-		for i in 8: bullets.append({"p": m, "v": c.aim.rotated((i - 3.5) * 0.068 + randf_range(-0.03, 0.03)) * randf_range(560, 640), "l": 165.0, "d": Arsenal.PELLET * k, "by": c, "k": "pellet", "o": c.position})
+		for i in 8: bullets.append({"p": m, "v": c.aim.rotated((i - 3.5) * 0.068 + randf_range(-0.03, 0.03)) * randf_range(560, 640), "l": 165.0 * (1 + Finds.ex(c, "reach")), "thru": Finds.ex(c, "thru"), "d": Arsenal.PELLET * k, "by": c, "k": "pellet", "o": c.position})
 		if c.core == "fire": for i in 2: pools.append({"p": c.position + c.aim * (60 + i * 50), "r": 24.0, "t": 1.6, "src": c})
 	else:
 		var crit := Arsenal.crit(c); c.cool = 1.05 / haste; play("launch"); c.push -= c.aim * 40; var tg: Vector2 = Team.mark(self, c, m) if Team.on else lock(c) if c.bot or hud.auto else hud.world_mouse(); var far := clampf(tg.distance_to(m), 60, 340) if tg != Vector2.ZERO else 260.0
@@ -752,7 +750,7 @@ func fire(c: Actor) -> void:
 	if c.ammo <= 0: start_reload(c)
 func start_reload(c: Actor) -> void:
 	if Team.asks("reload"): return
-	if c.reload <= 0 and c.ammo < c.mag: c.reload = Arsenal.GUNS[c.gun].reload * (1 - minf(0.5, c.st.get("reload", 0.0))) * (1.4 if "Hair Trigger" in owned else 1.0) / Skill.buzz(c); if c == me: play("reload")
+	if c.reload <= 0 and c.ammo < c.mag: c.reload = Arsenal.GUNS[c.gun].reload * (1 - minf(0.5, c.st.get("reload", 0.0))) * (1 - Finds.ex(c, "reload")) * (1.4 if "Hair Trigger" in owned else 1.0) / Skill.buzz(c); if c == me: play("reload")
 func dash(c: Actor, d: Vector2) -> void:
 	if Team.asks("dash", d): return
 	if c.down or c.dash_cd > 0: return
@@ -963,6 +961,7 @@ func tick_bullets(dt: float) -> void:
 			for r in rats:
 				var big := r is Boss; var h := boss.tall if big and boss else 12.0 if not big else 40.0; var w := 25.0 if big else r.radius + 3.5
 				if absf(b.p.x - r.position.x) > w or absf(b.p.y - r.position.y + h + Recruits.high(r)) > (44.0 if big else 15.0) or Recruits.under(r): continue
+				if b.has("past") and r in b.past: continue
 				if Recruits.mirror(self, b, r): break
 				gone = true
 				if b.k == "rocket": break
@@ -970,10 +969,11 @@ func tick_bullets(dt: float) -> void:
 				var dir: Vector2 = b.v.normalized()
 				if r.kind == "shield" and r.stun <= 0 and -dir.dot(r.aim) > 0.3: play("clang", -6, 0.08); puff(b.p, 1, "muzzle", 30, 0.4); r.push += dir * 9; hurt_rat(r, b.d * 0.15, b.by); break
 				var dmg: float = b.d * (1 + (dist(b.o, r.position) / 260.0 * Habits.at(self, "Long Night Eyes") if "Long Night Eyes" in owned else 0.0)) 
-				var crit: bool = randf() < b.by.st.get("crit", 0.08); if crit: dmg *= 2.0 + b.by.st.get("critd", 0.0)
+				var crit: bool = randf() < b.by.st.get("crit", 0.08) + Finds.ex(b.by, "crit"); if crit: dmg *= 2.0 + b.by.st.get("critd", 0.0)
 				if b.by.core: Elements.apply(self, r, b.by.core, b.by, 0.34 * (1 + b.by.st.get("build", 0.0)))
 				Feel.hot = crit; hurt_rat(r, dmg, b.by, dir, 34); Feel.hot = false
 				if crit and r.dead and "night" in b.by.st.get("four", []): b.by.safe = maxf(b.by.safe, 1.0)
+				if b.get("thru", 0) > 0 and not big: b.thru -= 1; gone = b.l <= 0; b["past"] = b.get("past", []) + [r]
 				break
 			if not gone and boss and b.k != "rocket" and boss.on_pellet(self, b): puff(b.p, 1, "muzzle", 30, 0.5); play("clang", -4, 0.06); gone = true
 		if gone:
@@ -994,7 +994,7 @@ func _process(dt: float) -> void:
 		if state == "won": print("FOREMAN BEATEN at %.0fs, trap kills %d of %d" % [run_time, trap_kills, kills]); open_break()
 		if wave >= sim_end and Story.now.is_empty(): get_tree().quit(); return
 		if offer: Habits.gain(self, offer[0])
-		for k in crate.keys(): if randf() < 0.6: take(k)
+		for k in crate.keys(): if k != "mark" and Finds.wants(self, me, k, crate[k], crate.get("mark", Finds.start(me))): take(k)
 		for i in 6: for k in ["gun", "vest", "trap"]: if can_buy(k): buy(k)
 		if Story.now.is_empty() and wave % 5 == 0: street = Watch.cards(self)[randi() % 2]
 		next_wave()

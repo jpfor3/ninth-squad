@@ -67,7 +67,7 @@ static func roll(g) -> Dictionary:
 	return {"gun": a.pick_random(), "trap": b.pick_random()}
 # ---------------------------------------------------------------- guns
 static func pellet(g, c: Actor, m: Vector2, off: float, v: float, dmg: float) -> Dictionary:
-	var b := {"p": m, "v": c.aim.rotated(randf_range(-off, off)) * v, "l": GUNS[c.gun].reach, "d": dmg, "by": c, "k": "pellet", "o": c.position}
+	var b := {"p": m, "v": c.aim.rotated(randf_range(-off, off)) * v, "l": g.reach(c), "thru": Finds.ex(c, "thru"), "d": dmg, "by": c, "k": "pellet", "o": c.position}
 	g.bullets.append(b); return b
 ## return true if this gun fired here (set c.cool, play a sound, add g.bullets); false = main.gd handles it
 static func fire(g, c: Actor, m: Vector2, k: float, haste: float) -> bool:
@@ -85,7 +85,7 @@ static func fire(g, c: Actor, m: Vector2, k: float, haste: float) -> bool:
 		_: return false
 	return true
 ## 1, or the factor of a critical hit; guns without bullets roll it here
-static func crit(c: Actor) -> float: return 2.0 + c.st.get("critd", 0.0) if randf() < c.st.get("crit", 0.08) else 1.0
+static func crit(c: Actor) -> float: return 2.0 + c.st.get("critd", 0.0) if randf() < c.st.get("crit", 0.08) + Finds.ex(c, "crit") else 1.0
 static func night(c, k: float) -> void: if k > 1 and is_instance_valid(c) and "night" in c.st.get("four", []): c.safe = maxf(c.safe, 1.0)
 static func rail(g, c: Actor, m: Vector2, k: float) -> bool:      # did it kill
 	var got := false; var n := 0.0; var q := m; var past := 0
@@ -147,7 +147,7 @@ static func place(g, c: Actor, to: Vector2, thrown: bool) -> void:
 	var kind: String = c.trap_kind; var mine := own.filter(func(o): return o.by == c)
 	if mine.size() >= 8: remove(g, mine[0]); c.traps = mini(g.max_traps(c), c.traps + 1)
 	var dir: Vector2 = (to - c.position).normalized() if to.distance_to(c.position) > 8 else c.aim
-	var t := {"k": 1.0 if thrown else 1.5, "kind": kind, "p": to, "from": c.position, "by": c, "el": c.core if Gear.has(c, "twin") else "", "t": LIFE.get(kind, 12.0), "fly": 0.28 if thrown and kind != "saw" else 0.0, "arm": 1.0 if thrown else 0.0, "dir": dir, "seen": {}, "paid": false, "node": null, "held": null, "n": 0.0}
+	var fine := Finds.trap_k(g, c); var t := {"k": (1.0 if thrown else 1.5) * fine, "kind": kind, "p": to, "from": c.position, "by": c, "el": c.core if Gear.has(c, "twin") else "", "t": LIFE.get(kind, 12.0) * (fine if kind == "glue" else 1.0), "fine": fine, "fly": 0.28 if thrown and kind != "saw" else 0.0, "arm": 1.0 if thrown else 0.0, "dir": dir, "seen": {}, "paid": false, "node": null, "held": null, "n": 0.0}
 	if kind == "cheese":
 		var a := Actor.new().setup("cheese", 9999, 0, 12); a.safe = 9999; a.t = 9999; t.node = a; t.arm = minf(t.arm, 0.3)
 	elif kind == "saw": t.node = Art.sprite("t_lid"); t.p = c.position + dir * 12; t.arm = 0.0
@@ -245,7 +245,7 @@ static func cage(g, t: Dictionary) -> void:
 	for r in g.rats:
 		if g.dist(r.position, t.p) > 15 + r.radius * 0.6: continue
 		if r is Boss: g.play("snap"); t.t = 0; hit(g, t, r, 90.0); return
-		if r.elite or r.max_hp >= 50: t.held = r; t.t = 6.0; r.bad_step = true; g.play("snap"); g.say(t.p + Vector2(0, -56), "Caged", RIFT, 14); hit(g, t, r, 15.0); return
+		if r.elite or r.max_hp >= 50: t.held = r; t.t = 6.0 * t.fine; r.bad_step = true; g.play("snap"); g.say(t.p + Vector2(0, -56), "Caged", RIFT, 14); hit(g, t, r, 15.0); return
 static func link(g) -> void:
 	links.clear(); var posts := own.filter(func(o): return o.kind == "shock" and o.fly <= 0 and o.arm <= 0)
 	for i in posts.size():

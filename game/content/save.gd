@@ -65,6 +65,7 @@ static func sets(h: String) -> Dictionary:
 ## all bonuses of a hero as numbers; missing keys count as 0
 static func stats(h: String) -> Dictionary:
 	var s := {"armour": 0, "hp": 0.0, "dmg": 0.03 * (level(h) - 1), "crit": 0.08, "critd": 0.0, "speed": 0.0, "reload": 0.0, "dash": 0.0, "build": 0.0, "ult": 0.0, "mag": 0.0, "trap": 0.0, "nopush": 0.0, "two": [], "four": [], "skills": [], "collar": d.collar.get(h, "")}
+	s["lv"] = 1 if Watch.lent else level(h)
 	if Watch.lent: s.armour = 110; s.hp = 30.0; s.dmg = 0.12; s.collar = ""; return s      # the Night Order is the same for everyone
 	s.hp += 4.0 * (level(h) - 1)
 	for k in worn(h):
@@ -85,7 +86,7 @@ static func build(h: String) -> Actor:
 	var n: String = Arsenal.GUNS[c.gun].get("art", "")
 	if n: Art.put(c.arm, n)
 	Rooms.fit(c); c.look = Wear.of(h); Wear.dress(c); return c
-static func mag(c: Actor) -> int: return int(ceil(Arsenal.GUNS[c.gun].mag * (1 + c.st.get("mag", 0.0))))
+static func mag(c: Actor) -> int: return int(ceil(Arsenal.GUNS[c.gun].mag * (1 + c.st.get("mag", 0.0) + Finds.ex(c, "mag"))))
 ## the bonus of a piece in words, with its quality counted in
 static func bonus(it: Dictionary) -> String:
 	var p: Array = SETS[it.set][it.slot]

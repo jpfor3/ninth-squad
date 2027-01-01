@@ -246,7 +246,7 @@ static func run(v: Dictionary, g) -> Dictionary:
 	var team := []
 	for c in v.cats:
 		if not c is Dictionary or not c.get("kind") is String or not Save.HEROES.has(c.kind) or c.kind in team.map(func(q): return q.kind): return {}
-		team.append({"kind": c.kind, "gun": pick(c.get("gun"), guns, Save.HEROES[c.kind].gun), "hp": real(c.get("hp"), 1, 5000, 1), "max": real(c.get("max"), 1, 5000, 1), "ult": real(c.get("ult"), 0, 1)})
+		team.append({"kind": c.kind, "gun": pick(c.get("gun"), guns, Save.HEROES[c.kind].gun), "mark": Finds.clean(c.get("mark")), "hp": real(c.get("hp"), 1, 5000, 1), "max": real(c.get("max"), 1, 5000, 1), "ult": real(c.get("ult"), 0, 1)})
 	o = {"cats": team, "at": v.at, "day": v.mode == "day"}
 	for k in Watch.KEEP:
 		if not v.has(k) or typeof(v[k]) != typeof(g.get(k)): continue      # resume() copes with missing ones
@@ -254,7 +254,7 @@ static func run(v: Dictionary, g) -> Dictionary:
 		match k:
 			"mode", "wave": o[k] = x
 			"asked": o[k] = whole(x, 0, 300) / 5 * 5
-			"edition": o[k] = whole(x, 0, 2)
+			"edition": o[k] = whole(x, 0, 3)
 			"heat": o[k] = whole(x, 0, Heat.LIST.size() - 1, 1)
 			"run_key": o[k] = whole(x, 0, 9999999)
 			"run_seed": o[k] = x
@@ -265,11 +265,10 @@ static func run(v: Dictionary, g) -> Dictionary:
 			"offer": o[k] = ids(x, g.perks.keys() + ["Night Shift"]).slice(0, 3)
 			"core", "spell": o[k] = pick(x, els, "")
 			"trap_kind": o[k] = pick(x, traps, "snap")
+			"trap_mark": o[k] = Finds.clean(x)
 			"bag": o[k] = pieces(x, 60)
 			"haven": o[k] = {"pouch": mats(x.get("pouch")), "bag": pieces(x.get("bag"), 60), "bags": []}
-			"crate":
-				o[k] = {}
-				for q in [["gun", guns], ["trap", traps], ["core", els], ["spell", els]]: if x.get(q[0]) is String and x[q[0]] in q[1]: o[k][q[0]] = x[q[0]]
+			"crate": o[k] = Finds.crate(x)
 			"seen", "met": o[k] = counts(x)
 			"rank": o[k] = whole(x, 1, Rank.LIST.size())
 			"cleared", "best_was", "xp_more": o[k] = whole(x, 0, 999)

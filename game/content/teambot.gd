@@ -13,6 +13,13 @@ static var due := 0.0
 static var gone := -1.0
 static var over := 0.0
 static var told := 0.0
+## takes what is clearly better from the crate
+static func sense() -> bool:
+	var g = Team.g; var c: Actor = g.me; var me := Team.mine; if c == null: return false
+	if g.crate.has("kit"): Team.push("take", "kit"); return true
+	if Breaks.guns[me] and Breaks.tags[me] and Finds.wants(g, c, "gun", Breaks.guns[me], Breaks.tags[me]): Team.push("take", "gun"); return true
+	if g.crate.has("trap") and g.crate.get("mark") and Finds.wants(g, c, "trap", g.crate.trap, g.crate.mark): Team.push("take", "trap"); return true
+	return false
 static func arg(k: String, or_else := "") -> String: return Team.args.get(k, or_else)
 static func setup(g) -> void:
 	Engine.time_scale = float(arg("speed", "1")); Engine.max_fps = int(arg("fps", "0")); if Team.args.has("view"): g.get_window().size = Vector2i(int(arg("view").get_slice("x", 0)), int(arg("view").get_slice("x", 1)))
@@ -88,7 +95,8 @@ static func pause(g, dt: float) -> void:
 	elif Breaks.votes[Team.mine] < 0 and g.offer: Team.push("pick", rng.randi_range(0, g.offer.size() - 1))
 	elif rng.randf() < 0.6:
 		if rng.randf() < 0.7: Team.push("buy", Breaks.UPS[rng.randi_range(0, 2)])
-		elif Team.drive == "random" or rng.randf() < 0.3: Team.push("take", Breaks.THINGS[rng.randi_range(0, 3)])
+		elif Team.drive != "random" and sense(): pass
+		elif Team.drive == "random" or rng.randf() < 0.3: Team.push("take", Breaks.THINGS[rng.randi_range(0, 4)])
 	elif not Breaks.ready[Team.mine] and not (Team.args.has("patient") and Lobby.keys.keys().any(func(i): return Team.seats[i].bot)): Team.push("ready")      # patient: waits for one who is away
 # ---------------------------------------------------------------- the fingers
 static func hand(g, mode: String) -> PackedByteArray:

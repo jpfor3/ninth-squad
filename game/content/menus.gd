@@ -29,7 +29,7 @@ static func pause(h) -> void:
 	Kit.big(h, a + Vector2(20, 64), 220, "resume", "Keep fighting", Team.resume.bind(g)); Switches.row(h, a + Vector2(21, 130), Vector2(44, 36), 14, "p_")
 	var ask: bool = h.ask > 0; Kit.act(h, Rect2(a + Vector2(20, 186), Vector2(220, 44)), "quit", ("Yes, leave" if ask else "Leave practice" if Drill.on() else "Leave the mission") if Story.now else "Yes, end it" if ask else "End the run", h.sure, "line" if ask else "steel", 17)
 	h.para(a + Vector2(24, 254), ("You can do this again from the title." if Drill.on() else "You keep half of what you found." if Story.now else "This ends it for everybody. Half of what came after the last boss is lost." if Team.on and Link.role != "guest" else "A bot takes your cat. You keep what you found." if Team.on else "Everything you found comes home." if not Watch.stakes(g) else "Half of what you found since the last boss is lost.") if ask else "", 15, 214, Kit.DOWN if Story.now or Watch.stakes(g) and not Team.on else AMB, HORIZONTAL_ALIGNMENT_LEFT, 2)
-	if not ask and g.me: var u: Dictionary = Arsenal.GUNS[g.me.gun]; Kit.well(h, Rect2(a + Vector2(20, 244), Vector2(220, 48))); Art.part(h, u.icon, a + Vector2(47, 268), 0.56, Color.WHITE, true); h.label(h, a + Vector2(76, 265), u.name, 15); h.label(h, a + Vector2(76, 281), "%s's own gun" % Save.HEROES[u.own].name if u.has("own") else "%s's gun" % Save.HEROES[g.me.kind].name, 13, AMB if u.has("own") else SOFT, 0, false, h.semi)
+	if not ask and g.me: var u: Dictionary = Arsenal.GUNS[g.me.gun]; Kit.well(h, Rect2(a + Vector2(20, 244), Vector2(220, 48))); Art.part(h, u.icon, a + Vector2(47, 268), 0.56, Color.WHITE, true); h.label(h, a + Vector2(76, 265), u.name, 15); h.label(h, a + Vector2(76, 281), Finds.title(g.me.gun_mark) if g.me.gun_mark else "%s's own gun" % Save.HEROES[u.own].name if u.has("own") else "%s's gun" % Save.HEROES[g.me.kind].name, 13, Save.RAR[g.me.gun_mark.rar][1] if g.me.gun_mark else AMB if u.has("own") else SOFT, 0, false, h.semi)
 	var b := a + Vector2(258, 18); Kit.well(h, Rect2(b, Vector2(324, 56))); h.label(h, b + Vector2(12, 22), Story.now.name if Story.now else "Wave %d%s" % [g.wave, ", " + Watch.RULES[g.street.rule][0].to_lower() if g.street.rule else ""], 16, AMB); h.label(h, b + Vector2(12, 42), Story.now.goal if Story.now else "%d rats beaten in %d:%02d" % [g.kills, int(g.run_time) / 60, int(g.run_time) % 60], 13, SOFT, 0, false, h.semi)
 	Kit.head(h, b + Vector2(2, 84), "Instincts", "%d of %d places" % [g.owned.size(), Habits.PLACES] if g.owned else "one after every wave"); var i := 0; Kit.well(h, Rect2(b + Vector2(0, 94), Vector2(324, 86))); var own: Array = g.owned.keys()
 	if own.is_empty(): h.label(h, b + Vector2(162, 141), "None yet", 14, Kit.DIM, 1, false, h.semi)
@@ -61,19 +61,26 @@ static func shop(h) -> void:
 		if ok: Kit.act(h, Rect2(p + Vector2(162, 8), Vector2(63, 40)), "buy" + k, "Raise", g.buy.bind(k), "green", 16)
 		else: h.label(h, p + Vector2(193, 24), "Need", 13, SOFT, 1, false, h.semi); Station.price(h, p + Vector2(193, 42), c, g.pouch, 13)
 	# what lay in the crate
-	var e := o + Vector2(12, 290 + more); Kit.plate(h, Rect2(e, Vector2(546, 90))); var ids := ["gun", "trap", "core", "spell"].filter(func(k): return g.crate.has(k)); Kit.head(h, e + Vector2(16, 24), "Found in the crate", "swap or leave" if ids else "nothing new"); var i := 0; var cw := (522 - (ids.size() - 1) * 6.0) / maxi(1, ids.size())
-	for k in ids:
-		var id: String = g.crate[k]; var was: String = {"gun": g.me.gun, "trap": g.trap_kind, "core": g.core, "spell": g.spell}[k]; var r := Rect2(e + Vector2(12 + i * (cw + 6), 32), Vector2(cw, 45)); var dn := Kit.act(h, r, k, "", g.take.bind(k), "steel", 15, true, 2); i += 1; var p := r.position + Vector2(0, dn); var u := thing(k, id); var tx := 40.0; var long: float = Kit.wide(h, u[2], 13, h.semi); var fits := ids.size() < 3 and long < cw - 45
-		if ids.size() < 4 and was and not (fits and long >= cw - 92): Art.part(h, thing(k, was)[1], p + Vector2(20, 22), 0.42, Color(1, 1, 1, 0.6), true); h.draw_colored_polygon(PackedVector2Array([p + Vector2(38, 16), p + Vector2(46, 22.5), p + Vector2(38, 29)]), RIFT); Art.part(h, u[1], p + Vector2(66, 22), 0.52, Color.WHITE, true); tx = 87
-		else: Art.part(h, u[1], p + Vector2(20, 22), 0.46, Color.WHITE, true)
-		h.label(h, p + Vector2(tx, 19), u[0], 15 if Kit.wide(h, u[0], 15) < cw - tx - 4 else 13); var room := cw - tx - 5; var word := "Swap" if was else "New"
-		if fits and long < room: h.label(h, p + Vector2(tx, 35), u[2], 13, SOFT, 0, false, h.semi); h.label(h, p + Vector2(cw - 8, 19), word, 13, RIFT, 2)
-		else: h.label(h, p + Vector2(tx, 35), word + (" for " + thing(k, was)[0].to_lower() if was and Kit.wide(h, "Swap for " + thing(k, was)[0], 13, h.semi) < room and false else " " + {"gun": "gun", "trap": "trap", "core": "core", "spell": "spell"}[k]), 13, RIFT, 0, false, h.semi)
+	crate(h, Rect2(o + Vector2(12, 290 + more), Vector2(546, 90)))
 	h.label(h, o + Vector2(822, 305 + more), g.picked + " picked" if g.picked else "Pick an Instinct first" if g.offer else "", 14, AMB, 2, true); if not Story.now: Kit.act(h, Rect2(o + Vector2(576, 318 + more), Vector2(84, 44)), "stop", "Pause run", Watch.stop.bind(g), "steel", 14)
 	Kit.big(h, o + Vector2(576 if Story.now else 668, 315 + more), 256 if Story.now else 164, "next", "Next wave" if Story.now or g.wave % 5 else "Next street", h.next, g.picked != "" or g.offer.is_empty(), "b_red", 22); h.draw_set_transform(Vector2.ZERO)
+## the one thing in the crate: what it is, how good it is, and what changes if you take it
+static func crate(h, e: Rect2) -> void:
+	var g = h.g; var l := ["gun", "trap", "core", "spell", "kit"].filter(func(q): return g.crate.has(q)); Kit.plate(h, e); var k: String = l[0] if l else ""
+	Kit.head(h, e.position + Vector2(16, 24), "Found in the crate", "nothing new" if k == "" else "for the whole squad" if k == "kit" else "swap or leave"); if k == "": return
+	var id: String = g.crate[k]; var m: Dictionary = g.crate.get("mark", {}); var r := Rect2(e.position + Vector2(12, 32), Vector2(522, 45)); var p := r.position + Vector2(0, Kit.act(h, r, k, "", g.take.bind(k), "steel", 15, true, 2)); var u := thing(k, id)
+	var gear := k in ["gun", "trap"]; var was: String = {"gun": g.me.gun, "trap": g.trap_kind, "core": g.core, "spell": g.spell}.get(k, ""); var rar: int = m.get("rar", 0) if gear else Finds.KITS[id][2] if k == "kit" else 0; var col: Color = Save.RAR[rar][1] if rar else BONE
+	if rar: h.draw_rect(Rect2(p + Vector2(5, 6), Vector2(3, 33)), col)
+	Art.part(h, u[1], p + Vector2(32, 22), 0.5, Color.WHITE, true); h.label(h, p + Vector2(60, 19), u[0], 16, col); var more := Finds.title(m) if gear and m else ""
+	if more: h.label(h, p + Vector2(68 + Kit.wide(h, u[0], 16), 19), more, 13, SOFT, 0, false, h.semi)
+	var s: String = Finds.extras(m) if gear and m.get("ex") else u[2]; h.label(h, p + Vector2(60, 36), s, 13, BONE if gear and m.get("ex") else SOFT, 0, false, h.semi)
+	h.label(h, p + Vector2(512, 19), "Use" if k == "kit" else "New" if was == "" else "A better one" if was == id else "Replaces " + thing(k, was)[0], 14, RIFT, 2); if not gear or m.is_empty(): return
+	var x := 512.0; var a := Finds.change(g, g.me, k, id, m); a.reverse()
+	for i in a.size(): var w: String = a[i][0]; h.label(h, p + Vector2(x, 36), w, 13, Kit.UP if a[i][1] else Kit.DOWN, 2, false, h.semi); x -= Kit.wide(h, w, 13, h.semi) + 12
 static func thing(k: String, id: String) -> Array:
 	if k == "gun": return [Arsenal.GUNS[id].name, Arsenal.GUNS[id].icon, Arsenal.GUNS[id].text]
 	if k == "trap": return [Arsenal.TRAPS[id].name, Arsenal.TRAPS[id].icon, Arsenal.TRAPS[id].text]
+	if k == "kit": return [Finds.KITS[id][0], "gadget_medkit", "Everybody gets %d%% of their health back." % roundi(Finds.KITS[id][1] * 100)]
 	return [id.capitalize() + (" core" if k == "core" else " spell"), "el_" + id, Station.TELL[k][id]]
 # ---------------------------------------------------------------- the end of an endless run
 static func run_over(h) -> void:

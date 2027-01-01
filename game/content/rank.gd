@@ -6,7 +6,7 @@ const LIST := [
 	["Scout", "All rats have 10% more health."],
 	["Sergeant", "Bosses use their second-visit moves at once."],
 	["Lieutenant", "All rats run 8% faster."],
-	["Captain", "You heal less between waves: 25%, not 40%."],
+	["Captain", "You heal much less between waves."],
 	["Major", "Every elite has two abilities."],
 	["Colonel", "Rats hit 15% harder."],
 	["Marshal", "Bosses have 25% more health."],

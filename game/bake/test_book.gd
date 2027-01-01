@@ -25,7 +25,7 @@ func _process(_d) -> bool:
 	fresh(1); var q1: int = m.queue.count("elite"); fresh(2); t("one more elite", m.queue.count("elite") == q1 + 1 and m.total == m.queue.size()); fresh(2, 2); t("not in wave 2", m.queue.count("elite") == 0)
 	fresh(1); var h1: float = m.spawn("brute", Vector2(500, 500)).hp; fresh(3); t("health +10%", is_equal_approx(m.spawn("brute", Vector2(500, 500)).hp / h1, 1.1))
 	fresh(3, 5); t("rank 3: known boss", m.boss != null and not m.boss.wise); var b1: float = m.boss.hp; fresh(4, 5); t("rank 4: new moves", m.boss.wise); fresh(9, 5); t("rank 9: boss +25%", is_equal_approx(m.boss.hp / b1, 1.25))
-	for q in [[5, 0.4], [6, 0.25]]: fresh(q[0]); m.me.hp = 10; m.end_wave(); t("heals %s" % q[1], is_equal_approx(m.me.hp, 10 + m.me.max_hp * q[1]))
+	for q in [[5, 0.15], [6, 0.05]]: fresh(q[0]); m.me.hp = 10; m.end_wave(); t("heals %s" % q[1], is_equal_approx(m.me.hp, 10 + m.me.max_hp * q[1]))
 	var l := []
 	for r in [7, 8]: fresh(r); m.me.max_hp = 1000; m.me.hp = 1000; m.me.safe = 0; m.me.shield = 0; m.me.thick = false; m.hurt_cat(m.me, 50); l.append(1000 - m.me.hp)
 	t("hit harder", is_equal_approx(l[1] / l[0], 1.15)); Twist.force = ""

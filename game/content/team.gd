@@ -401,9 +401,9 @@ static func order(o: Dictionary) -> void:
 			begin(); Breaks.restore(g, o.get("snap"), false); say("Everybody is here again")
 		"again": begin(); Breaks.restore(g, o.get("snap"), true); say("Out of step. The wave starts again.", 4)
 # ---------------------------------------------------------------- comparing
-const PARTS := ["position", "hp", "max_hp", "speed", "vel", "push", "face", "aim", "stun", "slow", "nap", "burn", "dead", "t", "state", "elite", "bad_step", "was_hit", "traits", "plate", "gun", "ammo", "mag", "cool", "reload", "dash_t", "dash_cd", "dash_dir", "safe", "down", "revive", "traps", "trap_t", "ult", "thick", "bot", "shield", "over", "rush", "eighth", "tag", "charged", "spell_t"]
+const PARTS := ["position", "hp", "max_hp", "speed", "vel", "push", "face", "aim", "stun", "slow", "nap", "burn", "dead", "t", "state", "elite", "bad_step", "was_hit", "traits", "plate", "gun", "gun_mark", "trap_mark", "ammo", "mag", "cool", "reload", "dash_t", "dash_cd", "dash_dir", "safe", "down", "revive", "traps", "trap_t", "ult", "thick", "bot", "shield", "over", "rush", "eighth", "tag", "charged", "spell_t"]
 static func state_list() -> Array:
-	var a := [g.wave, g.state, g.queue, g.total, g.kills, g.run_time, g.pouch, g.up, g.owned.keys(), g.owned.values(), g.core, g.spell, g.trap_kind, g.street, g.field_t, g.spawn_t, g.hold_t, g.still_t, g.mist, dice, hold, Breaks.votes, Breaks.ready, Breaks.wait, Breaks.guns, Breaks.bags]
+	var a := [g.wave, g.state, g.queue, g.total, g.kills, g.run_time, g.pouch, g.up, g.owned.keys(), g.owned.values(), g.core, g.spell, g.trap_kind, g.street, g.field_t, g.spawn_t, g.hold_t, g.still_t, g.mist, dice, hold, Breaks.votes, Breaks.ready, Breaks.wait, Breaks.guns, Breaks.tags, g.crate, g.trap_mark, Breaks.bags]
 	for b in g.bullets: a.append(b.p); a.append(b.d)
 	for t in g.traps: a.append(t.p); a.append(t.t)
 	for t in Arsenal.own: a.append(t.p); a.append(t.t)

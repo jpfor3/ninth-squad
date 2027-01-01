@@ -42,7 +42,7 @@ static func clock(h, p: Vector2) -> void: var s := maxi(0, ceili(Breaks.wait)); 
 static func marks(h, p: Vector2, v: int) -> void:      # who wants this
 	var x := 0.0; for i in Breaks.votes.size(): if Breaks.votes[i] == v and not Team.seats[i].bot: var q := p + Vector2(x, 0); h.draw_circle(q, 13, Kit.INK); h.draw_circle(q, 11.5, COL[i]); Art.part(h, "face_" + Team.seats[i].hero, q, 0.4, Color.WHITE, true); x += 27
 static func shop(h) -> void:
-	var g = h.g; var me := Team.mine; var v: int = Breaks.votes[me]; var was: String = g.picked; var crate: Dictionary = g.crate; g.picked = g.offer[v] if v >= 0 and v < g.offer.size() else ""; g.crate = crate.duplicate(); if Breaks.guns[me]: g.crate.gun = Breaks.guns[me]
+	var g = h.g; var me := Team.mine; var v: int = Breaks.votes[me]; var was: String = g.picked; var crate: Dictionary = g.crate; g.picked = g.offer[v] if v >= 0 and v < g.offer.size() else ""; g.crate = crate.duplicate(); if Breaks.guns[me]: g.crate.gun = Breaks.guns[me]; g.crate.mark = Breaks.tags[me]
 	Menus.shop(h); g.picked = was; g.crate = crate; h.hits = h.hits.filter(func(q): return q[1] not in ["stop", "next"]); var o := Kit.origin(h); var more := Kit.room(h); leave(h, o + Vector2(482, 8))
 	for i in g.offer.size(): marks(h, o + Vector2(12 + i * 186 + 24, 80 + 26), i)
 	var a := o + Vector2(570, 288 + more); Kit.plate(h, Rect2(a, Vector2(264, 96))); var x := a.x + 14; var ok: bool = v >= 0 or g.offer.is_empty(); var mine: bool = Breaks.ready[me]

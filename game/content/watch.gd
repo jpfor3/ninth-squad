@@ -44,7 +44,7 @@ static func start(h, mode: String) -> void: h.g.mode = mode; Story.leave(); sure
 static func prepare(g) -> void:
 	if Story.now: g.mode = ""
 	g.run_key = day() if g.mode == "day" else week() if g.mode == "week" else 0; g.run_seed = hash([g.mode, g.run_key]) if g.mode else randi()
-	g.street = {} if Story.now else {"map": 0, "rule": "", "gift": "", "boss": 0}; g.shape = ""; g.one_gate = -1; g.xp_more = 0; g.full = false; g.rank = maxi(1, g.sim_rank) if g.sim else Rank.now() if g.mode == "" and Story.now.is_empty() else 1; g.heat = Heat.pick(g); g.met = {}; g.asked = 0; g.edition = 2; g.prize = ""; lent = g.mode == "day"
+	g.street = {} if Story.now else {"map": 0, "rule": "", "gift": "", "boss": 0}; g.shape = ""; g.one_gate = -1; g.xp_more = 0; g.full = false; g.rank = maxi(1, g.sim_rank) if g.sim else Rank.now() if g.mode == "" and Story.now.is_empty() else 1; g.heat = Heat.pick(g); g.met = {}; g.asked = 0; g.edition = 3; g.prize = ""; lent = g.mode == "day"
 	if lent: var o := order(g.run_key); g.street.map = o.map; g.core = o.core; g.spell = o.spell; g.trap_kind = o.trap
 static func team(g, t: Array) -> Array:
 	if force: return force.duplicate()
@@ -126,11 +126,11 @@ static func go_on(g) -> void:
 static func keep(g) -> void:
 	if Team.on or Story.now or g.sim: return      # players together keep their run in content/breaks.gd
 	var c := []
-	for a in g.cats: c.append({"kind": a.kind, "gun": a.gun, "hp": a.hp, "max": a.max_hp, "ult": a.ult})
+	for a in g.cats: c.append({"kind": a.kind, "gun": a.gun, "mark": a.gun_mark.duplicate(true), "hp": a.hp, "max": a.max_hp, "ult": a.ult})
 	var r := {"cats": c, "at": g.state, "day": lent}
 	for k in KEEP: r[k] = g.get(k).duplicate(true) if g.get(k) is Array or g.get(k) is Dictionary else g.get(k)
 	Save.d.run = r; g.save()
-const KEEP := ["mode", "run_key", "run_seed", "street", "wave", "pouch", "up", "owned", "core", "spell", "trap_kind", "bag", "kills", "trap_kills", "run_time", "cleared", "best_was", "crate", "offer", "picked", "won", "xp_more", "rank", "heat", "seen", "met", "prize", "asked", "edition", "haven"]
+const KEEP := ["mode", "run_key", "run_seed", "street", "wave", "pouch", "up", "owned", "core", "spell", "trap_kind", "trap_mark", "bag", "kills", "trap_kills", "run_time", "cleared", "best_was", "crate", "offer", "picked", "won", "xp_more", "rank", "heat", "seen", "met", "prize", "asked", "edition", "haven"]
 static func resume(g) -> void:
 	var r: Dictionary = Save.d.run.duplicate(true); Story.leave(); g.mode = r.mode; force = r.cats.map(func(c): return c.kind); var key: int = r.run_key
 	g.start_run(force[0]); force = []; g.queue.clear(); if g.boss: drop_boss(g)
@@ -140,7 +140,7 @@ static func resume(g) -> void:
 	if g.owned.erase("Night Shift"): g.owned["Warm Blood"] = 1      # its old name
 	if "Night Shift" in g.offer: g.offer[g.offer.find("Night Shift")] = "Warm Blood"
 	g.run_key = key; g.load_map(g.street.map)
-	for i in g.cats.size(): var c: Actor = g.cats[i]; var q: Dictionary = r.cats[i]; g.arm(c, q.gun); c.max_hp = maxf(c.max_hp, q.max); c.hp = clampf(q.hp, 1, c.max_hp); c.ult = q.ult; c.position = g.start_at + Vector2(44 * i, 0)
+	for i in g.cats.size(): var c: Actor = g.cats[i]; var q: Dictionary = r.cats[i]; g.arm(c, q.gun, q.get("mark", {})); c.max_hp = maxf(c.max_hp, q.max); c.hp = clampf(q.hp, 1, c.max_hp); c.ult = q.ult; c.position = g.start_at + Vector2(44 * i, 0)
 	g.cam.position = g.start_at; g.state = r.at
 	if r.at == "won": g.open_break()
 static func drop_boss(g) -> void:
