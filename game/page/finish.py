@@ -4,6 +4,11 @@ o = sys.argv[1]; here = os.path.dirname(os.path.abspath(__file__)); f = o + "/in
 read = lambda n: open(os.path.join(here, n)).read()
 names = ["index.wasm", "index.pck", "index.more.pck", "index.js", "index.audio.worklet.js", "index.audio.position.worklet.js", "load-title.ttf", "load-text.ttf", "app.webmanifest", "index.icon.png", "link.js", "jsqr.js"]
 for n in names[-2:]: open(o + "/" + n, "w").write(read(n))      # loaded when somebody opens "Play together"
+# the engine has no call to drop an unpacked sound: content/sound.gd does it itself through this name
+e = open(o + "/index.js").read(); mark = "GodotAudio.sample_driver=GodotAudio.GodotSampleDriver(ctx,path);"
+if "window.nsTunes=" not in e:
+    if e.count(mark) != 1 or "removeStream(id){streams.delete(id)}" not in e: sys.exit("index.js of this Godot version keeps its sounds in another way, see forget() in content/sound.gd")
+    open(o + "/index.js", "w").write(e.replace(mark, mark + "window.nsTunes=GodotAudio.sample_driver;"))
 files = {}
 for n in names:
     if os.path.exists(o + "/" + n): b = open(o + "/" + n, "rb").read(); files[n] = [hashlib.sha256(b).hexdigest()[:16], len(b)]

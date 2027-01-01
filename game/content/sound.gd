@@ -26,6 +26,10 @@ static func file(n: String) -> AudioStreamWAV:
 	var p := "res://sfx/music/%s.wav" % n
 	if not ResourceLoader.exists(p): return null
 	var s: AudioStreamWAV = load(p); s.loop_mode = AudioStreamWAV.LOOP_FORWARD; s.loop_begin = 0; s.loop_end = roundi(s.get_length() * s.mix_rate); return s
+## The browser holds every track unpacked, about 13 MB each, and the engine never lets go of one. A track that comes back is a new one for it, so
+## without this each way to a mission and back left 39 MB behind, until the phone closed the page. nsTunes: see page/finish.py
+static func forget(s: AudioStream) -> void:
+	if OS.has_feature("web"): JavaScriptBridge.eval("nsTunes.removeStream('%d')" % s.get_instance_id(), true)
 static func put(g, n: String) -> void:
 	now = n; if n == "": return
 	for d in decks: if d.k == n: decks.erase(d); decks.append(d); return      # still fading: take it back
@@ -50,7 +54,7 @@ static func step(g, dt: float) -> void:
 	for d in decks.duplicate():
 		var on: bool = d.k == now; d.v = move_toward(d.v, (0.4 if g.paused and g.state == "play" else 1.0) if on else 0.0, dt / (0.5 if on else 0.9))
 		if d.v <= 0 and not on:
-			for p in d.all: p.stop(); p.queue_free()
+			for p in d.all: p.stop(); forget(p.stream); p.queue_free()
 			decks.erase(d); continue
 		for i in d.all.size():
 			var db := maxf(-60, loud + linear_to_db(maxf(0.0001, d.v * (1.0 if i == 0 else drums))))
