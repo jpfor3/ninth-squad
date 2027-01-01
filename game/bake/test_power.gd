@@ -10,9 +10,9 @@ func _process(_d: float) -> bool:
 	if n < 4: return false
 	m.set_process(false); Save.mute = true; Twist.force = "none"; Power.saving = false; var still := -Power.AWAKE * 9
 	Power.touched = still; m.state = "title"; t("menu rests", Power.wanted(m) == 30)
-	m.hud._input(InputEventScreenTouch.new()); t("awake under a finger", Power.wanted(m) == 60)
-	m.start_run("rook"); Power.touched = still; t("fight", m.state == "play" and Power.wanted(m) == 60); m.paused = true; t("pause", Power.wanted(m) == 15); m.paused = false
-	m.hud.toggle_saver(); t("saver", Power.saving and Power.wanted(m) == 30); Team.stage = "fight"; t("together", Power.wanted(m) == 60); Team.stage = ""
-	m.hud.toggle_saver(); t("saver off", not Power.saving and Power.wanted(m) == 60)
+	m.hud._input(InputEventScreenTouch.new()); t("awake under a finger", Power.wanted(m) == 0)
+	m.start_run("rook"); Power.touched = still; t("fight", m.state == "play" and Power.wanted(m) == 0); m.paused = true; t("pause", Power.wanted(m) == 15); m.paused = false
+	m.hud.toggle_saver(); t("saver", Power.saving and Power.wanted(m) == 30); Team.stage = "fight"; t("together", Power.wanted(m) == 60); Power.saving = false; t("together without the saver", Power.wanted(m) == 0); Power.saving = true; Team.stage = ""
+	m.hud.toggle_saver(); t("saver off", not Power.saving and Power.wanted(m) == 0)
 	m.sim = true; var was := Engine.max_fps; Power.step(m); t("bots are not held back", Engine.max_fps == was)
 	print("power: %d fine, %d failed" % [ok, bad]); quit(); return true
