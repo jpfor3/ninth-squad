@@ -23,8 +23,8 @@ static func blank(t: float) -> void:
 	wait = t; for i in votes.size(): votes[i] = -1; ready[i] = false
 ## called by open_break() in main.gd, inside a tick
 static func open(g) -> void:
-	done = g.wave; blank(LONG); g.crate.erase("gun"); var a: Array = Arsenal.GUN_ORDER.slice(0, clampi(g.wave + 1, 2, Arsenal.GUN_ORDER.size())); if g.wave >= 3: a.append_array(["shotgun", "launcher"])
-	for i in guns.size(): var c: Actor = g.cats[i]; var b: Array = a.filter(func(k): return k != Arsenal.base(c.gun)); guns[i] = b.pick_random()
+	done = g.wave; blank(LONG); var any: bool = g.crate.has("gun"); g.crate.erase("gun"); var a: Array = Arsenal.GUN_ORDER.slice(0, clampi(g.wave + 1, 2, Arsenal.GUN_ORDER.size())); if g.wave >= 3: a.append_array(["shotgun", "launcher"])
+	for i in guns.size(): var c: Actor = g.cats[i]; var b: Array = a.filter(func(k): return k != Arsenal.base(c.gun)); guns[i] = b.pick_random() if any else ""
 	Purse.keep(g)
 ## the card with the most votes, -1 without any. Only inside a tick: the dice are the same for all there
 static func lead(n: int) -> int:

@@ -27,8 +27,15 @@ func _process(_d) -> bool:
 		m.run_seed = i; m.wave = 5 * (1 + i % 9); a = Watch.cards(m); t("two different streets", a[0].map != a[1].map and a[0].rule != a[1].rule and a[0].gift != a[1].gift and a[0].boss != a[1].boss and m.street.map not in [a[0].map, a[1].map]); if m.wave == 20: t("the King comes", a[1].boss == 3)
 	# rules
 	begin(); wave(8); var base := {}; for k in m.queue: base[k] = base.get(k, 0) + 1
-	for r in Watch.RULES: for w in [6, 8, 10, 14, 25]: wave(w, {"rule": r, "boss": 3 if w == 25 else 1}); t("wave %d with %s: %d" % [w, r, m.queue.size()], m.queue.size() > 6 and m.queue.size() < 130 and m.total == m.queue.size() + (1 if w % 5 == 0 else 0) and (m.boss != null) == (w % 5 == 0))
-	wave(9, {"rule": "officers"}); t("officers", m.queue.count("elite") >= 5); wave(8, {"rule": "fuse"}); t("bombers", m.queue.count("bomber") >= 5 or m.shape == "quiet"); wave(6, {"rule": "nest"}); t("snipers", m.queue.count("sniper") == 3)
+	for r in Watch.RULES: for w in [6, 8, 10, 14, 25]: wave(w, {"rule": r, "boss": 3 if w == 25 else 1}); t("wave %d with %s: %d" % [w, r, m.queue.size()], m.queue.size() > 6 and m.queue.size() < 330 and m.total == m.queue.size() + (1 if w % 5 == 0 else 0) and (m.boss != null) == (w % 5 == 0))
+	# long waves: only a new run of the endless mode has them, and the crate holds one thing
+	for w in [1, 4, 9, 14, 30]:
+		begin(); m.run_seed = 7; wave(w); var many: int = m.total; var tough: float = m.spawn("runner", Vector2(800, 500)).max_hp; m.edition = 1; wave(w); t("wave %d is long: %d, before %d" % [w, many, m.total], many > 2 * m.total and many < 4 * m.total and Watch.share(m) == 1.0); t("and not softer", tough >= m.spawn("runner", Vector2(800, 500)).max_hp)
+	for q in ["day", "week"]: begin(q); wave(4); t(q + " keeps its length", Watch.long(m) == 1.0 and Watch.share(m) == 1.0 and Watch.grit(m) == 0.0)
+	begin(); var found := {}
+	for i in 200: m.wave = 1 + i % 14; m.core = "" if i % 2 else "fire"; m.spell = "" if i % 3 else "frost"; m.state = "play"; m.open_break(); t("one thing in the crate: %s" % m.crate, m.crate.size() == 1); found[m.crate.keys()[0]] = 1
+	t("all four kinds come up", found.size() == 4)
+	wave(9, {"rule": "officers"}); t("officers", m.queue.count("elite") >= 5); wave(8, {"rule": "fuse"}); t("bombers", m.queue.count("bomber") >= 5 or m.shape == "quiet"); wave(6, {"rule": "nest"}); t("snipers", m.queue.count("sniper") >= 3 and m.queue.count("sniper") <= 12)
 	wave(8, {"rule": "thick"}); var r1: Actor = m.spawn("brute", Vector2(300, 300)); m.street.rule = ""; var r2: Actor = m.spawn("brute", Vector2(300, 300)); t("thick", is_equal_approx(r1.hp / r2.hp, 1.3)); var p: float = m.power(m.me); m.street.rule = "glass"; t("glass", is_equal_approx(m.power(m.me) / p, 1.3)); m.me.dash_cd = 0; m.street.rule = "thin"; m.dash(m.me, Vector2.RIGHT); t("thin", m.me.dash_cd > 2.4 or "runner" in m.me.st.two)
 	m.street.rule = "medicine"; m.wave = 7; m.me.hp = 50; m.end_wave(); t("no healing", m.me.hp == 50); m.street.gift = "cheap"; m.up.gun = 0; t("cheap", m.cost("gun").scrap == 24)
 	# same dice, same wave

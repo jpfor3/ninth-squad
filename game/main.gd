@@ -71,7 +71,7 @@ var cleared := 0           # waves cleared in this run
 var mode := ""             # the Long Watch: "" endless, day, week
 var run_key := 0
 var run_seed := 0
-var edition := 0           # what a run may hold: 0 = saved before the later bosses and rats came
+var edition := 0           # what a run may hold: 0 = saved before the later bosses and rats came, 1 = before the long waves
 var street := {}           # map, rule, gift and boss of these five waves, empty in the story
 var shape := ""
 var one_gate := -1
@@ -317,7 +317,7 @@ func gate() -> Array:
 	if Story.now: var q := Beats.gate(self); if q: return q
 	return gates[one_gate] if one_gate >= 0 and Story.now.is_empty() else Street.open(self).pick_random()
 func spawn(kind: String, at: Vector2) -> Actor:
-	var k := 1.0 + 0.08 * (wave - 1); var e := kind in ["core", "elite"]; var base := kind
+	var k := 1.0 + 0.08 * (wave - 1) + Watch.grit(self); var e := kind in ["core", "elite"]; var base := kind
 	if kind in ["tip", "hoard"]: base = "thief"
 	if e: base = "shield" if kind == "core" else ["runner", "trooper", "shield"].pick_random()
 	var s: Array = {"runner": [38.0, 92.0, 8.0], "trooper": [52.0, 60.0, 8.0], "shield": [88.0, 48.0, 9.0]}.get(base, [])
@@ -359,6 +359,7 @@ func end_wave() -> void:
 	else: open_break()
 func open_break() -> void:
 	state = "break"; picked = ""; crate = Arsenal.roll(self); roll_cores(); if Story.now: story_crate()
+	one_find()
 	play("win", -6); Art.expect(Bosses.coming(self))
 	var most := 2 if Rank.on(self, 10) else 3
 	var pool := perks.keys().filter(func(k): return Habits.fits(self, k) and useful(k)); offer = []
@@ -394,6 +395,11 @@ func story_crate() -> void:      # in the story the crate only holds what you ha
 	for q in [["gun", d.guns.filter(func(e): return e != Arsenal.base(me.gun)), me.gun], ["trap", d.traps, trap_kind], ["core", d.els, core], ["spell", d.els if d.spells else [], spell]]:
 		var a: Array = q[1].filter(func(e): return e != q[2])
 		if a: crate[q[0]] = a.pick_random()
+## only one thing lies in the crate. An empty place of yours comes up more often than a swap
+func one_find() -> void:
+	var l: Array = crate.keys(); l.sort(); if l.size() < 2: return
+	for k in ["core", "spell"]: if k in l and get(k) == "": l.append_array([k, k])
+	var k: String = l.pick_random(); crate = {k: crate[k]}
 func finish(win: bool) -> void:     # bring home what was found, once per run
 	if banked: return
 	if Team.on: banked = true; Team.finish(self); return
@@ -559,7 +565,8 @@ func kill(r: Actor, src: Actor, trap: bool) -> void:
 	Skill.on_kill(self, src, trap); Quirk.on_kill(self, src, r, trap)
 	if Story.now: Beats.fell(self, r)
 	if "Red Mist" in owned and src and dist(src.position, r.position) < 95: mist += Habits.at(self, "Red Mist")
-	for c in cats: charge(c, 0.028 if c == src else 0.012)
+	var few := Watch.share(self)      # many more rats in the long waves, but not many more finds
+	for c in cats: charge(c, (0.028 if c == src else 0.012) * few)
 	if src and is_instance_valid(src) and src in cats:
 		if src.kind == "rook" and not Quirk.live("rook") and dist(src.position, r.position) < 95 and randf() < 0.3: drop("scrap", r.position)
 		if "plague" in src.st.get("two", []) and not src.down: src.hp = minf(src.max_hp, src.hp + 1)
@@ -572,9 +579,9 @@ func kill(r: Actor, src: Actor, trap: bool) -> void:
 	if src and is_instance_valid(src) and src in cats: Gear.flare(self, src, r)
 	Sets.on_kill(self, r, src)
 	Perks.on_kill(self, r, src); RatPack.on_death(self, r, src); Twist.on_kill(self, r, src); Elements.on_death(self, r, src)
-	drop("scrap", r.position, 3 if r.elite else 1)
-	if randf() < (1.0 if r.elite else 0.42): drop({"runner": "leather", "trooper": "powder", "shield": "plate"}.get(r.kind, RatPack.KINDS.get(r.kind, Recruits.KINDS.get(r.kind, {})).get("drop", "plate")), r.position, 3 if r.elite else 1)
-	if randf() < 0.025: drop("medkit", r.position)
+	if few == 1 or r.elite or randf() < few: drop("scrap", r.position, 3 if r.elite else 1)
+	if randf() < (1.0 if r.elite else 0.42 * few): drop({"runner": "leather", "trooper": "powder", "shield": "plate"}.get(r.kind, RatPack.KINDS.get(r.kind, Recruits.KINDS.get(r.kind, {})).get("drop", "plate")), r.position, 3 if r.elite else 1)
+	if randf() < 0.025 * few: drop("medkit", r.position)
 	if r.state == "core" and core == "": drop("fire", r.position)
 	if r is Boss:
 		boss.on_die(self); if boss.ball_spr: boss.ball_spr.queue_free()

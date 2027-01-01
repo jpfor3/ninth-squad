@@ -41,7 +41,7 @@ func _process(_d) -> bool:
 	fresh("wire"); m.queue.clear(); run(2.5); t("wires do not hold up the wave", m.state != "play")
 	# wanted
 	fresh("wanted"); for i in 3: rat(Vector2(200 + 40 * i, 0))
-	run(0.1); var g := Twist.wanted(m); t("one is marked", g != null and Twist.aim(m) == g.position and Twist.note(m).begins_with("Marked")); t("aimed at first", m.lock(m.me).distance_to(g.position) < 60 or m.dist(g.position, m.me.position) > m.reach(m.me)); x = m.drops.size(); m.kill(g, m.me, false); t("paid: %d" % Twist.paid, Twist.paid == 1 and m.drops.size() >= x + 3)
+	run(0.1); var g := Twist.wanted(m); t("one is marked", g != null and Twist.aim(m) == g.position and Twist.note(m).begins_with("Marked")); t("aimed at first", m.lock(m.me).distance_to(g.position) < 60 or m.dist(g.position, m.me.position) > m.reach(m.me)); x = m.drops.size(); m.kill(g, m.me, false); t("paid: %d" % Twist.paid, Twist.paid == 1 and m.drops.size() >= x + 2)
 	run(1.1); t("the next one", Twist.wanted(m) != null); Twist.mark_t = 0.01; run(0.1); t("too late", Twist.paid == 0 and Twist.mark == 0); m.bag = []; Twist.paid = 4; Twist.mark_t = 0; run(0.1); m.kill(Twist.wanted(m), m.me, false); t("the fifth has armour", m.bag.size() == 1)
 	run(1.2); g = Twist.wanted(m); if g: m.rats.erase(g); g.queue_free()
 	run(0.1); t("one who leaves is no trouble", Twist.mark == 0)

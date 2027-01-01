@@ -254,7 +254,7 @@ static func run(v: Dictionary, g) -> Dictionary:
 		match k:
 			"mode", "wave": o[k] = x
 			"asked": o[k] = whole(x, 0, 300) / 5 * 5
-			"edition": o[k] = whole(x, 0, 1)
+			"edition": o[k] = whole(x, 0, 2)
 			"heat": o[k] = whole(x, 0, Heat.LIST.size() - 1, 1)
 			"run_key": o[k] = whole(x, 0, 9999999)
 			"run_seed": o[k] = x

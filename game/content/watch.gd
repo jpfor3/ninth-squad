@@ -44,7 +44,7 @@ static func start(h, mode: String) -> void: h.g.mode = mode; Story.leave(); sure
 static func prepare(g) -> void:
 	if Story.now: g.mode = ""
 	g.run_key = day() if g.mode == "day" else week() if g.mode == "week" else 0; g.run_seed = hash([g.mode, g.run_key]) if g.mode else randi()
-	g.street = {} if Story.now else {"map": 0, "rule": "", "gift": "", "boss": 0}; g.shape = ""; g.one_gate = -1; g.xp_more = 0; g.full = false; g.rank = maxi(1, g.sim_rank) if g.sim else Rank.now() if g.mode == "" and Story.now.is_empty() else 1; g.heat = Heat.pick(g); g.met = {}; g.asked = 0; g.edition = 1; g.prize = ""; lent = g.mode == "day"
+	g.street = {} if Story.now else {"map": 0, "rule": "", "gift": "", "boss": 0}; g.shape = ""; g.one_gate = -1; g.xp_more = 0; g.full = false; g.rank = maxi(1, g.sim_rank) if g.sim else Rank.now() if g.mode == "" and Story.now.is_empty() else 1; g.heat = Heat.pick(g); g.met = {}; g.asked = 0; g.edition = 2; g.prize = ""; lent = g.mode == "day"
 	if lent: var o := order(g.run_key); g.street.map = o.map; g.core = o.core; g.spell = o.spell; g.trap_kind = o.trap
 static func team(g, t: Array) -> Array:
 	if force: return force.duplicate()
@@ -58,7 +58,15 @@ static func is_boss(g, n: int) -> bool: return n % 5 == 0 or weekly(g, "bosses")
 static func boss(g) -> Boss:
 	var i: int = g.wave / 5 - 1; var k := 1.0 + 1.1 * mini(i, 2) + 0.7 * maxi(0, i - 2)      # later ones grow more slowly
 	if weekly(g, "bosses"): k = 0.55 + 0.22 * (g.wave - 1)
-	var b := boss_type(g); return Bosses.create(b).start(k * Heat.TOUGH[g.heat] * Team.heavy() * (0.7 if b == 3 else 1.0) * (1.25 if Rank.on(g, 9) else 1.0))
+	var b := boss_type(g); return Bosses.create(b).start(k * (1.0 if long(g) == 1 else 1.5 if Team.on else 2.0) * Heat.TOUGH[g.heat] * Team.heavy() * (0.7 if b == 3 else 1.0) * (1.25 if Rank.on(g, 9) else 1.0))
+## the endless mode has long waves: this many times the rats, and they toughen faster and faster, so that every run ends. They do not bring more home in the
+## same measure: per wave a quarter more than the short waves did. The Night Order, the week and runs from before (edition 0 and 1) keep their length
+static func long(g) -> float:
+	if g.edition < 2 or g.mode != "" or Story.now: return 1.0
+	var f := minf(3.5, 2.2 + 0.06 * g.wave); return 1 + (f - 1) * 0.5 if Team.on else f      # players together have more rats already
+static func share(g) -> float: var f := long(g); return 1.25 / f if f > 1 else 1.0
+static func grit(g) -> float: return STEEP * (0.5 if Team.on else 1.0) * pow(maxi(0, g.wave - 1), 2) if long(g) > 1 else 0.0
+static var STEEP := 0.007
 static func fill(g) -> void:
 	var n: int = g.wave; var r := dice(g.run_seed, n); var q: Array[String] = g.queue; var small := is_boss(g, n)
 	var runners := mini(14 + n * 6, 60) if n > 4 else 32 + n * 3; var troopers: int = {1: 3, 2: 8, 3: 10, 4: 12}.get(n, mini(3 + n * 2, 18)); var shields: int = {1: 0, 2: 0, 3: 4, 4: 5}.get(n, mini(n + 1, 16)); g.shape = ""; g.one_gate = -1
@@ -78,6 +86,7 @@ static func fill(g) -> void:
 		if n >= 7:      # some waves have a shape
 			var d := r.randf(); g.shape = "column" if d < 0.25 else "quiet" if d < 0.45 else ""
 			if g.shape == "column": g.one_gate = r.randi_range(0, g.gates.size() - 1); for i in 8: q.append("runner")
+	var once := q.duplicate(); for i in int(once.size() * (long(g) - 1)): q.append(once[r.randi_range(0, once.size() - 1)])
 	mix(r, q)
 	if weekly(g, "one"): q.resize(q.size() * 2 / 3)
 	if g.shape == "quiet": q.resize(q.size() / 2); for i in 3 + n / 10: q.insert(r.randi_range(0, q.size()), "elite")

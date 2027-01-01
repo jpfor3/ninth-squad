@@ -5,7 +5,7 @@ Armed cats, a drowned city, and something below it. A top-down action game for p
 **[Play in the browser](https://jpfor3.github.io/ninth-squad/)** (the first load is about 33 MB)
 
 - **Story:** 36 missions in six chapters. Each of the seven cats also has three side jobs that end with a gun only that cat can use. They unlock seven cats, guns, traps, spells and armour. A field book keeps count of every rat, boss and armour set.
-- **The Long Watch:** endless waves with a boss every five, ten ranks, a choice of streets after each boss, a daily Night Order and a new rule every week. The run is saved between waves.
+- **The Long Watch:** long endless waves with a boss every five, ten ranks, a choice of streets after each boss, a daily Night Order and a new rule every week. The run is saved between waves.
 - A computer-controlled cat fights beside you. The game saves in your browser or in the app.
 
 ## Controls
