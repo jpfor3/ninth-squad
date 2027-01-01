@@ -23,7 +23,6 @@ static var lent := false          # Night Order: cats without your levels and ar
 static var force: Array = []      # the team of a saved run
 static var side := ""             # chosen tab: "", day, week
 static var sure := false
-static var pics := {}
 # ---------------------------------------------------------------- dates and dice
 static var shift := 0             # tests look at other days
 static func day() -> int: return shift + int(Time.get_unix_time_from_datetime_dict(Time.get_date_dict_from_system())) / 86400
@@ -192,16 +191,13 @@ static func best(mode: String) -> int: var m: Dictionary = Save.d.marks.get(mode
 static func got(mode: String) -> int: var m: Dictionary = Save.d.marks.get(mode, {}); return m.got if m.get("key", -1) == (day() if mode == "day" else week()) else 0
 static func title(g) -> String: return "Night Order" if g.mode == "day" else WEEKS[week_rule(g.run_key)][0] if g.mode == "week" else "The Long Watch"
 # ---------------------------------------------------------------- screen: choose a street
-static func pic(n: int) -> Texture2D:
-	if not pics.has(n): pics[n] = load(Maps.LIST[n].image)
-	return pics[n]
 static func choose(h) -> void:
 	var g = h.g; Kit.backdrop(h, 0.72); var o := Kit.origin(h); var more := Kit.room(h); Kit.band(h, o.y); h.label(h, o + Vector2(16, 31), "Choose your next street", 23, BONE, 0, false, h.stencil); if stakes(g): door(h, o)
 	else: h.label(h, o + Vector2(828, 30), "Waves %d to %d" % [g.wave + 1, g.wave + 5], 15, SOFT, 2, false, h.semi)
 	Kit.slide(h, "street%d" % g.wave); var a := cards(g)
 	if a.size() > 2: Rooms.streets(h, o, a); h.draw_set_transform(Vector2.ZERO); return
 	for i in 2:
-		var c: Dictionary = a[i]; var p := o + Vector2(12 + i * 414, 58); var ph := 82 + more; Kit.plate(h, Rect2(p, Vector2(406, 320 + more))); var v := Rect2(p + Vector2(14, 14), Vector2(378, ph)); var t := pic(c.map); var ts := t.get_size(); h.draw_texture_rect_region(t, v, Rect2(ts.x * 0.1, ts.y * 0.38, ts.x * 0.8, ts.x * 0.8 * ph / 378), Color(0.72, 0.76, 0.78)); h.draw_rect(v, Color("070b0c"), false, 2)
+		var c: Dictionary = a[i]; var p := o + Vector2(12 + i * 414, 58); var ph := 82 + more; Kit.plate(h, Rect2(p, Vector2(406, 320 + more))); var v := Rect2(p + Vector2(14, 14), Vector2(378, ph)); var t := Station.street_of(c.map); var ts := Vector2(3200, 2000); h.draw_texture_rect_region(t, v, Rect2(ts.x * 0.1, ts.y * 0.38, ts.x * 0.8, ts.x * 0.8 * ph / 378), Color(0.72, 0.76, 0.78)); h.draw_rect(v, Color("070b0c"), false, 2)
 		h.label(h, v.position + Vector2(12, ph - 14), Maps.LIST[c.map].name, 24, BONE, 0, true, h.stencil); var y := 106 + more
 		for k in 3:
 			var q: Array = [[RULES[c.rule][0], RULES[c.rule][1], RULES[c.rule][2], "Harder", Kit.DOWN], [GIFTS[c.gift][0], GIFTS[c.gift][1], GIFTS[c.gift][2], "Reward", Kit.UP], [NAMES[c.boss], "waits in wave %d" % (g.wave + 5), "", "Boss", AMB]][k]; var r := Rect2(p + Vector2(14, y + k * 47), Vector2(378, 43)); Kit.well(h, r)
@@ -211,8 +207,8 @@ static func choose(h) -> void:
 		Kit.big(h, p + Vector2(75, 251 + more), 256, "street%d" % i, "Take this street", take.bind(g, c), true, "b_red", 19)
 	h.draw_set_transform(Vector2.ZERO)
 static func face(h, p: Vector2, b: int) -> void:
-	var m: Array = h.FACES[Bosses.KINDS[b]]; var t: Array = Art.man[m[0]]; h.draw_circle(p, 18, Color("8a3a30")); h.draw_circle(p, 16.5, Color("1c2629"))
-	h.draw_texture_rect_region(Art.sheet(t, Art.sprites), Rect2(p - Vector2(13, 13), Vector2(26, 26)), Rect2(t[0] + t[2] * m[1], t[1] + t[3] * m[2], t[2] * m[3], t[2] * m[3]))
+	var m: Array = Art.uim["mug_" + Bosses.KINDS[b]]; h.draw_circle(p, 18, Color("8a3a30")); h.draw_circle(p, 16.5, Color("1c2629"))
+	h.draw_texture_rect_region(Art.sheet(m), Rect2(p - Vector2(13, 13), Vector2(26, 26)), Rect2(m[0], m[1], m[2], m[3]))
 # ---------------------------------------------------------------- screen: the tab in the station
 static func set_side(s: String) -> void: side = s; sure = false
 static func draw(h, o: Vector2, tall: float) -> void:

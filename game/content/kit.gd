@@ -81,7 +81,7 @@ static func act(h, r: Rect2, name: String, s: String, f: Callable, kind := "stee
 ## the one main action of a screen: the red metal button, stretched to any width
 static func big(h, p: Vector2, w: float, name: String, s: String, f: Callable, on := true, tex := "b_red", z := 21) -> void:
 	var m: Array = Art.uim[tex]; var dn := 3.0 if h.pressed == name and on else 0.0; var t: float = m[3] / 3.0; var e := 60.0; var col := Color.WHITE if on else Color(0.5, 0.5, 0.5, 0.85)
-	for q in [[0.0, e, 0.0, e / 3], [e, m[2] - 2 * e, e / 3, w - 2 * e / 3], [m[2] - e, e, w - e / 3, e / 3]]: h.draw_texture_rect_region(Art.sheet(m, Art.ui), Rect2(p + Vector2(q[2], dn), Vector2(q[3] + 0.3, t)), Rect2(m[0] + q[0], m[1], q[1], m[3]), col)
+	for q in [[0.0, e, 0.0, e / 3], [e, m[2] - 2 * e, e / 3, w - 2 * e / 3], [m[2] - e, e, w - e / 3, e / 3]]: h.draw_texture_rect_region(Art.sheet(m), Rect2(p + Vector2(q[2], dn), Vector2(q[3] + 0.3, t)), Rect2(m[0] + q[0], m[1], q[1], m[3]), col)
 	h.label(h, p + Vector2(w / 2, (t - 6) / 2 + dn + z * 0.35), s, z, BONE if on else Color(BONE, 0.6), 1)
 	if on: h.hits.append([Rect2(p, Vector2(w, t)), name, f])
 static func mat(h, p: Vector2, k: String, s: String, col := BONE, z := 14, i := 0.27) -> float:

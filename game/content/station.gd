@@ -19,7 +19,6 @@ static var note := ""
 static var list := ""         # open choice: gun, trap, core or spell
 static var sure := false      # second tap takes a piece apart
 static var xp := {}           # experience of the last mission
-static var maps := {}         # chapter pictures, kept so they stay loaded while drawn
 static func enter(g) -> void:
 	JobPage.back(Story.now.get("id", "")); Story.leave(); list = ""; sure = false; g.state = "home"; note = ""; pick = {}
 	var n := Story.next_up(); ch = n[0]; mi = n[1]
@@ -28,7 +27,7 @@ static func plate(h, r: Rect2, col := Color.WHITE, tex := "p_big", m := 22.0) ->
 	var q: Array = Art.uim[tex]; var w: float = q[2]; var t: float = q[3]; var e := m * 3
 	var xs := [q[0], q[0] + e, q[0] + w - e, q[0] + w]; var ys := [q[1], q[1] + e, q[1] + t - e, q[1] + t]
 	var px := [r.position.x, r.position.x + m, r.end.x - m, r.end.x]; var py := [r.position.y, r.position.y + m, r.end.y - m, r.end.y]
-	for i in 3: for j in 3: h.draw_texture_rect_region(Art.sheet(q, Art.ui), Rect2(px[i], py[j], px[i + 1] - px[i], py[j + 1] - py[j]), Rect2(xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j]), col)
+	for i in 3: for j in 3: h.draw_texture_rect_region(Art.sheet(q), Rect2(px[i], py[j], px[i + 1] - px[i], py[j + 1] - py[j]), Rect2(xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j]), col)
 static func cut(r: Rect2, c: float) -> PackedVector2Array:
 	var a := r.position; var b := r.end
 	return PackedVector2Array([Vector2(a.x + c, a.y), Vector2(b.x, a.y), Vector2(b.x, b.y - c), Vector2(b.x - c, b.y), Vector2(a.x, b.y), Vector2(a.x, a.y + c)])
@@ -68,9 +67,7 @@ static func draw(h) -> void:
 	h.draw_set_transform(Vector2.ZERO)
 # ---------------------------------------------------------------- story map
 static func street(c: int) -> Texture2D: return street_of(Story.CH[c].map)
-static func street_of(n: int) -> Texture2D:
-	if not maps.has(n): maps[n] = load(Maps.LIST[n].image)
-	return maps[n]
+static func street_of(n: int) -> Texture2D: return Art.hold("view_%d" % n)
 static func story(h, o: Vector2, tall: float) -> void:
 	var top := 0.0; if JobPage.shown(): JobPage.switch(h, o); top = JobPage.BAR
 	if JobPage.on: JobPage.draw(h, o, tall); return
@@ -127,7 +124,7 @@ static func talk(h) -> void:
 	if line >= m.talk.size() - 1: Rooms.table(h, Rect2(x - 210, y, 306, 44), Rect2(x - 330, y - 180, 660, 166))
 	if line < m.talk.size() - 1: Kit.act(h, Rect2(x - 210, y, 110, 44), "skip", "Skip", func(): line = m.talk.size() - 1, "steel", 16)
 static func speech(h, lines: Array, head: String, sub: String, go: Callable, word: String) -> void:
-	var f: Rect2 = h.full(); var k := maxf(f.size.x / 2600.0, f.size.y / 1400.0); var stage: int = Story.now.map if Story.now else chosen().get("map", Story.CH[ch].map); h.draw_texture_rect_region(street_of(stage), f, Rect2(300, 300, f.size.x / k, f.size.y / k), Color(0.8, 0.84, 0.86)); Kit.backdrop(h, 0.5); Kit.slide(h, "talk%d" % line); var x: float = h.size.x / 2; var y: float = h.size.y / 2
+	var f: Rect2 = h.full(); var k := maxf(f.size.x / 2600.0, f.size.y / 1400.0); var stage: int = Story.now.map if Story.now else chosen().get("map", Story.CH[ch].map); h.draw_texture_rect_region(Art.hold("map_%d" % stage), f, Rect2(300, 300, f.size.x / k, f.size.y / k), Color(0.8, 0.84, 0.86)); Kit.backdrop(h, 0.5); Kit.slide(h, "talk%d" % line); var x: float = h.size.x / 2; var y: float = h.size.y / 2
 	h.label(h, Vector2(x, y - 138), head, 40, BONE, 1, true, h.stencil); h.draw_multiline_string(h.semi, Vector2(x - 330, y - 113), sub, HORIZONTAL_ALIGNMENT_CENTER, 660, 15, 2, SOFT)
 	var q: Array = lines[line]; var hero: bool = Save.HEROES.has(q[0]); var nm: String = Save.HEROES[q[0]].name if hero else Story.WHO[q[0]][0]; var job := JobPage.of(Story.now.id) if Story.now else [JobPage.who] if JobPage.on else []; var left: bool = q[0] == (job[0] if job else "rook")
 	var r := Rect2(Vector2(x - 330, y - 80), Vector2(660, 166)); Kit.plate(h, r); var w := Rect2(r.position + Vector2(14 if left else 476, 14), Vector2(170, 130)); Kit.well(h, w)

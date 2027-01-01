@@ -3,6 +3,7 @@
 - `web/` is the finished browser game. Start it with `python3 -m http.server 8123` inside `web/`, then open http://localhost:8123.
 - `./build.sh` exports the project to `web/`. `./check.sh` prints script errors.
 - The loading screen is drawn by `bake/loader.py`, which writes `shell.html` (web; its scripts are taken over from the old file) and `bake/still.html`; a screenshot of that is `splash.png`, the launch picture of the iPhone app.
+- `bake/pack.sh` cuts everything in `art/` into the sheets the game loads (`sheets/`): run it after every change to a picture. One sheet for each boss, the station, the portraits and so on, loaded when needed (`art.gd`).
 - `bake/detail.sh` draws all cats, guns, rats, bosses, traps and street objects from `bake/detail.py` into `art/pack_detail.png`. The earlier, simpler pictures are in `bake/old/`.
 - `./gd.sh` runs Godot 4.8 from `../tools` and keeps all its data inside this project. `./gd.sh -e` opens the editor.
 - Two bots can play by themselves: `./gd.sh --headless --fixed-fps 60 -- --sim --hero=rook --seed=1 --until=5`.

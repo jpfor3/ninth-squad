@@ -1,26 +1,50 @@
 class_name Art
-## Atlas access: every sprite is baked at 3x, see bake/.
+## Every sprite, by name. They are drawn in art/ and cut into the sheets of sheets/ by bake/pack.sh.
+## A sheet is loaded when something is first drawn from it and leaves the memory a few seconds after nothing was. Two always stay. Places and sizes
+## are in thirds of a point, the pictures themselves have only two points for each: hold() tells the renderer, nobody else has to know.
 const Z := 3.0
-static var sprites: Texture2D
-static var ui: Texture2D
-static var man := {}
-static var uim := {}
+const STAY := ["fight", "panels"]
+const LINGER := 6       # seconds
+static var man := {}    # sprites: [x, y, w, h, anchor x, anchor y, sheet or texture]
+static var uim := {}    # parts of the panels, the same way
+static var size := {}   # of the sheets
 static var tex := {}
+static var kept := {}   # the sheets in memory
+static var used := {}   # when they were last drawn from
+static var coming := "" # the sheet of the boss that waits, it stays too
+static var clock := 0
+static var part_t := 0.0
 static func setup() -> void:
-	sprites = load("res://art/sprites.png"); ui = load("res://art/ui.png")
-	man = JSON.parse_string(FileAccess.get_file_as_string("res://art/sprites.json"))
-	uim = JSON.parse_string(FileAccess.get_file_as_string("res://art/ui.json"))
-	load_pack("pack_jobs")      # the seven guns only one cat can use, bake/pack_jobs.py
-## extra atlases: art/<name>.png + art/<name>.json, same format as sprites.json ([x,y,w,h,anchor x,anchor y], pixels at 3x)
-static func load_pack(n: String) -> void:
-	if not ResourceLoader.exists("res://art/%s.png" % n): return
-	var tx: Texture2D = load("res://art/%s.png" % n); var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/%s.json" % n))
-	for k in j: var m: Array = j[k]; m.append(tx); man[k] = m; if not uim.has(k): uim[k] = m
-static func sheet(m: Array, def: Texture2D) -> Texture2D: return m[6] if m.size() > 6 else def
+	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://sheets/index.json")); man = j.man; uim = j.uim; size = j.size
+	tex.clear(); kept.clear(); used.clear(); coming = ""; for n in STAY: hold(n)
+static func sheet(m: Array) -> Texture2D: return hold(m[6]) if m[6] is String else m[6]
+## sheets/<n>.png; view_0 is the first street, small, and map_0 the same as it is in the fight
+static func hold(n: String) -> Texture2D:
+	used[n] = clock
+	if kept.has(n): return kept[n]
+	if n.begins_with("map_"): kept[n] = load(Maps.LIST[n.to_int()].image); return kept[n]
+	kept[n] = load("res://sheets/%s.png" % n); RenderingServer.texture_set_size_override(kept[n].get_rid(), int(size[n][0]), int(size[n][1]))
+	return kept[n]
+## load the sheet of a boss before he comes, "" for none
+static func expect(kind: String) -> void: coming = "boss_" + kind if kind else ""; if coming: hold(coming)
+## once a second of shown pictures: what nobody has drawn from for a while, and no sprite holds, goes
+static func tidy(dt: float, home: bool) -> void:
+	if home: coming = ""
+	part_t += minf(dt, 0.1); if part_t < 1: return
+	part_t = 0; clock += 1
+	for n in kept.keys():
+		if n in STAY or n == coming or clock - used[n] <= LINGER: continue
+		var held := false
+		for k in tex.keys():
+			if tex[k].atlas != kept[n]: continue
+			var w: WeakRef = weakref(tex[k]); tex.erase(k); var x: AtlasTexture = w.get_ref()      # still there without us: a sprite shows it
+			if x: tex[k] = x; held = true
+		if held: used[n] = clock
+		else: kept.erase(n)
 static func get_tex(n: String) -> AtlasTexture:
 	if not tex.has(n):
 		var m: Array = man[n]; var a := AtlasTexture.new()
-		a.atlas = sheet(m, sprites); a.region = Rect2(m[0], m[1], m[2], m[3]); tex[n] = a
+		a.atlas = sheet(m); a.region = Rect2(m[0], m[1], m[2], m[3]); tex[n] = a
 	return tex[n]
 static func put(s: Sprite2D, n: String) -> void:
 	s.texture = get_tex(n); s.centered = false; s.offset = -Vector2(man[n][4], man[n][5]) * Z
@@ -29,14 +53,14 @@ static func sprite(n: String) -> Sprite2D:
 ## draw a sprite on any canvas, anchored at p
 static func blit(c: CanvasItem, n: String, p: Vector2, k := 1.0, col := Color.WHITE) -> void:
 	var m: Array = man[n]
-	c.draw_texture_rect_region(sheet(m, sprites), Rect2(p - Vector2(m[4], m[5]) * k, Vector2(m[2], m[3]) / Z * k), Rect2(m[0], m[1], m[2], m[3]), col)
+	c.draw_texture_rect_region(sheet(m), Rect2(p - Vector2(m[4], m[5]) * k, Vector2(m[2], m[3]) / Z * k), Rect2(m[0], m[1], m[2], m[3]), col)
 ## draw a UI part, top left at p, or centred
 static func part(c: CanvasItem, n: String, p: Vector2, k := 1.0, col := Color.WHITE, centre := false) -> Vector2:
 	var m: Array = uim[n]; var z := Vector2(m[2], m[3]) / Z * k
 	if centre: p -= z / 2
-	c.draw_texture_rect_region(sheet(m, ui), Rect2(p, z), Rect2(m[0], m[1], m[2], m[3]), col)
+	c.draw_texture_rect_region(sheet(m), Rect2(p, z), Rect2(m[0], m[1], m[2], m[3]), col)
 	return z
 ## a Sprite2D from a UI icon, k = share of its 64 px size, feet at the node position
 static func icon(n: String, k: float) -> Sprite2D:
-	var m: Array = uim[n]; var a := AtlasTexture.new(); a.atlas = sheet(m, ui); a.region = Rect2(m[0], m[1], m[2], m[3])
+	var m: Array = uim[n]; var a := AtlasTexture.new(); a.atlas = sheet(m); a.region = Rect2(m[0], m[1], m[2], m[3])
 	var s := Sprite2D.new(); s.texture = a; s.scale = Vector2.ONE * k / 3.0; s.offset = Vector2(0, -52); return s

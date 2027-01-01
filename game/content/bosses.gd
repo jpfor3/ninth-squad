@@ -4,6 +4,11 @@ const KINDS := ["foreman", "colossus", "brood", "king", "conductor", "piper", "d
 const LATER := [5, 6, 7]         # the streets of the endless mode get them later; in the story they belong to missions 6-4, 3-5 and 6-6
 const WEEK := [0, 1, 2, 5, 6, 7]      # the order of "Bosses only"
 static var want := ""      # test links and bots: this boss in every street, #wave-20-piper or --boss=piper
+## whose picture is needed soon: the boss of this mission or at the end of this street, "" for none
+static func coming(g) -> String:
+	if Story.now: return KINDS[Story.now.boss if Story.now.boss >= 0 else 3] if Story.now.has("boss") else ""
+	if g.street.is_empty(): return ""
+	return KINDS[weekly(g, g.wave + 1) if Watch.weekly(g, "bosses") else int(g.street.boss)]
 static func shut(a: Actor) -> bool: return (a as Boss).shut if a is Boss else a.kind == "lamps_b" and a.thick
 static func create(i: int) -> Boss: return [Boss, Colossus, Brood, King, Conductor, Piper, Diver, Lamps][i].new()
 static func asked(g) -> void: if want in KINDS and not g.street.is_empty(): g.street.boss = KINDS.find(want)

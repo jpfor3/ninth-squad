@@ -140,7 +140,6 @@ func _ready() -> void:
 		if a.begins_with("--hero="): hero = a.substr(7)
 		Orders.arg(a); Team.arg(a); Quirk.arg(a)
 		if a.begins_with("--seed="): seed(int(a.substr(7)))
-	for q in ["pack_arsenal", "pack_elements", "pack_story", "pack_detail", "pack_gear", "pack_crew", "pack_rooms", "pack_street", "pack_guests", "pack_night", "pack_sets", "pack_ammo", "pack_arms"]: Art.load_pack(q)
 	Sets.pictures()
 	ground = Sprite2D.new(); ground.centered = false; ground.scale = Vector2(0.5, 0.5); ground.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR; ground.region_enabled = true; ground.region_rect = Rect2(-500, -400, 4200, 2800); ground.position = Vector2(-250, -200); add_child(ground)
 	decal = Node2D.new(); add_child(decal); decal.draw.connect(draw_decals)
@@ -208,13 +207,13 @@ func give(h: String = Save.pair(false)[0]) -> void:
 		elif Gear.COLLARS.has(k): Save.d.collar.erase(h); Gear.wear(h, k)
 		elif Save.SETS.has(k): for s in Save.d.slots: Save.d.eq[h][s].set = k
 func load_map(i: int) -> void:
-	here = i % Maps.LIST.size(); var q: Dictionary = Maps.LIST[here]; ground.texture = load(q.image); gates = q.gates; start_at = q.start
+	here = i % Maps.LIST.size(); var q: Dictionary = Maps.LIST[here]; ground.texture = null; ground.texture = load(q.image); gates = q.gates; start_at = q.start
 	for s in prop_nodes: s.queue_free()
 	prop_nodes.clear(); rects.assign(q.rects); field = PackedInt32Array(); mate_field = PackedInt32Array(); field_t = 0
 	for p in Maps.props(here):
 		var s := Art.sprite(p[0]); s.position = Vector2(p[1], p[2]); world.add_child(s); prop_nodes.append(s)
 		var f: Vector2 = Maps.FOOT[p[0]]; rects.append(Rect2(p[1], p[2] - f.y, f.x, f.y)); s.set_meta("tall", f.x >= 130); s.set_meta("wide", f.x)
-	block(); Street.build(self); Nights.build(self)
+	block(); Street.build(self); Nights.build(self); Art.expect(Bosses.coming(self))
 ## a prop that is gone leaves free ground
 func open_prop(i: int, r := Rect2(-9000, -9000, 1, 1)) -> void: rects[Maps.LIST[here].rects.size() + i] = r; block(); field_t = 0; hunt_field = PackedInt32Array(); Story.lanes.clear()
 func block() -> void:
@@ -337,7 +336,8 @@ func end_wave() -> void:
 	elif wave == 5 and mode == "" and not Team.on: won = true; state = "won"; play("won", -4); Watch.keep(self)
 	else: open_break()
 func open_break() -> void:
-	state = "break"; picked = ""; crate = Arsenal.roll(self); roll_cores(); if Story.now: story_crate(); play("win", -6)
+	state = "break"; picked = ""; crate = Arsenal.roll(self); roll_cores(); if Story.now: story_crate()
+	play("win", -6); Art.expect(Bosses.coming(self))
 	var most := 2 if Rank.on(self, 10) else 3
 	var pool := perks.keys().filter(func(k): return Habits.fits(self, k) and useful(k)); offer = []
 	if Story.now: pool.shuffle()
@@ -616,7 +616,7 @@ func set_trap(c: Actor, to: Vector2, thrown: bool, free := false) -> bool:
 	if mine.size() >= 8: mine[0].node.queue_free(); traps.erase(mine[0]); if not free: c.traps = mini(max_traps(c), c.traps + 1)
 	if not free: c.traps -= 1; if c == me: did.trap = true
 	if c.trap_kind != "snap" and not free: Arsenal.place(self, c, to, thrown); play("set"); return true
-	var s := Sprite2D.new(); var a := AtlasTexture.new(); var m: Array = Art.uim["trap_snap"]; a.atlas = Art.ui; a.region = Rect2(m[0], m[1], m[2], m[3]); s.texture = a; s.scale = Vector2.ONE * (0.15 if not free else 0.11); s.offset = Vector2(0, -52); s.position = to; world.add_child(s)
+	var s := Sprite2D.new(); var a := AtlasTexture.new(); var m: Array = Art.uim["trap_snap"]; a.atlas = Art.sheet(m); a.region = Rect2(m[0], m[1], m[2], m[3]); s.texture = a; s.scale = Vector2.ONE * (0.15 if not free else 0.11); s.offset = Vector2(0, -52); s.position = to; world.add_child(s)
 	traps.append({"node": s, "p": to, "by": c, "arm": 1.0 if thrown else 0.0, "k": (1.0 if thrown else 1.5) * (0.6 if free else 1.0), "st": "armed", "t": 0.0, "v": null, "fire": c.core == "fire" and Gear.has(c, "twin"), "el": c.core if Gear.has(c, "twin") and c.core != "fire" else "", "from": c.position, "fly": 0.28 if thrown else 0.0, "free": free})
 	play("set"); return true
 func spring(t: Dictionary, r: Actor) -> void:
@@ -654,7 +654,7 @@ func drop(k: String, p: Vector2, n := 1) -> void:
 		var s: Sprite2D
 		if k == "scrap": s = Art.sprite("scrap")
 		else:
-			s = Sprite2D.new(); var a := AtlasTexture.new(); var m: Array = Art.uim[{"medkit": "gadget_medkit", "fire": "el_fire"}.get(k, "mat_" + k)]; a.atlas = Art.ui; a.region = Rect2(m[0], m[1], m[2], m[3]); s.texture = a; s.scale = Vector2.ONE * (0.1 if k != "fire" else 0.17); s.offset.y = -40
+			s = Sprite2D.new(); var a := AtlasTexture.new(); var m: Array = Art.uim[{"medkit": "gadget_medkit", "fire": "el_fire"}.get(k, "mat_" + k)]; a.atlas = Art.sheet(m); a.region = Rect2(m[0], m[1], m[2], m[3]); s.texture = a; s.scale = Vector2.ONE * (0.1 if k != "fire" else 0.17); s.offset.y = -40
 		s.position = p; world.add_child(s); drops.append({"node": s, "k": k, "v": Vector2.from_angle(randf() * TAU) * randf_range(30, 95), "t": 0.0, "n": 1})
 ## what has come to rest beside a piece of the same kind becomes one bigger piece
 func merge(d: Dictionary) -> void:
@@ -954,7 +954,7 @@ func tick_bullets(dt: float) -> void:
 			if b.k == "rocket" and b.by.core: for a in rats: if dist(a.position, b.p) < 60: Elements.apply(self, a, b.by.core, b.by, 1.0)
 # ---------------------------------------------------------------- frame
 func _process(dt: float) -> void:
-	Power.step(self); Sound.step(self, dt); More.step(dt)
+	Power.step(self); Sound.step(self, dt); More.step(dt); Art.tidy(dt, state in ["title", "home"])
 	if Team.frame(self, dt): look(dt); return
 	dt = minf(dt, 0.05) * Feel.pace(dt)
 	if freeze > 0: freeze -= dt; return

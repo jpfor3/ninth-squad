@@ -383,8 +383,8 @@ func boss_arrow(p: Vector2) -> void:
 	var c := size / 2; var d := (p - c).normalized(); var k := minf((size.x / 2 - 34) / maxf(absf(d.x), 0.001), (size.y / 2 - 74) / maxf(absf(d.y), 0.001)); var a := aside(c + d * k, 30); var s := d.orthogonal()
 	if a.y < 108: a.y = 108
 	for q in [[29.0, 12.0, INK], [26.0, 9.0, RED]]: draw_colored_polygon(PackedVector2Array([a + d * q[0], a + d * 8 + s * q[1], a + d * 8 - s * q[1]]), q[2])
-	draw_circle(a, 17, INK); draw_circle(a, 15, RED); draw_circle(a, 13, Color("1c2629")); var m: Array = FACES.get(g.boss.kind, FACES.foreman); var tx: Array = Art.man[m[0]]
-	draw_texture_rect_region(Art.sheet(tx, Art.sprites), Rect2(a - Vector2(11, 11), Vector2(22, 22)), Rect2(tx[0] + tx[2] * m[1], tx[1] + tx[3] * m[2], tx[2] * m[3], tx[2] * m[3])); label(self, a + Vector2(0, 31), "%d m" % maxi(1, int(g.me.position.distance_to(g.boss.mark()) / 20)), 13, BONE, 1, true)
+	draw_circle(a, 17, INK); draw_circle(a, 15, RED); draw_circle(a, 13, Color("1c2629")); var m: Array = Art.uim["mug_" + (g.boss.kind if FACES.has(g.boss.kind) else "foreman")]
+	draw_texture_rect_region(Art.sheet(m), Rect2(a - Vector2(11, 11), Vector2(22, 22)), Rect2(m[0], m[1], m[2], m[3])); label(self, a + Vector2(0, 31), "%d m" % maxi(1, int(g.me.position.distance_to(g.boss.mark()) / 20)), 13, BONE, 1, true)
 func goal_arrow(aim: Vector2) -> void:
 	var t := view(); var p: Vector2 = t * aim; var bob := 4 * sin(Time.get_ticks_msec() / 160.0); var safe := Rect2(24, 74, size.x - 48, size.y - 98)
 	if safe.has_point(p) and not (p.x < 215 and p.y < 175):

@@ -1,7 +1,7 @@
 extends SceneTree
 # contact sheets of the worn equipment into bake/new/: ./gd.sh --headless --script bake/wear_sheet.gd -- [cats=rook,ash] [sets=storm,rift] [kind=art|fight|walk] [z=1] [name=x]
 func _init() -> void:
-	Art.setup(); Art.load_pack("pack_detail"); Save.d = Save.fresh(); Wear.force = true; var o := {}
+	Art.setup(); Save.d = Save.fresh(); Wear.force = true; var o := {}
 	for a in OS.get_cmdline_user_args(): o[a.get_slice("=", 0)] = a.get_slice("=", 1)
 	var cats: Array = Array(o.cats.split(",")) if o.has("cats") else Save.HEROES.keys(); var sets: Array = Array(o.sets.split(",")) if o.has("sets") else [""] + Save.SETS.keys()
 	var kind: String = o.get("kind", "art"); var z := float(o.get("z", "1")); var cs: Array = Gear.COLLARS.keys(); var c := Vector2i(282, 282) if kind == "art" else Vector2i(210, 216) if kind == "fight" else Vector2i(1470, 216)

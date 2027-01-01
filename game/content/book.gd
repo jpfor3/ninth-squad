@@ -78,7 +78,7 @@ static func choose(i: int) -> void: at = i
 static func climb(g) -> void: Rank.choose(g, at + 1); Watch.set_side(""); Station.set_tab("watch")
 # ---------------------------------------------------------------- the screen
 static func pic(h, n: String, r: Rect2, col := Color.WHITE) -> void:      # a sprite, fitted into r
-	var m: Array = Art.man[n]; var z := Vector2(m[2], m[3]) / Art.Z; var k := minf(minf(r.size.x / z.x, r.size.y / z.y), 1.5); h.draw_texture_rect_region(Art.sheet(m, Art.sprites), Rect2(r.get_center() - z * k / 2, z * k), Rect2(m[0], m[1], m[2], m[3]), col)
+	var m: Array = Art.man[n]; var z := Vector2(m[2], m[3]) / Art.Z; var k := minf(minf(r.size.x / z.x, r.size.y / z.y), 1.5); h.draw_texture_rect_region(Art.sheet(m), Rect2(r.get_center() - z * k / 2, z * k), Rect2(m[0], m[1], m[2], m[3]), col)
 static func face(h, s: String, i: int, r: Rect2, big := false) -> void:
 	var p: Array = pages(s)[i]; var known := have(s, i) > 0; var col := Color.WHITE if known else Color(0.02, 0.03, 0.035, 0.9)
 	match s:

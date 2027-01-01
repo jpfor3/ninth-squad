@@ -146,7 +146,7 @@ static func draw(h, o: Vector2, tall: float) -> void:
 	look(h.g); house(h, Rect2(o + Vector2(12, 55), Vector2(556, tall))); panel(h, Rect2(o + Vector2(576, 55), Vector2(256, tall)))
 static func house(h, p: Rect2) -> void:
 	h.draw_rect(p.grow(2), Kit.INK); var q: Array = Art.uim.rooms_shell; var cut := 384 - p.size.y; var a := p.position - Vector2(0, cut); var now := Time.get_ticks_msec() / 1000.0; var n := total(); var stage := 0 if n < 3 else 1 if n < 9 else 2 if n < 15 else 3
-	h.draw_texture_rect_region(Art.sheet(q, Art.ui), p, Rect2(q[0], q[1] + cut * 3, q[2], p.size.y * 3)); Art.part(h, "rooms_roof_%d" % stage, a + Vector2(20, 74))
+	h.draw_texture_rect_region(Art.sheet(q), p, Rect2(q[0], q[1] + cut * 3, q[2], p.size.y * 3)); Art.part(h, "rooms_roof_%d" % stage, a + Vector2(20, 74))
 	if stage and fmod(now, 2.0) < 0.3: h.draw_circle(a + Vector2(348, 91), 7, Color(1, 0.4, 0.28, 0.3))
 	for k in LIST:
 		var r := Rect2(a + LIST[k].at.position, LIST[k].at.size); var lv := level(k); var open := is_open(k); Art.part(h, "room_%s_%d" % [k, lv], r.position)
@@ -178,7 +178,7 @@ static func cats(h, a: Vector2, now: float) -> void:
 		var q := place(k); if q.is_empty(): continue
 		var p := Vector2(q[1], q[2]) if q[0] == "" else Vector2(LIST[q[0]].at.position.x + q[1], LIST[q[0]].at.end.y - 4); p += a; var m: Array = Art.man[k + "_1"]; var br := 1 + 0.012 * sin(now * 2 + k.length() * 1.7)      # they breathe
 		h.draw_colored_polygon(PackedVector2Array([p + Vector2(-13, 0), p + Vector2(-8, -3), p + Vector2(8, -3), p + Vector2(13, 0), p + Vector2(8, 3), p + Vector2(-8, 3)]), Color(0, 0, 0, 0.3)); var z := Vector2(m[2] / 3.0, m[3] / 3.0 * br) * 0.92
-		h.draw_texture_rect_region(Art.sheet(m, Art.sprites), Rect2(p - Vector2(m[4], m[5] * br) * 0.92, z), Rect2(m[0], m[1], m[2], m[3]))
+		h.draw_texture_rect_region(Art.sheet(m), Rect2(p - Vector2(m[4], m[5] * br) * 0.92, z), Rect2(m[0], m[1], m[2], m[3]))
 static func panel(h, q: Rect2) -> void:
 	var g = h.g; Kit.plate(h, q); var t := q.position + Vector2(16, 0); var tall := q.size.y; var k := at; var d: Dictionary = LIST[k]; var lv := level(k); var open := is_open(k)
 	if menu and k == "kitchen" and lv: dish_list(h, q); return
@@ -230,7 +230,7 @@ static func streets(h, o: Vector2, a: Array) -> void:
 	var g = h.g; var more := Kit.room(h); var sm := 0.72
 	if level("radio") > 2: Kit.act(h, Rect2(o + Vector2(540, 6), Vector2(176, 34)), "ask", "Ask for other streets" if can_ask(g) else "Asked already", ask.bind(g), "steel", 15, can_ask(g))
 	for i in a.size():
-		var c: Dictionary = a[i]; var p := o + Vector2(12 + i * 276, 58); var ph := 58 + more * 0.6; Kit.plate(h, Rect2(p, Vector2(268, 320 + more))); var v := Rect2(p + Vector2(14, 14), Vector2(240, ph)); var tx := Watch.pic(c.map); var ts := tx.get_size()
+		var c: Dictionary = a[i]; var p := o + Vector2(12 + i * 276, 58); var ph := 58 + more * 0.6; Kit.plate(h, Rect2(p, Vector2(268, 320 + more))); var v := Rect2(p + Vector2(14, 14), Vector2(240, ph)); var tx := Station.street_of(c.map); var ts := Vector2(3200, 2000)
 		h.draw_texture_rect_region(tx, v, Rect2(ts.x * 0.1, ts.y * 0.4, ts.x * 0.8, ts.x * 0.8 * ph / 240), Color(sm, sm, sm)); h.draw_rect(v, Color("070b0c"), false, 2); h.label(h, v.position + Vector2(10, ph - 11), Maps.LIST[c.map].name, 20, BONE, 0, true, h.stencil); var y := 78 + more * 0.7
 		for k in 3:
 			var q: Array = [[Watch.RULES[c.rule][0], Watch.RULES[c.rule][1], Watch.RULES[c.rule][2], "Harder", Kit.DOWN], [Watch.GIFTS[c.gift][0], Watch.GIFTS[c.gift][1], Watch.GIFTS[c.gift][2], "Reward", Kit.UP], [Watch.NAMES[c.boss], "waits in wave %d" % (g.wave + 5), "", "Boss", AMB]][k]; var r := Rect2(p + Vector2(14, y + k * 58), Vector2(240, 54)); Kit.well(h, r)
