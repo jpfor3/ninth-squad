@@ -27,12 +27,12 @@ func run() -> void:
 	for z in [Vector2i(844, 390), Vector2i(932, 430), Vector2i(667, 375)]:
 		root.size = z; var at := "%dx%d " % [z.x, z.y]; m.state = "title"; Meet.on = false; await look(at + "title", ["story", "watch", "together", "drill", "backup"])
 		m.hud.hits.filter(func(q): return q[1] == "together")[0][2].call(); await look(at + "choose, no browser", ["back"], ["host", "join", "story"]); Meet.fake = ["load", "", "", 0, 0]; await look(at + "choose", ["back", "host", "join"])
-		var long := "The phones do not reach each other. Use the same Wi-Fi, not a guest network, or the hotspot of one of the phones. Then your friend starts again too."
+		var long := "The camera of this phone is used by something else, and this sentence is here to be as long as the longest that the page for meeting up could ever say to you."
 		for side in [1, 2]:
 			Meet.side = side
-			for v in ["load", "camera", "make", "code", "scan", "nocam", "connect", "full", "up", ""]: for cam in ["ok", "denied", "none", "busy"]: for w in ["", long]: for old in [0, 1]:
+			for v in ["load", "camera", "make", "code", "scan", "nocam", "connect", "blocked", "full", "up", ""]: for cam in ["ok", "denied", "none", "busy"]: for w in ["", long]: for old in [0, 1]:
 				Meet.fake = [v, w, cam, old * 400, old]; await look(at + "%s side %d %s" % [v, side, cam], ["back"], ["story"])
-		Meet.side = 1; Meet.fake = ["code", "", "ok", 3, 0]; await look(at + "host", ["scan", "m_text", "m_fresh"]); Meet.fake = ["code", "", "denied", 3, 0]; await look(at + "host without camera", ["text", "m_scan"]); Meet.side = 2; Meet.fake = ["nocam", "", "denied", 3, 0]; await look(at + "guest without camera", ["text", "m_again"])
+		Meet.side = 1; Meet.fake = ["code", "", "ok", 3, 0]; await look(at + "host", ["scan", "m_text", "m_fresh"]); Meet.fake = ["code", "", "denied", 3, 0]; await look(at + "host without camera", ["text", "m_scan"]); Meet.fake = ["blocked", "", "ok", 0, 0]; await look(at + "blocked", ["back", "fresh"]); Meet.side = 2; Meet.fake = ["nocam", "", "denied", 3, 0]; await look(at + "guest without camera", ["text", "m_again"])
 		Meet.leave(); want("first step back", Meet.on and Meet.side == 0); Meet.leave(); want("second step back", not Meet.on); Meet.fake = []
 	# a line stands: over to the team, and back for the next friend
 	Meet.enter(m); Meet.fake = ["up", "", "ok", 0, 0]; Meet.side = 1; await look("before", ["back"]); Link.role = "host"; Link.open[1] = true; Link.who[1] = "iPhone"; await look("handed over", [], ["host"]); want("the page is through", not Meet.on and Team.stage == "lobby")

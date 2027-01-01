@@ -64,7 +64,7 @@ static func draw(h) -> void:
 	lines = Link.open.size()
 	Kit.backdrop(h, 0.72); var o := Kit.origin(h); var tall := 318 + Kit.room(h); Kit.band(h, o.y); var b := Rect2(o + Vector2(12, 6), Vector2(44, 34)); Kit.act(h, b, "back", "", leave, "steel", 14, true, 6)
 	var c := b.get_center(); h.draw_polyline(PackedVector2Array([c + Vector2(4, -8), c + Vector2(-5, 0), c + Vector2(4, 8)]), Kit.BONE, 3, true); h.label(h, o + Vector2(70, 31), "Play together", 23, Kit.BONE, 0, false, h.stencil)
-	h.label(h, o + Vector2(828, 30), "Everybody in the same Wi-Fi, or on the hotspot of one phone.", 14, Kit.SOFT, 2, false, h.semi)
+	h.label(h, o + Vector2(828, 30), "Everybody in the same Wi-Fi, not a guest network.", 14, Kit.SOFT, 2, false, h.semi)
 	if side == 0: choose(h, o + Vector2(12, 58), tall)
 	else: meeting(h, o + Vector2(12, 58), tall, see())
 	h.draw_set_transform(Vector2.ZERO)
@@ -90,20 +90,21 @@ static func meeting(h, l: Vector2, tall: float, q: Array) -> void:
 	Kit.plate(h, Rect2(l, Vector2(320, tall))); var s := SIDE; var a := Rect2(l + Vector2(14, (tall - s) / 2 - 1), Vector2(s, s)); Kit.well(h, a); place(h, a if view in ["code", "scan"] else Rect2())
 	if view not in ["code", "scan"] or fake: finder(h, a.get_center(), 90)
 	var r := l + Vector2(328, 0); Kit.plate(h, Rect2(r, Vector2(492, tall))); var y := 30.0
-	if host: Kit.head(h, r + Vector2(18, y), "Your squad", "%d of 4" % (1 + Link.open.size())); places(h, r + Vector2(16, y + 11)); y += 98
+	if host and view != "blocked": Kit.head(h, r + Vector2(18, y), "Your squad", "%d of 4" % (1 + Link.open.size())); places(h, r + Vector2(16, y + 11)); y += 98
 	var head := ""; var says: Array = []
 	match view:
 		"load": head = "One moment"; says = ["The page for meeting up is loading."]
 		"camera": head = "Allow the camera"; says = ["It reads the code on the other screen. No picture is kept or sent."]
 		"make": head = "One moment"; says = ["Your code is being made."]
 		"connect": head = "Connecting"; says = ["This takes a few seconds."]
+		"blocked": head = "Your phones can't reach each other"; says = ["Both codes were fine. Most likely the Wi-Fi keeps your phones apart.", "1  Make sure you're both in the same Wi-Fi, and not in a guest network.", "2  Turn off any VPN on both phones.", "3  If it still fails, the router may be blocking it. Look for AP isolation in its settings and turn it off, or try another Wi-Fi.", "Then tap Try again. Your friend has to tap Start again."]
 		"full": head = "The squad is full"; says = ["Four can play together."]
 		"scan": head = "Scan the code of your friend" if host else "Scan the code of the host"; says = ["Point the camera at their screen. Hold still for a moment."] if host else ["The host taps Host, then a code shows on their screen.", "Point your camera at it and hold still for a moment."]
 		"nocam": head = "No camera"; says = [{"denied": "The camera was not allowed.", "busy": "The camera is used by something else."}.get(q[2], "There is none here.") + " Use text instead: the host sends you a code, you send one back."]
 		"code":
 			head = "Next friend" if host and Link.open else "Your code" if host else "Now show this code to the host"
 			if host: says = ["1  Your friend opens Play together, taps Join and scans this code.", "2  Your friend then sends you a code as text. Paste it here." if no_cam else "2  Then your friend's screen shows a code. You scan that one."]
-			else: says = ["The host taps Then scan theirs. Stay on this page, it goes on by itself."] + (["Nothing happens? Both need the same Wi-Fi, not a guest network."] if q[3] > 45 else [])
+			else: says = ["The host taps Then scan theirs. Stay on this page, it goes on by itself."] + (["Nothing happening? The Wi-Fi may be keeping your phones apart. Use the same Wi-Fi, no guest network and no VPN."] if q[3] > 45 else [])
 			if q[4]: bad = bad if bad else "This code is getting old. Take a new one." if host else "This code is getting old. Start again with a new one of the host."
 		_: head = "It did not work" if bad else "One moment"
 	Kit.head(h, r + Vector2(18, y), head); y += 24; var foot := tall - 74
@@ -117,6 +118,7 @@ static func meeting(h, l: Vector2, tall: float, q: Array) -> void:
 		"scan" when host: small(h, x, row, both / 2 - 4, "back", "Show my code"); small(h, x + both / 2 + 4, row, both / 2 - 4, "text", "Use text")
 		"scan": small(h, x, row, both, "text", "Use text instead")
 		"nocam": Kit.big(h, Vector2(x, row), 270, "text", "Paste their code", ask.bind("text")); small(h, x + 280, row, 176, "again", "Try the camera")
+		"blocked": Kit.big(h, Vector2(x, row), 230, "fresh", "Try again", ask.bind("fresh"))
 		"load" when bad: small(h, x, row, both, "reload", "Try again", Link.again)
 		"", "up", "full": if bad: small(h, x, row, both, "restart", "Start again", pick.bind(side))
 static func small(h, x: float, y: float, w: float, name: String, s: String, f := Callable()) -> void: Kit.act(h, Rect2(x, y + 1, w, 46), "m_" + name, s, f if f.is_valid() else ask.bind(name), "steel", 16)
