@@ -185,30 +185,59 @@ func _process(dt: float) -> void:
 	if ban: ban.t -= dt; if ban.t <= 0: ban = {}
 	if g.me: lag = move_toward(lag, g.me.hp / g.me.max_hp, dt * 0.4) if lag > g.me.hp / g.me.max_hp else g.me.hp / g.me.max_hp
 # ---------------------------------------------------------------- drawing kit
+## Every change between picture, shape and text, and between two sizes of text, costs a draw step. So while a fight is drawn, hold puts bars, rings,
+## small pictures and text aside, and settle() draws them kind by kind: panels below, then bars, rings, pictures, text. Nothing of one kind lies on another out of this order.
+var hold := false
+var bars: Array = []; var rings: Array = []; var front: Array = []; var texts: Array = []
+func settle() -> void:
+	hold = false
+	for q in bars:
+		if q.size() == 4: draw_line(q[0], q[1], q[2], q[3], true)
+		else: bar.callv(q)
+	for q in rings: ring.callv(q)
+	for q in front:
+		if q[0] == "": draw_circle(q[1], q[2], q[3])
+		else: Art.part(self, q[0], q[1], q[2], q[3], true)
+	heap(self, texts); bars.clear(); rings.clear(); front.clear(); texts.clear()
+func pic(n: String, p: Vector2, k := 1.0, col := Color.WHITE) -> void:
+	if hold: front.append([n, p, k, col])
+	else: Art.part(self, n, p, k, col, true)
+## many labels, [place, text, size, colour, side, outline, font] each: all of one font and size together, the outlines first
+func heap(c: CanvasItem, l: Array) -> void:
+	var by := {}
+	for q in l: by.get_or_add([q[6], q[2]], []).append(q)
+	for k in by:
+		var f: Font = k[0] if k[0] else bold; var z: int = k[1]
+		for q in by[k]:
+			if q[4]: var w := f.get_string_size(q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, z).x; q[0].x -= w / 2 if q[4] == 1 else w
+			if q[5]: c.draw_string_outline(f, q[0], q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, z, 4, Color(INK, q[3].a))
+		for q in by[k]: c.draw_string(f, q[0], q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, z, q[3])
 func label(c: CanvasItem, p: Vector2, s: String, z: int, col := BONE, al := 0, line := false, f: Font = null) -> void:
+	if hold and c == self: texts.append([p, s, z, col, al, line, f]); return
 	if f == null: f = bold
 	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x; p.x -= [0.0, w / 2, w][al]
 	if line: c.draw_string_outline(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, z, 4, Color(INK, col.a))
 	c.draw_string(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, z, col)
 func para(p: Vector2, s: String, z: int, w: float, col := SOFT, al := HORIZONTAL_ALIGNMENT_LEFT, n := 4) -> void: draw_multiline_string(semi, p, s, al, w, z, n, col)
-func ring(p: Vector2, r: float, n: int, k: float, col: Color) -> void:
-	var a0 := -PI * 1.25; var sp := PI * 1.5
-	for i in n:
-		var gap := minf(0.09, sp / n * 0.25) if n > 1 else 0.0; var a := a0 + sp * i / n + gap / 2; var b := a0 + sp * (i + 1) / n - gap / 2; var q := clampf(k - i, 0, 1)
-		if q > 0: draw_arc(p, r, a, lerpf(a, b, q), 24, Color(col, col.a * (1.0 if q >= 1 else 0.45)), 4.4, true)
+func ring(key: String, p: Vector2, r: float, n: int, k: float, col: Color) -> void:
+	if hold: rings.append([key, p, r, n, k, col]); return
+	var all := clampi(floori(k), 0, n); Ink.marks(self, key, p, r, n, all, 4.4, col)
+	if all < n and k > all: var s := Ink.span(n, all); draw_arc(p, r, s.x, lerpf(s.x, s.y, k - all), 24, Color(col, col.a * 0.45), 4.4, true)      # the one that fills up
 func dial(key: String, icon: String, iz: float, n: int, k: float, col: Color, cnt := "") -> void:
 	if Drill.hides(key): return
 	var d: Array = dials()[key]; var p: Vector2 = d[0]; var r: float = d[1]; var held := not finger(key).is_empty(); var s := 0.95 if held else 1.0; var see := 1.0 - 0.6 * float(fades.get(key, 0.0)); var tint := Color(1, 1, 1, see)
 	if lesson() == key: draw_arc(p, r + 9 + 3 * sin(Time.get_ticks_msec() / 130.0), 0, TAU, 40, VIO, 3.5, true)
-	Art.part(self, "dial_%d" % r, p + Vector2(0, 2), s, tint, true); ring(p + Vector2(0, -1), r - 3.4, n, k, Color(col, see))
-	Art.part(self, icon, p, iz / 64.0 * s, tint if k >= 1 or n == 1 and k > 0.99 else Color(1, 1, 1, 0.45 * see), true)
-	if cnt: Art.part(self, "count", p + Vector2(0, r), 1, Color.WHITE, true); label(self, p + Vector2(0, r + 4), cnt, tz(12), Color("182022"), 1)
+	Art.part(self, "dial_%d" % r, p + Vector2(0, 2), s, tint, true); ring(key, p + Vector2(0, -1), r - 3.4, n, k, Color(col, see))
+	pic(icon, p, iz / 64.0 * s, tint if k >= 1 or n == 1 and k > 0.99 else Color(1, 1, 1, 0.45 * see))
+	if cnt: pic("count", p + Vector2(0, r)); label(self, p + Vector2(0, r + 4), cnt, tz(12), Color("182022"), 1)
 	if not touch: label(self, p + (Vector2(-r - 11, 5) if key == "spell" else Vector2(0, -r - 8)), {"gun": "Mouse", "trap": "E", "dash": "Space", "ult": "Q", "spell": "F"}[key], 13, SOFT, 1, true)
+## four corners at once go together with the others and with plain lines, a polygon never does
+func slant(p: Vector2, a: float, b: float, k: float, col: Color) -> void: draw_primitive(PackedVector2Array([p + Vector2(k, 0), p + Vector2(k + a, 0), p + Vector2(a, b), p + Vector2(0, b)]), [col], [])
 func bar(p: Vector2, w: float, h: float, v: float, col: Color, n := 0, l := 0.0) -> void:
-	var k := h * 0.6; var q := func(x: float, y: float, a: float, b: float): return PackedVector2Array([p + Vector2(x + k, y), p + Vector2(x + k + a, y), p + Vector2(x + a, y + b), p + Vector2(x, y + b)])
-	draw_colored_polygon(q.call(-2.0, -1.6, w + 4, h + 3.2), INK)
-	if l > 0.005: draw_colored_polygon(q.call(0.0, 0.0, w * l, h), Color("f2e8d2"))
-	if v > 0.005: draw_colored_polygon(q.call(0.0, 0.0, w * v, h), col); draw_line(p + Vector2(k, h * 0.25), p + Vector2(k + w * v - 1, h * 0.25), Color(1, 1, 1, 0.35), h * 0.2)
+	if hold: bars.append([p, w, h, v, col, n, l]); return
+	var k := h * 0.6; slant(p + Vector2(-2, -1.6), w + 4, h + 3.2, k, INK)
+	if l > 0.005: slant(p, w * l, h, k, Color("f2e8d2"))
+	if v > 0.005: slant(p, w * v, h, k, col); draw_line(p + Vector2(k, h * 0.25), p + Vector2(k + w * v - 1, h * 0.25), Color(1, 1, 1, 0.35), h * 0.2)
 	for i in range(1, n): draw_line(p + Vector2(k + w * i / n, 0), p + Vector2(w * i / n, h), INK, 1.5)
 func button(tex: String, name: String, p: Vector2, s: String, f: Callable, ink := BONE, z := 18, on := true, sub := "") -> void:
 	var m: Array = Art.uim[tex]; var sz := Vector2(m[2], m[3]) / 3.0; var dn := 3.0 if pressed == name else 0.0
@@ -227,7 +256,7 @@ func _draw() -> void:
 		"after": Station.after(self)
 		"team": Lobby.draw(self)
 		"over" when Team.stage != "": Lobby.over(self)
-		"play": battle(); if g.paused: Menus.pause(self); TeamHud.pause(self)
+		"play": hold = true; battle(); settle(); if g.paused: Menus.pause(self); TeamHud.pause(self)
 		"break" when Team.on: TeamHud.shop(self)
 		"street" when Team.on: TeamHud.street(self)
 		"break": Menus.shop(self)
@@ -270,16 +299,16 @@ func battle() -> void:
 	panel("p_hero", Vector2(40, 7)); if alarm: Kit.frame(self, Rect2(41, 8, 157, 47), RED, 2, 8)
 	label(self, Vector2(66, 25), m.kind.capitalize(), 14); label(self, Vector2(188, 25), "%d / %d" % [ceil(m.hp), m.max_hp], tz(12) + (1 if alarm else 0), Kit.DOWN if alarm else SOFT, 2)
 	bar(Vector2(62, 30), 122, 8, m.hp / m.max_hp, RED, 8, lag); if m.shield > 0: bar(Vector2(62, 26.5), 122 * minf(1, m.shield / 60.0), 2.4, 1.0, RIFT)
-	bar(Vector2(62, 43), 86, 4.6, clampf(1 - m.reload / Arsenal.GUNS[m.gun].reload, 0, 1) if m.reload > 0 else float(m.ammo) / m.mag, AMB, m.mag); Art.part(self, "face_" + m.kind, Vector2(36, 31), 1, Color.WHITE, true)
+	bar(Vector2(62, 43), 86, 4.6, clampf(1 - m.reload / Arsenal.GUNS[m.gun].reload, 0, 1) if m.reload > 0 else float(m.ammo) / m.mag, AMB, m.mag); pic("face_" + m.kind, Vector2(36, 31))
 	var o: Actor = g.cats[1] if g.cats.size() > 1 and not Team.on else null
-	if o: panel("p_squad", Vector2(28, 62)); label(self, Vector2(50, 75), o.kind.capitalize(), 13); label(self, Vector2(136, 75), "Down" if o.down else "Bot", 13, RED if o.down else SOFT, 2, false, semi); bar(Vector2(49, 79), 84, 4.4, o.hp / o.max_hp, AMB if o.hp < o.max_hp * 0.4 else RED); Art.part(self, "face_" + o.kind, Vector2(26, 75), 0.62, Color.WHITE, true)
+	if o: panel("p_squad", Vector2(28, 62)); label(self, Vector2(50, 75), o.kind.capitalize(), 13); label(self, Vector2(136, 75), "Down" if o.down else "Bot", 13, RED if o.down else SOFT, 2, false, semi); bar(Vector2(49, 79), 84, 4.4, o.hp / o.max_hp, AMB if o.hp < o.max_hp * 0.4 else RED); pic("face_" + o.kind, Vector2(26, 75), 0.62)
 	# wave
 	var x := w / 2; var boss_name: bool = g.boss == null and Story.now and Story.now.kind == "boss"; draw_line(Vector2(x - 70, 0), Vector2(x - 70, 9), Color("8e9b99"), 3); draw_line(Vector2(x + 70, 0), Vector2(x + 70, 9), Color("8e9b99"), 3)
 	panel("p_wave", Vector2(x - 106, 4)); var b = g.boss
 	if b is Colossus and b.left() > 0:
 		label(self, Vector2(x, 25), b.title, 17, BONE, 1, false, stencil)
 		for i in 4:
-			var q := Vector2(x - 88 + i * 44, 32); bar(q, 37, 7, maxf(0, b.plate_hp[i]) / b.plate_max, Color("c9d3d2")); if b.plate_hp[i] <= 0: for s in [-1, 1]: draw_line(q + Vector2(16, 3.5 - 3 * s), q + Vector2(25, 3.5 + 3 * s), RED, 2, true)
+			var q := Vector2(x - 88 + i * 44, 32); bar(q, 37, 7, maxf(0, b.plate_hp[i]) / b.plate_max, Color("c9d3d2")); if b.plate_hp[i] <= 0: for s in [-1, 1]: bars.append([q + Vector2(16, 3.5 - 3 * s), q + Vector2(25, 3.5 + 3 * s), RED, 2])
 		bar(Vector2(x - 89, 44.5), 172, 3, b.hp / b.max_hp, Color("8a3a30")); strip(Vector2(x, 68), "Break the plates: %d left" % b.left(), tz(14), VIO)
 	elif b: label(self, Vector2(x, 27), b.title, 19, BONE, 1, false, stencil); bar(Vector2(x - 90, 34), 172, 9, b.hp / b.max_hp, RED, King.ACTS if b is King else 4)
 	elif boss_name: label(self, Vector2(x, 34), Story.now.name, 20, BONE, 1, false, stencil)
@@ -300,9 +329,11 @@ func battle() -> void:
 			draw_circle(l + Vector2(160, 0), 5, INK); draw_circle(l + Vector2(160, 0), 3.4, VIO); Art.blit(self, "cart_1", l + Vector2(160 * k, 7), 0.36)
 		if tag: label(self, Vector2(x - 90, 43), tag, 13, SOFT, 0, false, semi)
 	else:
-		label(self, Vector2(x, 28), "Wave %d" % (Story.part if Story.now else g.wave), 20, BONE, 1, false, stencil); var left: int = g.queue.size() + g.rats.size(); bar(Vector2(x - 88, 36), 132, 5.5, float(left) / maxi(1, g.total), AMB); label(self, Vector2(x + 90, 42), str(left), 13, BONE, 2); Art.part(self, "runner", Vector2(x + 60, 37), 0.34, Color.WHITE, true)
+		label(self, Vector2(x, 28), "Wave %d" % (Story.part if Story.now else g.wave), 20, BONE, 1, false, stencil); var left: int = g.queue.size() + g.rats.size(); bar(Vector2(x - 88, 36), 132, 5.5, float(left) / maxi(1, g.total), AMB); label(self, Vector2(x + 90, 42), str(left), 13, BONE, 2); pic("runner", Vector2(x + 60, 37), 0.34)
 		if Story.now: label(self, Vector2(x - 90, 25), "of %d" % Story.now.get("parts", 1), 12, SOFT, 0, false, semi)
-		else: for i in 4: draw_circle(Vector2(x - 86 + i * 10, 21), 3.4, AMB if i < (g.wave - 1) % 5 + 1 else INK)
+		else:
+			Ink.run(self); for i in 4: Ink.disc(Vector2(x - 86 + i * 10, 21), 3.4, AMB if i < (g.wave - 1) % 5 + 1 else INK)
+			Ink.stop()
 		label(self, Vector2(x + 90, 25), "Boss next" if not Story.now and g.wave % 5 == 4 and not Watch.weekly(g, "bosses") else "", 13, SOFT, 2, false, semi)
 	if b is Colossus and b.left() == 0: strip(Vector2(x, 68), "Core open", tz(14), RIFT)
 	elif b and b.note(): strip(Vector2(x, 68), b.note(), tz(14), RIFT)
@@ -310,18 +341,19 @@ func battle() -> void:
 	panel("p_scrap", Vector2(w - 152, 6)); Art.part(self, "mat_scrap", Vector2(w - 133, 23), 0.4, Color.WHITE, true); label(self, Vector2(w - 62, 29), str(g.pouch.scrap), 17 + int(scrap_t * 10), Color("ffd45a").lerp(Color.WHITE, scrap_t / 0.3), 2)
 	if g.state == "play": button("b_pause", "pause", Vector2(w - 55, 6), "II", func(): g.paused = true, BONE, 16)
 	for i in feeds.size():
-		var f := feeds[i]; var y := 48 + i * 24; var a := minf(1, f.t * 2); draw_colored_polygon(PackedVector2Array([Vector2(w - 132, y), Vector2(w, y), Vector2(w, y + 21), Vector2(w - 140, y + 21)]), Color(INK, 0.72 * a))
-		Art.part(self, f.i, Vector2(w - 121, y + 10), 0.32, Color(1, 1, 1, a), true); label(self, Vector2(w - 108, y + 15), f.a, tz(13), Color(BONE, a)); label(self, Vector2(w - 8, y + 15), f.b, tz(13), Color(Color("ffd45a"), a), 2)
+		var f := feeds[i]; var y := 48 + i * 24; var a := minf(1, f.t * 2); draw_primitive(PackedVector2Array([Vector2(w - 132, y), Vector2(w, y), Vector2(w, y + 21), Vector2(w - 140, y + 21)]), [Color(INK, 0.72 * a)], [])
+		pic(f.i, Vector2(w - 121, y + 10), 0.32, Color(1, 1, 1, a)); label(self, Vector2(w - 108, y + 15), f.a, tz(13), Color(BONE, a)); label(self, Vector2(w - 8, y + 15), f.b, tz(13), Color(Color("ffd45a"), a), 2)
 	if g.state != "play": return
 	# dials
 	if touch:
 		var f := finger("stick"); var c: Vector2 = f.start if f else Vector2(84, size.y - 78); var a := 1.0 if f else 0.55; Art.part(self, "stick", c, 1, Color(1, 1, 1, a), true); Art.part(self, "knob", c + ((f.at - f.start).limit_length(40) if f else Vector2.ZERO), 1, Color(1, 1, 1, a), true)
 	dial("gun", Arsenal.GUNS[m.gun].icon, 58, m.mag, m.ammo, AMB, "%d / %d" % [m.ammo, m.mag] if m.reload <= 0 else "Reload")
-	if g.core: var q: Vector2 = dials().gun[0] + Vector2(33, -31); draw_circle(q, 12, Color("5b6869")); draw_circle(q, 10, INK); Art.part(self, "el_" + g.core, q, 0.26, Color.WHITE, true)
+	if g.core: var q: Vector2 = dials().gun[0] + Vector2(33, -31); front.append(["", q, 12.0, Color("5b6869")]); front.append(["", q, 10.0, INK]); pic("el_" + g.core, q, 0.26)
 	dial("trap", Arsenal.TRAPS[g.trap_kind].icon, 40, g.max_traps(m), m.traps + (m.trap_t / 8 if m.traps < g.max_traps(m) else 0.0), RIFT, "%d / %d" % [m.traps, g.max_traps(m)])
 	dial("dash", "dash", 54, 1, clampf(1 - m.dash_cd / 1.7, 0, 1), BONE); dial("ult", "collar_ninth", 28, 9, m.ult * 9, AMB)
 	if g.spell: dial("spell", "el_" + g.spell, 32, 1, clampf(1 - g.spell_cd / 8.0, 0, 1), EL[g.spell], "%d s" % ceil(g.spell_cd) if g.spell_cd > 0 else "")
 	if m.ult >= 1 and not Drill.hides("ult"): label(self, dials().ult[0] + Vector2(32, 4), "Ready", 13, AMB, 0, true)
+	settle()      # the rest may lie on top
 	if g.paused: return
 	if g.intro_t > 0:
 		var a := clampf(g.intro_t * 2, 0, 1); var s: String = (Story.now.name if Story.now and Story.part < 2 else "Wave %d" % (Story.part if Story.now else g.wave)) if g.boss == null else g.boss.title; label(self, Vector2(x, 96 if Story.goal_mode() else 88), s, 32, Color(BONE, a), 1, true, stencil)
@@ -371,9 +403,15 @@ func see_through(dt: float) -> void:
 	var aim := Story.aim_for(g) if Story.now else Vector2.INF
 	if aim != Vector2.INF: list.append([t * aim, 20.0])
 	var d := dials()
-	for k in d: var on := list.any(func(q): return q[0].distance_to(d[k][0]) < d[k][1] + q[1]); fades[k] = move_toward(fades.get(k, 0.0), 1.0 if on else 0.0, dt * 5)
+	for k in d:
+		var on := false; var at: Vector2 = d[k][0]; var wide: float = d[k][1]
+		for q in list: if at.distance_to(q[0]) < wide + q[1]: on = true; break
+		fades[k] = move_toward(fades.get(k, 0.0), 1.0 if on else 0.0, dt * 5)
 	var up := tops()
-	for k in up: var on := list.any(func(q): return up[k].grow(q[1]).has_point(q[0])); fades[k] = move_toward(fades.get(k, 0.0), 1.0 if on else 0.0, dt * 5)
+	for k in up:
+		var on := false; var r: Rect2 = up[k]
+		for q in list: if r.grow(q[1]).has_point(q[0]): on = true; break
+		fades[k] = move_toward(fades.get(k, 0.0), 1.0 if on else 0.0, dt * 5)
 ## arrows keep out of the button corner and off the lesson
 func aside(a: Vector2, r: float) -> Vector2:
 	if a.x > size.x - 190 - r and a.y > size.y - 190 - r: a = Vector2(a.x, size.y - 190 - r) if a.x > size.x - 60 else Vector2(size.x - 190 - r, a.y)

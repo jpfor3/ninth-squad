@@ -5,6 +5,7 @@ const CELL := 25.0
 const GW := 64
 const GH := 40
 const TILT := 0.7          # the street is seen from above at an angle: circles on it are flattened
+const SMALL := 30.0        # up to this radius air() knows who touches no wall
 const CAP := 40            # living rats at the same time
 const INSTINCTS := {
 	"Pounce": ["Claw", "A dash into a rat deals heavy damage."], "Red Mist": ["Claw", "Each close kill adds 2% damage until the wave ends."],
@@ -217,11 +218,32 @@ func load_map(i: int) -> void:
 ## a prop that is gone leaves free ground
 func open_prop(i: int, r := Rect2(-9000, -9000, 1, 1)) -> void: rects[Maps.LIST[here].rects.size() + i] = r; block(); field_t = 0; hunt_field = PackedInt32Array(); Story.lanes.clear()
 func block() -> void:
+	walls()
 	blocked.resize(GW * GH); blocked.fill(0)
 	for k in GW * GH:
 		var c := Vector2(k % GW + 0.5, k / GW + 0.5) * CELL
 		for r in rects:
 			if r.grow(9).has_point(c): blocked[k] = 1
+## what is known about each cell of the map, so that forty rats do not ask for every wall in every step. Found out when first needed;
+## walls() forgets it, whoever changes rects or blocked calls it
+var airy := PackedByteArray()      # 0 not known yet, 1 known, + 2: no wall on the way to a cell beside it, + 4: no wall within reach of somebody small
+var beside: Array[PackedInt32Array] = []      # the cells one can walk to from here, in the order steer() looks at them
+var seen_walls: Array[Rect2] = []
+func walls() -> void:
+	airy.resize(GW * GH); airy.fill(0); beside.clear(); beside.resize(GW * GH); seen_walls = rects.duplicate()
+func air(k: int) -> int:
+	if airy[k]: return airy[k]
+	var x := k % GW; var y := k / GW; var q := Rect2(x * CELL, y * CELL, CELL, CELL); var near := q.grow(15); var far := q.grow(SMALL + 1); var a := 7; var l := PackedInt32Array()
+	for r in rects:
+		if r.intersects(near): a &= 5
+		if r.intersects(far): a &= 3
+	for dy: int in [-1, 0, 1]:
+		for dx: int in [-1, 0, 1]:
+			var i := x + dx; var j := y + dy
+			if dx == 0 and dy == 0 or i < 0 or j < 0 or i >= GW or j >= GH or blocked[i + j * GW]: continue
+			if dx and dy and (blocked[x + dx + y * GW] or blocked[x + (y + dy) * GW]): continue
+			l.append(i + j * GW)
+	beside[k] = l; airy[k] = a; return a
 func save() -> void:
 	if Team.on: Purse.store(self); return
 	if sim or Save.mute: return
@@ -430,6 +452,9 @@ func in_wall(p: Vector2) -> bool:
 	return false
 func collide(a: Actor, cat: bool) -> bool:
 	var hit := false; var p := a.position; var r := a.radius
+	if r <= SMALL and p.x >= 0 and p.y >= 0 and p.x <= MAP.x and p.y <= MAP.y and air(mini(int(p.x / CELL), GW - 1) + mini(int(p.y / CELL), GH - 1) * GW) & 4:
+		if cat: a.position = p.clamp(Vector2(14, 20), MAP - Vector2(14, 12))
+		return false
 	for q in rects:
 		if not q.grow(r).has_point(p): continue
 		var n := Vector2(clampf(p.x, q.position.x, q.end.x), clampf(p.y, q.position.y, q.end.y)); var d := p - n
@@ -465,24 +490,22 @@ func steer(a: Actor, to: Vector2, f: PackedInt32Array = field) -> Vector2:
 	var p := a.position; var direct := (to - p).normalized()
 	if p.x < 0 or p.y < 0 or p.x > MAP.x or p.y > MAP.y: return (MAP / 2 - p).normalized() if absf(p.x - 800) > 500 or absf(p.y - 500) > 400 else direct
 	if f.size() == 0 or p.distance_to(to) < 60 and clear_shot(p, to): return direct
-	var cx := clampi(int(p.x / CELL), 0, GW - 1); var cy := clampi(int(p.y / CELL), 0, GH - 1); var here := f[cx + cy * GW]
+	var cx := clampi(int(p.x / CELL), 0, GW - 1); var cy := clampi(int(p.y / CELL), 0, GH - 1); var k := cx + cy * GW; var here := f[k]; var free := air(k) & 2 != 0; var around := beside[k]
 	for strict in [true, false]:      # the best next cell that can be walked to in a straight line, else the best one at all
 		var low := 1e9; var go := Vector2.ZERO
-		for dy in [-1, 0, 1]:
-			for dx in [-1, 0, 1]:
-				var x: int = cx + dx; var y: int = cy + dy
-				if dx == 0 and dy == 0 or x < 0 or y < 0 or x >= GW or y >= GH or blocked[x + y * GW] or f[x + y * GW] >= here: continue
-				if f[x + y * GW] - 0.4001 > low: continue      # cannot get better than what is there
-				if dx and dy and (blocked[cx + dx + cy * GW] or blocked[cx + (cy + dy) * GW]): continue
-				var mid := Vector2(x + 0.5, y + 0.5) * CELL; var way := (mid - p).normalized(); var v: float = f[x + y * GW] - way.dot(direct) * 0.4
-				if v < low and (not strict or clear_shot(p, mid)): low = v; go = way
+		for i in around:
+			var far := f[i]
+			if far >= here or far - 0.4001 > low: continue      # the second: cannot get better than what is there
+			var mid := Vector2(i % GW + 0.5, i / GW + 0.5) * CELL; var way := (mid - p).normalized(); var v: float = far - way.dot(direct) * 0.4
+			if v < low and (free or not strict or clear_shot(p, mid)): low = v; go = way
 		if go != Vector2.ZERO: return go
 	return direct
 func near_cat(p: Vector2) -> Actor:
 	var b: Actor = null; var bd := 1e9
 	for d in decoys: if dist(d.position, p) < 260: return d
 	for c in cats:
-		if not c.down and dist(c.position, p) < bd: bd = dist(c.position, p); b = c
+		if c.down: continue
+		var d := dist(c.position, p); if d < bd: bd = d; b = c
 	return b
 func near_rat(p: Vector2, r: float) -> Actor:
 	var b: Actor = null; var bd := r
@@ -492,7 +515,7 @@ func near_rat(p: Vector2, r: float) -> Actor:
 	return b
 func rats_in(p: Vector2, r: float) -> int:
 	var n := 0
-	for a in rats: if dist(a.position, p) < r: n += 1
+	for a in rats: var q := a.position; if Vector2(q.x - p.x, (q.y - p.y) / TILT).length() < r: n += 1      # dist(), written out
 	return n
 func shake(v: float) -> void: if Feel.shaking: trauma = maxf(trauma, v)
 func say(p: Vector2, t: String, c := Color.WHITE, z := 15) -> void:
@@ -978,6 +1001,7 @@ func look(dt: float) -> void:
 	trauma = move_toward(trauma, 0, dt * 26); cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * trauma * 0.8
 	decal.queue_redraw(); top.queue_redraw(); if Power.panels(self): hud.queue_redraw()
 func step(dt: float) -> void:
+	if rects != seen_walls: walls()
 	run_time += dt; intro_t -= dt; hold_t -= dt; spell_cd -= dt; still_t -= dt; for n in naps: n.t += dt
 	naps = naps.filter(func(n): return n.t < 0.9); Perks.step(self, dt); field_t -= dt
 	if field_t <= 0:
@@ -1024,12 +1048,20 @@ func tick_boss(b: Boss, dt: float) -> void:
 	if b.ball_spr: b.ball_spr.position = b.ball + Vector2(0, 8); b.ball_spr.offset.y = -Art.man.ball[5] * 3 - 24
 # ---------------------------------------------------------------- drawing on the street
 func oval(c: CanvasItem, p: Vector2, r: float, col: Color, w := 0.0, a0 := 0.0, a1 := TAU) -> void:
+	if w > 0 and a0 == 0 and a1 == TAU:
+		if Ink.on == c: Ink.ring(p, r, w, col, TILT)
+		else: Ink.run(c); Ink.ring(p, r, w, col, TILT); Ink.stop()
+		return
+	if Ink.on == c:
+		if w <= 0: Ink.disc(p, r, col, TILT); return
+		Ink.flush()
 	c.draw_set_transform(p, 0, Vector2(1, TILT))
 	if w > 0: c.draw_arc(Vector2.ZERO, r, a0, a1, 36, col, w, true)
 	else: c.draw_circle(Vector2.ZERO, r, col)
 	c.draw_set_transform(Vector2.ZERO)
 func draw_decals() -> void:
 	var c := decal; var rift := Color("7ff5e6"); Street.draw_ground(self, c); Sets.draw_ground(self, c); Quirk.draw(self, c); Nights.draw_ground(self, c)
+	Ink.run(c)
 	for n in naps: var k: float = 1 - pow(1 - n.t / 0.9, 3); oval(c, n.p, 210 * k, Color(1, 0.85, 0.5, 0.16 * (1 - n.t / 0.9))); oval(c, n.p, 210 * k, Color(1, 0.88, 0.6, 0.9 * (1 - n.t / 0.9)), 3)
 	for p in pools:
 		var a: float = minf(1, p.t); oval(c, p.p, p.r, Color(0.95, 0.75, 0.4, 0.11 * a)); oval(c, p.p, p.r, Color(0.95, 0.75, 0.4, 0.22 * a), 1.2)      # our own fire stays quiet, red is for danger
@@ -1047,6 +1079,7 @@ func draw_decals() -> void:
 		if hold_t > 0 and not a.down: oval(c, a.position, 26, Color(1, 0.8, 0.4, 0.22)); oval(c, a.position, 26, Color("ffcf7a"), 2)
 	if me and state == "play" and not me.down and hud.throwing():
 		var to: Vector2 = landing(me, hud.throw_point()); oval(c, to, 16, Color(rift, 0.3)); oval(c, to, 16, rift, 2); oval(c, me.position, 170 , Color(rift, 0.25), 1)
+	Ink.stop()
 	for r in rats: if r.state == "aim": var m := r.position + Vector2(16 * r.face, -16); var k := clampf(1 - r.t / 0.65, 0, 1); c.draw_line(m, m + r.aim * 230, Color(1, 0.25, 0.12, 0.45 + 0.5 * k), 1.4 + 2.4 * k * k); c.draw_line(m, m + r.aim * 230 * k, Color(1, 0.9, 0.82, 0.8 * k), 1.2)
 	if Story.now and state == "play": Story.draw_ground(self, c)
 	if Story.now: Beats.draw_ground(self, c)
@@ -1067,7 +1100,7 @@ func draw_top() -> void:
 		if r.elite and r.hp < r.max_hp: c.draw_rect(Rect2(r.position + Vector2(-16, -52), Vector2(32, 4)), Color("0b1113")); c.draw_rect(Rect2(r.position + Vector2(-15, -51), Vector2(30 * r.hp / r.max_hp, 2)), Color("ffcf7a"))
 	for p in parts:
 		var q: float = p.t / p.l; Art.blit(c, p.n, p.p, p.k * (0.55 + 0.6 * q), Color(1, 1, 1, 1 - q * q))
-	for w in words: if w.s: hud.label(c, w.p, w.s, w.z, Color(w.c, minf(1, (0.8 - w.t) * 4)), 1, true)
+	hud.heap(c, words.filter(func(w): return w.s != "").map(func(w): return [w.p, w.s, w.z, Color(w.c, minf(1, (0.8 - w.t) * 4)), 1, true, null]))
 	if me and state == "play" and not me.down and (Team.on or rats_in(me.position, 60) >= 4):      # find yourself in the crowd
 		var q := me.position + Vector2(0, -60 + 2 * sin(run_time * 7)); c.draw_colored_polygon(PackedVector2Array([q + Vector2(-12, -15), q + Vector2(12, -15), q + Vector2(0, 4)]), Color("0b1113")); c.draw_colored_polygon(PackedVector2Array([q + Vector2(-8, -12.5), q + Vector2(8, -12.5), q + Vector2(0, 0)]), TeamHud.col(self, me) if Team.on else Color("7ff5e6"))
 	for a in cats: if a != me and not a.down: hud.label(c, a.position + Vector2(0, -58), a.kind.capitalize(), 10, TeamHud.tint(self, a) if Team.on else Color(1, 1, 1, 0.6), 1, true)

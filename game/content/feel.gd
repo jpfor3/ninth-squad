@@ -102,14 +102,18 @@ static func step(g, dt: float) -> void:
 	ghost_t -= dt
 	for c in g.cats: if c.dash_t > 0 and ghost_t <= 0: ghost(g, c)
 static func ghost(g, c: Actor) -> void:
-	ghost_t = 0.035; var s: Sprite2D = c.body.duplicate(); s.position = c.position + c.body.position; s.modulate = Color(0.5, 1.0, 0.95, 0.5); g.world.add_child(s)
+	ghost_t = 0.035; var s := Sprite2D.new(); s.texture = c.body.texture; s.centered = false; s.offset = c.body.offset; s.scale = c.body.scale; s.rotation = c.body.rotation; s.position = c.position + c.body.position; s.modulate = Color(0.5, 1.0, 0.95, 0.5); g.world.add_child(s)
 	var tw: Tween = g.create_tween(); tw.tween_property(s, "modulate:a", 0.0, 0.24); tw.tween_callback(s.queue_free)
 # ---------------------------------------------------------------- drawing
 static func draw_ground(g, c: CanvasItem) -> void:
+	Ink.run(c)
 	for m in marks: var a: float = minf(1, m.t / 3.0); g.oval(c, m.p, m.r, Color(0.05, 0.06, 0.07, 0.3 * a)); g.oval(c, m.p, m.r * 0.6, Color(0.03, 0.03, 0.04, 0.34 * a))
+	Ink.stop()
 	if alert > 0 and g.state == "play" and g.me and not g.me.down: g.oval(c, g.me.position, 19 + 2 * sin(g.run_time * 22), Color(ALERT, alert), 3.4)
 static func draw_top(g, c: CanvasItem) -> void:
+	Ink.run(c)
 	for r in rings: var u: float = r.t / r.l; var e := 1 - pow(1 - u, 2.4); g.oval(c, r.p, lerpf(r.a, r.b, e), Color(r.c, 0.85 * (1 - u)), maxf(1, r.w * (1 - u)))
+	Ink.stop()
 	for s in sparks: var k: float = 1 - s.t / s.l; c.draw_line(s.p, s.p - s.v * 0.045, Color(s.c, k), s.w * (0.4 + 0.6 * k))
 	if g.state != "play" or g.me == null or g.me.down: return
 	for h in hits: var k: float = 1 - h.t / 0.5; c.draw_arc(g.me.position + Vector2(0, -14), 40 + 5 * (1 - k), h.a - 0.55 * h.k, h.a + 0.55 * h.k, 16, Color(ALERT, k), 5.0 * h.k, true)

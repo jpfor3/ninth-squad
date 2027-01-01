@@ -288,6 +288,7 @@ static func tick_gates(g, dt: float) -> void:
 static func close(g, q: Dictionary) -> void:
 	q.warn = 0.0; q.shut = SHUT; g.play("gate"); g.shake(4); g.rects.append(q.rect); g.field_t = 0.0
 	for k in g.GW * g.GH: if not g.blocked[k] and q.rect.grow(9).has_point(Vector2(k % g.GW + 0.5, k / g.GW + 0.5) * g.CELL): q.cells.append(k); g.blocked[k] = 1
+	g.walls()
 	for i in range(int(q.a) + 22, int(q.b), 55): g.puff(Vector2(i, q.y), 1, "smoke", 40)
 	for r in g.rats.duplicate(): if not r is Boss and q.rect.grow(r.radius).has_point(r.position): g.hurt_rat(r, 110.0 * power(g), who(q.by), Vector2.ZERO)
 	var into := 1.0 if q.y < 500 else -1.0
@@ -295,6 +296,7 @@ static func close(g, q: Dictionary) -> void:
 static func lift(g, q: Dictionary) -> void:
 	q.shut = 0.0; g.play("gate", -8); g.rects.erase(q.rect); g.field_t = 0.0
 	for k in q.cells: g.blocked[k] = 0
+	g.walls()
 	q.cells.clear()
 static func phase(q: Dictionary) -> float: return fmod(clock + q.at, BEAT) if clock > 0 else 0.0
 static func on_grate(p: Vector2, q: Dictionary, m := 0.0) -> bool: return absf(p.x - q.p.x) < 45 + m and absf(p.y - q.p.y) < 28 + m

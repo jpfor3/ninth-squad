@@ -16,7 +16,7 @@ static var clock := 0
 static var part_t := 0.0
 static func setup() -> void:
 	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://sheets/index.json")); man = j.man; uim = j.uim; size = j.size
-	tex.clear(); kept.clear(); used.clear(); coming = ""; for n in STAY: hold(n)
+	tex.clear(); kept.clear(); walks.clear(); used.clear(); coming = ""; for n in STAY: hold(n)
 static func sheet(m: Array) -> Texture2D: return hold(m[6]) if m[6] is String else m[6]
 ## sheets/<n>.png; view_0 is the first street, small, and map_0 the same as it is in the fight
 static func hold(n: String) -> Texture2D:
@@ -46,10 +46,18 @@ static func get_tex(n: String) -> AtlasTexture:
 		var m: Array = man[n]; var a := AtlasTexture.new()
 		a.atlas = sheet(m); a.region = Rect2(m[0], m[1], m[2], m[3]); tex[n] = a
 	return tex[n]
-static func put(s: Sprite2D, n: String) -> void:
+static func put(s: Node2D, n: String) -> void:
+	if s is Figure: s.wear(get_tex(n), -Vector2(man[n][4], man[n][5]) * Z); return
 	s.texture = get_tex(n); s.centered = false; s.offset = -Vector2(man[n][4], man[n][5]) * Z
 static func sprite(n: String) -> Sprite2D:
 	var s := Sprite2D.new(); put(s, n); s.scale = Vector2.ONE / Z; return s
+static func figure(n: String) -> Figure:
+	var s := Figure.new(); put(s, n); s.scale = Vector2.ONE / Z; return s
+## the names of the pictures of somebody: standing, then the six of walking if there are any
+static var walks := {}
+static func poses(n: String) -> Array:
+	if not walks.has(n): walks[n] = [n + "_1"] + (range(6).map(func(i): return "%s_w%d" % [n, i]) if man.has(n + "_w0") else [])
+	return walks[n]
 ## draw a sprite on any canvas, anchored at p
 static func blit(c: CanvasItem, n: String, p: Vector2, k := 1.0, col := Color.WHITE) -> void:
 	var m: Array = man[n]

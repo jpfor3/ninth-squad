@@ -47,7 +47,7 @@ func _process(_d) -> bool:
 	Wear.force = true; m.mode = ""; m.start_run("rook"); c = m.me; t("dressed", c.skin != "" and Art.man.has(c.skin + "_1") and Art.man.has(c.skin + "_w5")); t("gloves on the gun", c.arm.texture == Art.get_tex(Wear.gun_skin("rook_gun", c.look)) and Wear.gun_skin("rook_gun", c.look) != "rook_gun")
 	c.vel = Vector2(100, 0); var seen := {}; for i in 40: c.animate(0.05); seen[c.body.texture] = true
 	t("walks in all poses", seen.size() == 6); c.vel = Vector2.ZERO; c.animate(0.05); t("stands", c.body.texture == Art.get_tex(c.skin + "_1")); c.down = true; for i in 40: c.animate(0.05)
-	t("lies down", absf(c.body.rotation) > 1.3 and c.body.texture == Art.get_tex(c.skin + "_1")); c.down = false; c.flash = 1; c.animate(0.01); t("flashes", c.body.modulate.r > 2); c.flash = 0
+	t("lies down", absf(c.body.rotation) > 1.3 and c.body.texture == Art.get_tex(c.skin + "_1")); c.down = false; c.flash = 1; c.animate(0.01); t("flashes", c.body.tint.r > 2); c.flash = 0
 	c.st.four = ["runner"]; c.dash_cd = 0; m.dash(c, Vector2.RIGHT); t("the decoy looks the same", m.decoys.size() == 1 and m.decoys[0].skin == c.skin); m.decoys[0].animate(0.02)
 	var was := c.arm.texture; m.arm(c, "smg"); t("another gun, same gloves", c.arm.texture != was and c.arm.texture == Art.get_tex(Wear.gun_skin("hand_smg", c.look)))
 	# the switch

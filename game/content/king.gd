@@ -34,8 +34,8 @@ func start(k: float) -> Boss:
 	title = "The Rat King"; hint = "Beat his sworn guards. Then the throne is open."; phase_t = 5.5; summon = 2.5; return self
 func animate(dt: float) -> void:
 	super.animate(dt)
-	if act == 2 and flash <= 0: body.modulate = body.modulate * Color(1.3, 0.78, 0.72)
-	elif shut: body.modulate = body.modulate * Color(0.75, 1.15, 1.2)
+	if act == 2 and flash <= 0: body.tint = body.tint * Color(1.3, 0.78, 0.72)
+	elif shut: body.tint = body.tint * Color(0.75, 1.15, 1.2)
 func guarded() -> bool: return act == 0 and not sworn.is_empty()
 func low() -> float: return max_hp * (ACTS - 1 - act) / ACTS      # health at which the next act begins
 func tick(g, dt: float) -> void:

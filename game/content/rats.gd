@@ -220,15 +220,17 @@ static func on_death(g, r: Actor, src: Actor) -> void:
 static func draw_ground(g, c: CanvasItem) -> void:
 	if g.state != "play": return
 	Recruits.draw_ground(g, c)
+	Ink.run(c)
 	for a in acid:
 		var k: float = minf(1, a.t); g.oval(c, a.p, a.r, Color(0.35, 0.45, 0.05, 0.55 * k)); g.oval(c, a.p, a.r * 0.72, Color(ACID, 0.4 * k)); g.oval(c, a.p, a.r, Color(ACID, 0.9 * k), 1.6)
 	for b in globs: g.oval(c, b.p, 36, Color(RED, 0.2)); g.oval(c, b.p, 36 * (1 - b.t / 0.8), Color(RED, 0.25)); g.oval(c, b.p, 36, EDGE, 1.5)
+	Ink.stop()
 	for r in g.rats:
 		if r.state == "fuse": var k := 1 - clampf(r.t / FUSE, 0, 1); g.oval(c, r.position, BLAST, Color(RED, 0.2)); g.oval(c, r.position, BLAST * k, Color(RED, 0.28)); g.oval(c, r.position, BLAST, EDGE, 1.6)
 		elif r.state == "wind":
 			var k := 1 - clampf(r.t / WIND, 0, 1); var n: Vector2 = r.aim.orthogonal() * r.radius; var e: Vector2 = r.position + r.aim * LANE; var m: Vector2 = r.position + r.aim * LANE * k
-			c.draw_colored_polygon(PackedVector2Array([r.position + n, e + n, e - n, r.position - n]), Color(RED, 0.2))
-			if k > 0.02: c.draw_colored_polygon(PackedVector2Array([r.position + n, m + n, m - n, r.position - n]), Color(RED, 0.25))
+			c.draw_primitive(PackedVector2Array([r.position + n, e + n, e - n, r.position - n]), [Color(RED, 0.2)], [])
+			if k > 0.02: c.draw_primitive(PackedVector2Array([r.position + n, m + n, m - n, r.position - n]), [Color(RED, 0.25)], [])
 			c.draw_line(r.position + n, e + n, EDGE, 1.5); c.draw_line(r.position - n, e - n, EDGE, 1.5); c.draw_line(e + n, e - n, EDGE, 1.5)
 	for a in guard: if alive(a): g.oval(c, a.position, a.radius + 6, Color(VOLT, 0.75), 1.4)
 static func draw_top(g, c: CanvasItem) -> void:

@@ -64,22 +64,25 @@ var kick := 0.0
 var size := 1.0            # only for the eye: no two rats look quite the same
 var shine := 1.0
 var spell_t := 0.0       # players together: everybody has a spell of their own, see content/team.gd
-var body: Sprite2D
-var arm: Sprite2D
+var body: Figure
+var arm: Figure
 var shade: Sprite2D
+var shown := ""            # the picture that is shown
+var posed: Texture2D
 func setup(k: String, health: float, spd: float, r: float) -> Actor:
 	kind = k; hp = health; max_hp = health; speed = spd; radius = r
 	shade = Art.sprite("shadow"); shade.scale *= r / 24.0; shade.position.y = 1; add_child(shade)
-	body = Art.sprite(k + "_1"); add_child(body)
+	body = Art.figure(k + "_1"); add_child(body)
 	return self
 func add_gun() -> void:
-	arm = Art.sprite(kind + "_gun" if Art.man.has(kind + "_gun") else "hand_smg"); arm.position = Vector2(5, -17); add_child(arm)
+	arm = Art.figure(kind + "_gun" if Art.man.has(kind + "_gun") else "hand_smg"); arm.position = Vector2(5, -17); add_child(arm)
 func animate(dt: float) -> void:
 	flash = maxf(0, flash - dt); squash = maxf(0, squash - dt * 8); kick = move_toward(kick, 0, dt * 30)
 	var v := vel.length()
 	if v > 8 and stun <= 0: walk += dt * v * 0.11
 	else: walk = 0
-	var pic := skin if skin else kind; Art.put(body, "%s_w%d" % [pic, int(walk * 1.5) % 6] if walk > 0 and Art.man.has(pic + "_w0") else pic + "_1")
+	var all: Array = Art.poses(skin if skin else kind); var pic: String = all[1 + int(walk * 1.5) % 6] if walk > 0 and all.size() > 1 else all[0]
+	if pic != shown or body.texture != posed: Art.put(body, pic); shown = pic; posed = body.texture
 	var s := 1.0 / Art.Z * (1.18 if elite else 1.0) * size
 	body.scale = Vector2(s * face * art_face * (1 + 0.16 * squash), s * (1 - 0.18 * squash))
 	body.position.y = -absf(sin(walk * PI * 0.5)) * 2.0
@@ -93,10 +96,10 @@ func animate(dt: float) -> void:
 	elif slow > 0: c = Color(0.72, 0.9, 1.15)
 	elif burn > 0: c = Color(1.35, 0.95, 0.75)
 	elif elite: c = Color(1.25, 0.92, 0.8)
-	body.modulate = c
+	body.tint = c
 	if arm:
 		arm.visible = not down
 		face = 1.0 if aim.x >= 0 else -1.0
 		arm.position = Vector2(5 * face, -17 + body.position.y) - aim * kick
 		arm.rotation = aim.angle(); arm.scale = Vector2(1, face) / Art.Z
-		arm.modulate = c
+		arm.tint = c
