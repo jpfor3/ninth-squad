@@ -113,14 +113,14 @@ const why=(e,or)=>typeof e==='string'?e:or;
 // what went wrong, in the words of the player
 const SAY={empty:'There is no text yet. Paste the code first.',foreign:'This is not a code to play together.',short:'The end of the code is missing. Copy all of it.',broken:'This code is damaged. Try again.',version:'Both need the newest version. Restart the game on both.',
  host_code:'This is the code of a host. You need the one your friend got after scanning yours.',guest_code:'This is the code of a guest. You need the code of the host.',late:'This answers an older code of yours. Your friend scans the new one first.',
- noline:'The phones do not reach each other. Use the same Wi-Fi, not a guest network, or the hotspot of one of the phones. Then your friend starts again too.',nonet:'There is no network here. Turn on Wi-Fi, then start again.',old_browser:'This browser cannot do it. Use the newest Safari or Chrome.',noload:'A part of the game could not be loaded. Connect to the internet once, then try again.'};
+ nonet:'There is no network here. Turn on Wi-Fi, then start again.',old_browser:'This browser cannot do it. Use the newest Safari or Chrome.',noload:'A part of the game could not be loaded. Connect to the internet once, then try again.'};
 // ---------------------------------------------------------------- the host
 async function offer(){const t=turn;st.view='make';shown=null;draw();try{if(Object.keys(up).length>=MOST-1){st.view='full';return}
   const l=line(false);l.id=crypto.getRandomValues(new Uint16Array(1))[0];await gather(l,await l.pc.createOffer(),false);if(t!==turn){gone(l);return}
   wait.push(l);while(wait.length>3)gone(wait[0]);shown=l;st.view='code'}catch(e){if(t===turn){st.view='';st.why=why(e,'old_browser')}}draw()}
 async function answer(l,o){const t=turn;l.busy=true;l.slot=[1,2,3].find(s=>!up[s]&&!wait.some(x=>x!==l&&x.slot===s));stopCam();st.view='connect';st.why='';draw();beat();
  l.end=setTimeout(()=>fail(l,t),TRY);try{await l.pc.setRemoteDescription({type:'answer',sdp:sdp(o)})}catch(e){fail(l,t)}}
-function fail(l,t){if(l.up||l.dead)return;gone(l);if(t===turn)offer().then(()=>{if(t===turn)st.why='noline'})}
+function fail(l,t){if(l.up||l.dead)return;gone(l);if(t===turn){st.view='blocked';st.why='';shown=null;draw()}}      // the codes were fine, the network is not: content/meet.gd says what to do
 // ---------------------------------------------------------------- the guest
 async function join(o){const t=++turn;for(const x of wait.slice())gone(x);stopCam();st.view='make';st.why='';draw();try{const l=line(true);l.id=o.id;await l.pc.setRemoteDescription({type:'offer',sdp:sdp(o)});await gather(l,await l.pc.createAnswer(),true);if(t!==turn){gone(l);return}
   wait.push(l);shown=l;st.view='code';beat();
