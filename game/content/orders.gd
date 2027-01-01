@@ -16,13 +16,13 @@ const BOLD := 2
 const HABITS := [["Careful", "Keeps its distance, steps out of warnings and stays behind you when badly hurt.", 1.3, 85.0, 3], ["Balanced", "Stays close to you and steps back from rats.", 1.0, 105.0, 4], ["Bold", "Fights at close range and goes after rats further from you.", 0.8, 160.0, 5]]
 const ULTS := [["By itself", "Uses its ultimate as soon as ten rats are close."], ["Waits for you", "Keeps it until you call for it in the fight."]]
 const LINES := {
-	"rook": {"follow": ["With you.", "Right behind you.", "Lead on, then."], "hold": ["This spot. Fine.", "Nobody gets past.", "I have held worse."], "attack": ["Going in.", "The big ones first.", "Watch my back."]},
-	"boulder": {"follow": ["Coming. Slowly.", "Behind you.", "I will walk with you."], "hold": ["Eleven days, if I have to.", "I know how this goes.", "This is a wall now."], "attack": ["I will ask them nicely.", "Once, then.", "They should move."]},
-	"sonjimon": {"follow": ["Sure. Where to?", "Mm, coming.", "I was getting up anyway."], "hold": ["Nice spot.", "I can stay here.", "Good. I was going to sit."], "attack": ["If it has to be.", "They can leave first.", "Fine. Then a nap."]},
-	"ash": {"follow": ["Following. Noted.", "On your left.", "Step for step."], "hold": ["Position noted.", "I will count who tries.", "Counting from here."], "attack": ["Strong ones first. Noted.", "I counted them already.", "This goes in the log."]},
-	"sable": {"follow": ["Staying close.", "I have the bandages.", "Walk. I will watch you."], "hold": ["They can come to me.", "This is the ward now.", "I will wait here."], "attack": ["The worst cases first.", "This will be quick.", "First, do some harm."]},
-	"flint": {"follow": ["Tools packed.", "Right, moving.", "After you."], "hold": ["It will hold.", "Bolted down.", "Good ground for traps."], "attack": ["I will take them apart.", "Loose parts first.", "I brought the wrench."]},
-	"vesper": {"follow": ["Behind you.", "Lead on.", "I will see them first."], "hold": ["Good line of sight.", "I can wait.", "Nobody crosses this."], "attack": ["I have a list.", "The officers first.", "I know which ones."]}}
+	"rook": {"follow": ["With you.", "Right behind you.", "Lead on, then."], "hold": ["This spot. Fine.", "Nobody gets past.", "I've held worse."], "attack": ["Going in.", "The big ones first.", "Watch my back."]},
+	"boulder": {"follow": ["Coming. Slowly.", "Behind you.", "I'll walk with you."], "hold": ["I've done this before.", "I'm not moving.", "They won't get past."], "attack": ["All right, here I go.", "Excuse me, rats.", "Out of the way."]},
+	"sonjimon": {"follow": ["Sure. Where to?", "Mm, coming.", "I was getting up anyway."], "hold": ["Nice spot.", "I can stay here.", "Good, I need to sit."], "attack": ["Okay, okay.", "Do I have to?", "Fine. Then a nap."]},
+	"ash": {"follow": ["Coming.", "On your left.", "I'm with you."], "hold": ["Got it, staying.", "I'll keep watch.", "Good view from here."], "attack": ["The strong ones, got it.", "On it.", "I see them."]},
+	"sable": {"follow": ["Staying close.", "I've got the bandages.", "Go, I'm behind you."], "hold": ["Come to me if you're hurt.", "I'll stay here.", "Okay, I'll wait."], "attack": ["The big ones, then.", "Let's be quick.", "Sorry about this, rats."]},
+	"flint": {"follow": ["Tools packed.", "Right, moving.", "After you."], "hold": ["This'll hold.", "Not going anywhere.", "Good ground for traps."], "attack": ["I'll take them apart.", "Oh, this'll be fun.", "I brought a wrench."]},
+	"vesper": {"follow": ["Behind you.", "Lead on.", "I'm with you."], "hold": ["Good line of sight.", "I can wait.", "I've got this side."], "attack": ["I see them.", "Taking the big ones.", "On it."]}}
 static var now := "follow"
 static var spot := Vector2.INF
 static var line := {}         # what the partner says: who, s, t

@@ -30,7 +30,7 @@ func missions() -> void:
 	for q in [[2, 1], [2, 3], [2, 4], [3, 1], [4, 0], [5, 0], [5, 1], [5, 2], [5, 3], [5, 4], [5, 5]]:
 		for hard in [false, true]:
 			go(q[0], q[1], hard); var w: Dictionary = Story.now; var i: String = w.id; t("starts " + i, m.state == "play" and m.here == w.get("map", Story.CH[q[0]].map))
-			for l in w.talk + w.get("last", []): t("%s speaker %s" % [i, l[0]], Save.HEROES.has(l[0]) or (Story.WHO.has(l[0]) and Art.uim.has(Story.WHO[l[0]][1]))); t("%s short, no shouting" % i, l[1].length() < 175 and not "!" in l[1])
+			for l in w.talk + w.get("last", []): t("%s speaker %s" % [i, l[0]], Save.HEROES.has(l[0]) or (Story.WHO.has(l[0]) and Art.uim.has(Story.WHO[l[0]][1]))); t("%s short, little shouting" % i, l[1].length() < 175 and l[1].count("!") < 2)
 			for o in w.opens: t("%s icon %s" % [i, o], Art.uim.has(Story.opens_text(o)[0]))
 			for s in Story.spots: if s.p.x > 0: t("%s spot reachable" % i, not m.solid(s.p, 20))
 			if w.has("new"): var c: int = m.queue.count(w.new) + m.rats.filter(func(r): return r.kind == w.new).size(); t("%s brings %s" % [i, w.new], c >= 1)

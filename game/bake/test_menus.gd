@@ -58,6 +58,7 @@ func texts(k: String, i: int) -> void:
 	want("plot too long " + k, lines(j.plot, 14, 342) <= 5 and lines(j.after, 14, 342) <= 5 and lines(j.after, 15, 660) <= 2); want("gun text too long " + k, lines(u.text, 13, 166) <= 2 and Kit.wide(h, "%s's own. %s" % [Save.HEROES[k].name, u.text], 13, h.semi) < 294)
 	for l in q.talk + q.get("last", []): want("line too long " + id + ": " + l[1], lines(l[1], 20, 424) <= 3)
 func plan() -> void:
+	jobs.append(func(): for c in Story.CH: for q in c.missions: for l in q.talk + q.get("last", []): want("line too long %s: %s" % [q.name, l[1]], lines(l[1], 20, 424) <= 3))
 	for q in [[0, 0], [1, 3], [4, 5], [5, 5]]:
 		jobs.append(func(): Story.pretend(q[0], q[1]); Station.enter(m); Save.d.hard = q[0] == 3)
 		for t in ["story", "squad", "watch"] + (["stall"] if q[0] > 1 else []): jobs.append(func(): Station.set_tab(t))

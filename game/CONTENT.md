@@ -20,3 +20,11 @@ Hard rules: work only inside cats-vs-rats/. Never write elsewhere (not /tmp). Ru
 - Trap, core and spell belong to a cat: read them from the Actor (c.core, c.spell, c.trap_kind), never from main.gd when a cat does something. The ones in main.gd are those of the cat you play. In the Long Watch and in co-op the squad shares them, setting them there gives them to everybody. What a player chose per cat is in Save.d.kit.
 - Habits: every cat has one rule that changes how you move, all in content/quirk.gd (Sonjimon's is Skill.BUZZ and calm() in main.gd). Bots know them through think(), place(), waits(). `--quirk=0` plays without them. In the endless mode partners open fire later and stand closer (near(), EYE, ROOM), or a partner with a long gun wins alone; missions are made for a partner who shoots far.
 - Balance of the cats: `./bake/duel.sh NAME "1 2 3 4"` lets every cat play with every other one, both ways round, and `python3 bake/duel.py NAME` prints how far each came. Compare all pairs: a cat that always has the same partner tells you about the partner. `--team=ash,flint` and `--hold-gun=launcher` set the bots up by hand.
+
+## How the characters talk
+
+People talk to each other, they do not recite. Use contractions, let them answer what was just said, and do not end every talk on a clever line. Read it aloud before keeping it. At most three lines on the screen (checked in `bake/test_menus.gd`).
+
+- Rook: tired and dry, takes care of everyone. Boulder: warm, slow, thinks of food. Sonjimon: relaxed, drifts off, naps.
+- Ash: chatty, precise, a little nervous. Sable: direct and caring. Flint: cheeky, proud of the work. Vesper: brief and matter of fact.
+- Ivory: gives orders. Tick: talks fast. The King says "we". The Conductor makes announcements. The Harbour Master is gruff. The Lamplighters are polite and old.

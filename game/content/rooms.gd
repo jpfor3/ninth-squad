@@ -10,22 +10,22 @@ const AMB := Kit.AMB
 const LIST := {
 	"shop": {"name": "Workshop", "needs": "", "at": Rect2(260, 262, 132, 102), 
 		"lv": [[{"scrap": 180, "leather": 8}, "Raising armour costs 10% less."], [{"scrap": 600, "plate": 12}, "Raising armour costs 20% less."], [{"scrap": 1400, "plate": 26}, "Raising armour costs 30% less."]],
-		"say": [["flint", "Everything hangs where I can find it. Touch nothing. Boulder, that means you."], ["rook", "A real workshop. Now we need somebody who knows how to use it."]]},
+		"say": [["flint", "Look at that, everything's got its own hook. Please don't move anything. Boulder, I mean you."], ["rook", "A real workshop. Now we just need someone who knows how to use it."]]},
 	"infirm": {"name": "Infirmary", "needs": "", "at": Rect2(260, 160, 132, 94), "fight": true,
 		"lv": [[{"scrap": 180, "leather": 8}, "Every cat has 6 more health."], [{"scrap": 600, "leather": 26}, "The first cat down gets up twice as fast."], [{"scrap": 1400, "powder": 40}, "Every cat has 14 more health, not 6."]],
-		"say": [["sable", "Clean sheets, and a door that closes. I had forgotten how quiet a room can be."], ["rook", "Clean sheets. The best thing I can wish for this room is that nobody needs it."]]},
+		"say": [["sable", "Clean sheets, and a door that shuts! You have no idea how long I've wanted this."], ["rook", "It looks great. I hope we never need it."]]},
 	"kitchen": {"name": "Kitchen", "needs": "1-5", "at": Rect2(398, 262, 134, 102), "fight": true,
 		"lv": [[{"scrap": 240, "leather": 10}, "A meal before a fight, one of three dishes."], [{"scrap": 600, "powder": 20}, "Two more dishes to choose from."], [{"scrap": 1300, "leather": 50}, "Two dishes before every fight."]],
-		"say": [["boulder", "Eleven days of cold beans. Nobody in this house does that again. Sit down."]]},
+		"say": [["boulder", "I had cold beans for eleven days. Never again. Sit down, it's almost ready."]]},
 	"dorm": {"name": "Dormitory", "needs": "2-3", "at": Rect2(24, 160, 230, 94),
 		"lv": [[{"scrap": 300, "leather": 14}, "Cats who stay home get 20% of the leader's experience."], [{"scrap": 650, "leather": 35}, "Cats who stay home get 40%, not 20%."], [{"scrap": 1300, "leather": 65}, "A cat who stayed home earns 25% more next time."]],
-		"say": [["sonjimon", "There is always one bed more than we need. Rook makes it every morning."]]},
+		"say": [["sonjimon", "There's one bed too many, have you noticed? Rook still makes it every morning."]]},
 	"radio": {"name": "Radio room", "needs": "2-4", "at": Rect2(398, 140, 134, 114),
 		"lv": [[{"scrap": 350, "powder": 14}, "A won mission brings 3 more of what you have least of."], [{"scrap": 750, "powder": 30}, "From wave 10 on, three streets to choose from."], [{"scrap": 1400, "powder": 55}, "From wave 10 on, ask for other streets, once after each boss."]],
-		"say": [["ash", "I can hear the whole city from here. Most of it is asleep. I am going to record that."]]},
+		"say": [["ash", "Put these on, you can hear the whole city! Well, mostly snoring. I'm recording it anyway."]]},
 	"bay": {"name": "Engine bay", "needs": "3-3", "at": Rect2(24, 262, 230, 102), "fight": true,
 		"lv": [[{"scrap": 400, "plate": 12}, "Traps come back 10% faster."], [{"scrap": 850, "plate": 24}, "Traps come back 20% faster."], [{"scrap": 1700, "plate": 44}, "Every cat carries one more trap."]],
-		"say": [["rook", "She started on the first try. The Eighth would have cheered, so I did it for them. Quietly."]]}}
+		"say": [["rook", "She started first try! I might have cheered a bit. Nobody saw that, right?"]]}}
 const DISHES := {
 	"soup": ["Fish soup", "10 more health."], "tea": ["Black tea", "5% faster on your paws."], "stew": ["Hot stew", "4% more damage."],
 	"toast": ["Sardine toast", "Reloads 10% faster."], "cakes": ["Pancakes", "Ultimate starts a quarter full."]}
