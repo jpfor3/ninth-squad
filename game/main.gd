@@ -453,8 +453,13 @@ func fill(out: PackedInt32Array, from: Array) -> PackedInt32Array:
 	return out
 func clear_shot(a: Vector2, b: Vector2) -> bool:
 	var n := int(a.distance_to(b) / 14.0) + 1
+	if n < 2: return true
+	var way := Rect2(a, Vector2.ZERO).expand(b).grow(1); var near: Array[Rect2] = []      # most ways have no wall beside them
+	for q in rects: if q.intersects(way): near.append(q)
+	if near.is_empty(): return true
 	for i in range(1, n):
-		if in_wall(a.lerp(b, float(i) / n)): return false
+		var p := a.lerp(b, float(i) / n)
+		for q in near: if q.has_point(p): return false
 	return true
 func steer(a: Actor, to: Vector2, f: PackedInt32Array = field) -> Vector2:
 	var p := a.position; var direct := (to - p).normalized()
@@ -467,6 +472,7 @@ func steer(a: Actor, to: Vector2, f: PackedInt32Array = field) -> Vector2:
 			for dx in [-1, 0, 1]:
 				var x: int = cx + dx; var y: int = cy + dy
 				if dx == 0 and dy == 0 or x < 0 or y < 0 or x >= GW or y >= GH or blocked[x + y * GW] or f[x + y * GW] >= here: continue
+				if f[x + y * GW] - 0.4001 > low: continue      # cannot get better than what is there
 				if dx and dy and (blocked[cx + dx + cy * GW] or blocked[cx + (cy + dy) * GW]): continue
 				var mid := Vector2(x + 0.5, y + 0.5) * CELL; var way := (mid - p).normalized(); var v: float = f[x + y * GW] - way.dot(direct) * 0.4
 				if v < low and (not strict or clear_shot(p, mid)): low = v; go = way
@@ -888,22 +894,31 @@ func tick_rat(r: Actor, dt: float) -> void:
 	var p := r.push.length(); r.position += (r.vel * Vector2(1, 0.86) + r.push) * dt; r.push *= exp(-8 * dt)
 	if not Recruits.flies(r) and collide(r, false) and p > 130 and "Slam the Door" in owned: r.stun = Habits.at(self, "Slam the Door"); r.push = Vector2.ZERO; say(r.position + Vector2(0, -40), "Slam", Color("e8875a"), 13)
 	r.animate(dt)
+## nobody stands in somebody else. Every pair, every step: so the places and widths are read once and written once
 func spread() -> void:
-	var n := rats.size()
+	var n := rats.size(); var at := PackedVector2Array(); var wide := PackedFloat64Array(); var big := PackedByteArray(); at.resize(n); wide.resize(n); big.resize(n)
+	for i in n: var r := rats[i]; at[i] = r.position; wide[i] = r.radius; big[i] = 1 if r is Boss else 0
 	for i in n:
-		var a := rats[i]
+		var p := at[i]; var w := wide[i] + 3.0; var boss_a := big[i] == 1
 		for j in range(i + 1, n):
-			var b := rats[j]; var dx := b.position.x - a.position.x; var dy := (b.position.y - a.position.y) * 1.3; var m := a.radius + b.radius + (0.0 if a is Boss or b is Boss else 3.0)      # room between them, so a crowd stays readable
+			var q := at[j]; var dx := q.x - p.x; var m := w + wide[j]      # 3 of room between them, so a crowd stays readable
+			if absf(dx) >= m: continue
+			var dy := (q.y - p.y) * 1.3
+			if absf(dy) >= m: continue
+			if boss_a or big[j]: m = wide[i] + wide[j] + 0.0
+			else: m = wide[i] + wide[j] + 3.0
 			if absf(dx) < m and absf(dy) < m:
 				var d := sqrt(dx * dx + dy * dy)
 				if d < m:
 					var v := Vector2(dx, dy / 1.3) / maxf(d, 0.1) * (m - d) * 0.5 if d > 0.1 else Vector2(randf() - 0.5, randf() - 0.5)
-					if a is Boss: b.position += v * 2
-					elif b is Boss: a.position -= v * 2
-					else: a.position -= v; b.position += v
+					if boss_a: at[j] = q + v * 2
+					elif big[j]: p -= v * 2
+					else: p -= v; at[j] = q + v
 		for c in cats:
-			var q := a.position - c.position; var m2 := a.radius + c.radius
-			if q.length() < m2 and c.dash_t <= 0 and not c.down and not a is Boss: a.position = c.position + q.normalized() * m2 if q != Vector2.ZERO else c.position + Vector2(m2, 0)
+			var q := p - c.position; var m2: float = wide[i] + c.radius
+			if q.length() < m2 and c.dash_t <= 0 and not c.down and not boss_a: p = c.position + q.normalized() * m2 if q != Vector2.ZERO else c.position + Vector2(m2, 0)
+		at[i] = p
+	for i in n: if rats[i].position != at[i]: rats[i].position = at[i]
 func tick_bullets(dt: float) -> void:
 	for i in range(bullets.size() - 1, -1, -1):
 		var b := bullets[i]; var st: Vector2 = b.v * dt; b.p += st; b.l -= st.length(); var gone: bool = b.l <= 0; var ground: Vector2 = b.p + Vector2(0, 14)
@@ -961,7 +976,7 @@ func look(dt: float) -> void:
 		if boss: var far := boss.position - me.position; to += Vector2(clampf(far.x * 0.6, -190, 190), clampf(far.y * 0.6, -60, 60)); to = to.clamp(me.position - v + Vector2(235, 125), me.position + v - Vector2(215, 125))      # you stay clear of the panels
 		cam.position = cam.position.lerp(to.clamp(v - Vector2(110, 95), MAP - v + Vector2(150, 70)), 1 - exp(-6 * dt))      # past the edge, so nobody stands behind panels or thumbs
 	trauma = move_toward(trauma, 0, dt * 26); cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * trauma * 0.8
-	decal.queue_redraw(); top.queue_redraw(); hud.queue_redraw()
+	decal.queue_redraw(); top.queue_redraw(); if Power.panels(self): hud.queue_redraw()
 func step(dt: float) -> void:
 	run_time += dt; intro_t -= dt; hold_t -= dt; spell_cd -= dt; still_t -= dt; for n in naps: n.t += dt
 	naps = naps.filter(func(n): return n.t < 0.9); Perks.step(self, dt); field_t -= dt

@@ -9,6 +9,16 @@ static var saving := false
 static var touched := -AWAKE
 static var rate := -1
 static var sharp := 0.0
+static var stale := true      # a finger came or went: show it at once
+static var drawn := 0
+static var page := ""
+## the panels of a fight are drawn anew about 30 times a second, they hold text and bars; every other page each time
+static func panels(g) -> bool:
+	if g.sim or not (OS.has_feature("web") or OS.has_feature("mobile")): return true
+	return due(g.state + str(g.paused), Time.get_ticks_msec())
+static func due(where: String, now: int) -> bool:
+	if where == "playfalse" and page == where and not stale and now - drawn < 24: return false
+	page = where; drawn = now; stale = false; return true
 static func wanted(g) -> int:
 	var full := 60 if saving else 0
 	if Team.stage != "": return full

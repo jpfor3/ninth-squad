@@ -69,7 +69,7 @@ func throw_point() -> Vector2:
 	if f: return g.me.position + (f.at - f.start) * Vector2(2.4, 2.4)
 	return world_mouse()
 func _input(e: InputEvent) -> void:
-	Power.touched = Time.get_ticks_msec()
+	Power.touched = Time.get_ticks_msec(); if not (e is InputEventScreenDrag or e is InputEventMouseMotion): Power.stale = true
 	if e is InputEventScreenTouch:
 		touch = true
 		if e.pressed: down(e.index, get_transform().affine_inverse() * e.position)
@@ -176,7 +176,9 @@ func _process(dt: float) -> void:
 	fit()
 	ask = maxf(0, ask - dt)
 	if g.paused: return
-	if g.state == "play" and g.me: see_through(dt); learn()
+	if g.state == "play" and g.me:
+		seen_t += dt; if seen_t >= 0.05: see_through(seen_t); seen_t = 0.0
+		learn()
 	for f in feeds: f.t -= dt
 	pain = 1.0 if g.me and g.me.flash > 0 and g.state == "play" else move_toward(pain, 0, dt * 4); scrap_t = move_toward(scrap_t, 0, dt)
 	feeds = feeds.filter(func(f): return f.t > 0)
@@ -361,6 +363,7 @@ func teach() -> void:
 	elif k == "move" and touch: draw_arc(Vector2(84, size.y - 78), 60 + 3 * sin(Time.get_ticks_msec() / 130.0), 0, TAU, 40, VIO, 3.5, true)
 	hint_box = Rect2(at, Vector2(w, 34)); Kit.box(self, hint_box, Color(INK, 0.94), Color(INK, 0.88), VIO, 2.0); label(self, at + Vector2(14, 23), s, 17)
 ## a dial turns see-through while something important stands behind it
+var seen_t := 0.0
 func see_through(dt: float) -> void:
 	var t := view(); var list: Array = []
 	for r in g.rats: list.append([t * (r.position + Vector2(0, -34 if r is Boss else -12)), 48.0 if r is Boss else 10.0])

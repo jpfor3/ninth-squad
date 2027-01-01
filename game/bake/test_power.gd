@@ -15,4 +15,5 @@ func _process(_d: float) -> bool:
 	m.hud.toggle_saver(); t("saver", Power.saving and Power.wanted(m) == 30); Team.stage = "fight"; t("together", Power.wanted(m) == 60); Power.saving = false; t("together without the saver", Power.wanted(m) == 0); Power.saving = true; Team.stage = ""
 	m.hud.toggle_saver(); t("saver off", not Power.saving and Power.wanted(m) == 0)
 	m.sim = true; var was := Engine.max_fps; Power.step(m); t("bots are not held back", Engine.max_fps == was)
+	Power.stale = false; Power.due("playfalse", 1000); t("panels rest", not Power.due("playfalse", 1016) and Power.due("playfalse", 1033)); Power.stale = true; t("a finger shows at once", Power.due("playfalse", 1040)); t("another page at once", Power.due("playtrue", 1041) and Power.due("playtrue", 1042) and Power.due("playfalse", 1043))
 	print("power: %d fine, %d failed" % [ok, bad]); quit(); return true

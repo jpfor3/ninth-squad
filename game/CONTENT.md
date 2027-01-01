@@ -31,4 +31,4 @@ People talk to each other, they do not recite. Use contractions, let them answer
 
 ## Battery
 
-`content/power.gd` decides how many pictures a second are drawn (no limit in a fight, 30 in menus, 15 in the pause) and how sharp (at most 2 points for each point of the page). The battery saver goes to 30 in a fight and 1.5. Check with `bake/test_power.gd`.
+`content/power.gd` decides how many pictures a second are drawn (no limit in a fight, 30 in menus, 15 in the pause) and how sharp (at most 2 points for each point of the page). The battery saver goes to 30 in a fight and 1.5. Check with `bake/test_power.gd`. The panels of a fight are drawn anew about 30 times a second.
